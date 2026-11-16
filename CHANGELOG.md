@@ -5,6 +5,16 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2026-11-15
+
+### Changed
+
+- Added the option to invert Sensors Redstone signal.
+
+### Fixed
+
+- Fixed Advanced Terrain Scanner outputting Redstone thorough front face instead of back.
+
 ## [0.4.2] - 2026-11-14
 
 ### Added
