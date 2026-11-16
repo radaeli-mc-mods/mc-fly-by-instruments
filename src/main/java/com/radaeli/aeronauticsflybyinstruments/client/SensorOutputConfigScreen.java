@@ -125,11 +125,17 @@ public final class SensorOutputConfigScreen extends HudScreen {
                     + tr(GUI + (altitude ? "range_output_tooltip" : "terrain_output_tooltip")) + "\n"
                     + tr(GUI + "step_tooltip");
             var range = config.range(channel);
-            panel.stepper(tr(GUI + (altitude ? "low" : "near")), range.min() + " m",
-                    () -> stepRange(channel, false, -step()), () -> stepRange(channel, false, step()));
+            boolean inverted = config.inverted(channel);
+            panel.stepper(tr(GUI + "inverted_signal"),
+                    tr(GUI + "inverted_signal." + (inverted ? "true" : "false")),
+                    () -> toggleInverted(channel), () -> toggleInverted(channel));
+            panel.tooltip(tr(GUI + "inverted_signal_tooltip"));
+            boolean signalZeroAtMin = signalZeroAtMin(channel, inverted);
+            panel.stepper(tr(GUI + "signal_zero"), endpointValue(channel, signalZeroAtMin, range),
+                    () -> stepSignalRange(channel, false, -step()), () -> stepSignalRange(channel, false, step()));
             panel.tooltip(rangeTooltip);
-            panel.stepper(tr(GUI + (altitude ? "high" : "far")), range.max() + " m",
-                    () -> stepRange(channel, true, -step()), () -> stepRange(channel, true, step()));
+            panel.stepper(tr(GUI + "signal_fifteen"), endpointValue(channel, !signalZeroAtMin, range),
+                    () -> stepSignalRange(channel, true, -step()), () -> stepSignalRange(channel, true, step()));
             panel.tooltip(rangeTooltip);
             var pair = config.frequencies(channel);
             String slotTooltip = tr(GUI + "slot_tooltip");
@@ -181,13 +187,43 @@ public final class SensorOutputConfigScreen extends HudScreen {
         apply();
     }
 
-    /** Moves one end of a channel's range; the ends never cross and stay within the sensor's reach. */
+    /** Flips the two signal endpoints for one output channel. */
+    void toggleInverted(Channel channel) {
+        if (config.range(channel) == null) return;
+        config.setInverted(channel, !config.inverted(channel));
+        apply();
+    }
+
+    /** Whether this channel's signal 0 row edits the lower distance bound. */
+    private static boolean signalZeroAtMin(Channel channel, boolean inverted) {
+        return (channel == Channel.ALTITUDE) != inverted;
+    }
+
+    private String endpointValue(Channel channel, boolean atMin, SensorOutputConfig.Range range) {
+        boolean altitude = channel == Channel.ALTITUDE;
+        String endpoint = altitude ? (atMin ? "low" : "high") : (atMin ? "near" : "far");
+        int distance = atMin ? range.min() : range.max();
+        return tr(GUI + endpoint) + " · " + distance + " m";
+    }
+
+    /** Moves the distance assigned to one signal endpoint; endpoints never cross or exceed sensor reach. */
+    void stepSignalRange(Channel channel, boolean signalFifteen, int delta) {
+        boolean signalZeroAtMin = signalZeroAtMin(channel, config.inverted(channel));
+        boolean adjustMin = signalFifteen ? !signalZeroAtMin : signalZeroAtMin;
+        stepRangeEndpoint(channel, adjustMin, delta);
+    }
+
+    /** Compatibility helper for callers that address the lower/upper range directly. */
     void stepRange(Channel channel, boolean far, int delta) {
+        stepRangeEndpoint(channel, !far, delta);
+    }
+
+    private void stepRangeEndpoint(Channel channel, boolean adjustMin, int delta) {
         var range = config.range(channel);
         if (range == null) return;
-        var updated = far
-                ? new SensorOutputConfig.Range(range.min(), Math.clamp(range.max() + delta, range.min() + 1, maxRange))
-                : new SensorOutputConfig.Range(Math.clamp(range.min() + delta, 0, range.max() - 1), range.max());
+        var updated = adjustMin
+                ? new SensorOutputConfig.Range(Math.clamp(range.min() + delta, 0, range.max() - 1), range.max())
+                : new SensorOutputConfig.Range(range.min(), Math.clamp(range.max() + delta, range.min() + 1, maxRange));
         if (updated.equals(range) || !updated.valid(maxRange)) return;
         config.setRange(channel, updated);
         apply();

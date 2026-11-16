@@ -51,10 +51,11 @@ e **cada mudança aplica na hora**, sem Salvar/Cancelar:
   que o [Avionics Computer](avionics-computer.md) sabe o papel do scanner e onde fica o
   nariz; nada é deduzido da direção do bloco. Scanner novo começa sem lado. Também por
   CC: `getAircraftSide()` / `setAircraftSide(side)`.
-- **Faixa:** dois controles `‹ valor ›` por canal, `Perto · sinal 15` e
-  `Longe · sinal 0`, em blocos. As pontas nunca se cruzam nem passam do alcance
-  máximo; Shift + clique anda de 10 em 10. A saída cresce com a proximidade: 15 no
-  limite próximo ou abaixo e 0 no limite distante ou acima; sem contato utilizável, é 0.
+- **Faixa:** cada canal mostra primeiro `Sinal 0` e depois `Sinal 15`, com o limite
+  de distância correspondente em metros. No mapeamento normal, `Longe` corresponde
+  a 0 e `Perto` a 15. **Mapeamento do sinal** inverte essa associação; as duas linhas
+  trocam juntas. As setas ou a roda do mouse continuam ajustando os limites, que não
+  se cruzam nem passam do alcance máximo; Shift + clique anda de 10 em 10.
 - **Link:** dois slots de frequência (vermelho e azul) por canal, com o estado do
   roteamento ao lado (`Faces do bloco`, `Par incompleto`, `Via Link`, `Desligado (Link)`).
   Clicar num slot abre a tela **Frequência do Link** daquele canal: os dois slots no
@@ -73,6 +74,9 @@ O GPWS filtra os contatos abaixo da trajetória de voo ao avaliar obstáculos;
 as leituras do peripheral e as saídas de redstone do scanner continuam brutas.
 **Frente / Esquerda / Direita** têm faixas e frequências independentes; com
 abertura de 50° ou menos as laterais mostram só `Exige abertura acima de 50°`.
+O mapeamento do sinal também é independente por canal no Advanced. Uma varredura
+válida sem contato usa o limite distante; uma leitura indisponível ou com falha
+continua emitindo 0.
 O servidor valida cada mudança (alcance de 8 blocos medido no mundo, também com o
 scanner numa aeronave do Sable, e configuração válida).
 

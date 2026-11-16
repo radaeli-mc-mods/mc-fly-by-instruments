@@ -25,7 +25,7 @@ class ScannerFaceQueryTest {
                     new Class<?>[]{BlockGetter.class}, (proxy, method, args) ->
                             method.getName().equals("getBlockEntity") ? scanner : null);
             for (Direction outward : Direction.values()) {
-                int expected = outward == facing ? 8 : outward == facing.getCounterClockWise()
+                int expected = outward == facing.getOpposite() ? 8 : outward == facing.getCounterClockWise()
                         ? 15 : outward == facing.getClockWise() ? 12 : 0;
                 assertEquals(expected, state.getSignal(level, BlockPos.ZERO, outward.getOpposite()),
                         facing + " output towards " + outward);

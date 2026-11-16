@@ -39,9 +39,17 @@ public abstract class AbstractTerrainScannerBlock extends BaseEntityBlock implem
 
     @Override public boolean isSignalSource(BlockState state) { return true; }
     @Override public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return level.getBlockEntity(pos) instanceof TerrainScannerBlockEntity scanner
-                // Minecraft queries from the receiving neighbour towards this block.
-                ? scanner.outputPower(direction.getOpposite()) : 0;
+        if (!(level.getBlockEntity(pos) instanceof TerrainScannerBlockEntity scanner)) return 0;
+        // Minecraft queries from the receiving neighbour towards this block.
+        Direction outputFace = direction.getOpposite();
+        Direction facing = state.getValue(FACING);
+        if (scanner.advanced()) {
+            // The advanced scanner's front face is occupied by its lens and raycast.
+            // Route the FRONT channel to the rear face instead; side channels stay put.
+            if (outputFace == facing) return 0;
+            if (outputFace == facing.getOpposite()) outputFace = facing;
+        }
+        return scanner.outputPower(outputFace);
     }
     @Override public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) { return 0; }
 

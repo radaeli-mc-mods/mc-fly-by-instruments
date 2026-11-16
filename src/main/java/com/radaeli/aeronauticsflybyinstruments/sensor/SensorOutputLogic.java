@@ -16,9 +16,10 @@ public final class SensorOutputLogic {
     public static Map<SensorOutputConfig.Channel, Integer> altitude(SensorReadingView reading,
                                                                     SensorOutputConfig config) {
         EnumMap<SensorOutputConfig.Channel, Integer> outputs = zero(config);
-        if (reading.status() == ReadingStatus.VALID && reading.value() != null) {
+        if (reading.status() == ReadingStatus.VALID && reading.value() != null && Double.isFinite(reading.value())) {
+            var channel = SensorOutputConfig.Channel.ALTITUDE;
             outputs.put(SensorOutputConfig.Channel.ALTITUDE,
-                    SensorOutputConfig.altitudePower(reading.value(), config.range(SensorOutputConfig.Channel.ALTITUDE)));
+                    mapPolarity(SensorOutputConfig.altitudePower(reading.value(), config.range(channel)), config, channel));
         }
         return Map.copyOf(outputs);
     }
@@ -40,16 +41,25 @@ public final class SensorOutputLogic {
             else if (azimuth < -25.0) left = Math.min(left, contact.distance());
             else right = Math.min(right, contact.distance());
         }
-        outputs.put(SensorOutputConfig.Channel.FRONT, power(front, config.range(SensorOutputConfig.Channel.FRONT)));
+        var frontChannel = SensorOutputConfig.Channel.FRONT;
+        outputs.put(frontChannel, power(front, config.range(frontChannel), config, frontChannel));
         if (advanced && openingAngle > SIDE_SECTORS_MIN_ANGLE) {
-            outputs.put(SensorOutputConfig.Channel.LEFT, power(left, config.range(SensorOutputConfig.Channel.LEFT)));
-            outputs.put(SensorOutputConfig.Channel.RIGHT, power(right, config.range(SensorOutputConfig.Channel.RIGHT)));
+            var leftChannel = SensorOutputConfig.Channel.LEFT;
+            var rightChannel = SensorOutputConfig.Channel.RIGHT;
+            outputs.put(leftChannel, power(left, config.range(leftChannel), config, leftChannel));
+            outputs.put(rightChannel, power(right, config.range(rightChannel), config, rightChannel));
         }
         return Map.copyOf(outputs);
     }
 
-    private static int power(double distance, SensorOutputConfig.Range range) {
-        return Double.isFinite(distance) ? SensorOutputConfig.proximityPower(distance, range) : 0;
+    private static int power(double distance, SensorOutputConfig.Range range, SensorOutputConfig config,
+                             SensorOutputConfig.Channel channel) {
+        return mapPolarity(Double.isFinite(distance) ? SensorOutputConfig.proximityPower(distance, range) : 0,
+                config, channel);
+    }
+
+    private static int mapPolarity(int power, SensorOutputConfig config, SensorOutputConfig.Channel channel) {
+        return config.inverted(channel) ? 15 - power : power;
     }
 
     public static int weakPower(Map<SensorOutputConfig.Channel, Integer> outputs,

@@ -186,7 +186,10 @@ public final class SensorOutputController {
 
     private static boolean same(SensorOutputConfig a, SensorOutputConfig b) {
         if (a.mode() != b.mode() || !a.ranges().equals(b.ranges())) return false;
-        for (var channel : a.ranges().keySet()) if (!a.frequencies(channel).sameIdentity(b.frequencies(channel))) return false;
+        for (var channel : a.ranges().keySet()) {
+            if (a.inverted(channel) != b.inverted(channel)
+                    || !a.frequencies(channel).sameIdentity(b.frequencies(channel))) return false;
+        }
         return true;
     }
 

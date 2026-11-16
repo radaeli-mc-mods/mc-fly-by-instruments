@@ -38,6 +38,7 @@ public final class SensorOutputConfig {
     private Mode mode = Mode.FACES;
     private final EnumMap<Channel, Range> ranges = new EnumMap<>(Channel.class);
     private final EnumMap<Channel, FrequencyPair> frequencies = new EnumMap<>(Channel.class);
+    private final EnumMap<Channel, Boolean> inverted = new EnumMap<>(Channel.class);
 
     public SensorOutputConfig(boolean advanced, boolean altimeter) {
         if (altimeter) ranges.put(Channel.ALTITUDE, new Range(0, 32));
@@ -48,7 +49,10 @@ public final class SensorOutputConfig {
                 ranges.put(Channel.RIGHT, new Range(4, 32));
             }
         }
-        for (Channel channel : ranges.keySet()) frequencies.put(channel, new FrequencyPair(ItemStack.EMPTY, ItemStack.EMPTY));
+        for (Channel channel : ranges.keySet()) {
+            frequencies.put(channel, new FrequencyPair(ItemStack.EMPTY, ItemStack.EMPTY));
+            inverted.put(channel, false);
+        }
     }
 
     public Mode mode() { return mode; }
@@ -60,8 +64,10 @@ public final class SensorOutputConfig {
     public Range range(Channel channel) { return ranges.get(channel); }
     public Map<Channel, Range> ranges() { return Map.copyOf(ranges); }
     public FrequencyPair frequencies(Channel channel) { return frequencies.get(channel); }
+    public boolean inverted(Channel channel) { return inverted.getOrDefault(channel, false); }
     public void setRange(Channel channel, Range range) { if (ranges.containsKey(channel)) ranges.put(channel, range); }
     public void setFrequencies(Channel channel, FrequencyPair pair) { if (ranges.containsKey(channel)) frequencies.put(channel, pair); }
+    public void setInverted(Channel channel, boolean value) { if (ranges.containsKey(channel)) inverted.put(channel, value); }
 
     public void clampToMaximum(int maximumRange) {
         int farLimit = Math.max(1, maximumRange);
@@ -79,6 +85,7 @@ public final class SensorOutputConfig {
         copy.ranges.clear(); copy.ranges.putAll(ranges);
         copy.frequencies.clear();
         frequencies.forEach((channel, pair) -> copy.frequencies.put(channel, new FrequencyPair(pair.first, pair.second)));
+        copy.inverted.clear(); copy.inverted.putAll(inverted);
         return copy;
     }
 
@@ -90,6 +97,7 @@ public final class SensorOutputConfig {
             CompoundTag entry = new CompoundTag();
             Range range = ranges.get(channel);
             entry.putInt("Min", range.min()); entry.putInt("Max", range.max());
+            entry.putBoolean("Inverted", inverted(channel));
             FrequencyPair pair = frequencies.get(channel);
             if (!pair.first.isEmpty()) entry.put("FrequencyA", pair.first.save(registries));
             if (!pair.second.isEmpty()) entry.put("FrequencyB", pair.second.save(registries));
@@ -112,6 +120,7 @@ public final class SensorOutputConfig {
             CompoundTag entry = channels.getCompound(channel.name());
             Range loaded = new Range(entry.getInt("Min"), entry.getInt("Max"));
             if (loaded.valid(maximumRange)) result.ranges.put(channel, loaded);
+            result.setInverted(channel, entry.getBoolean("Inverted"));
             ItemStack first = readStack(entry, "FrequencyA", registries);
             ItemStack second = readStack(entry, "FrequencyB", registries);
             result.frequencies.put(channel, new FrequencyPair(first, second));

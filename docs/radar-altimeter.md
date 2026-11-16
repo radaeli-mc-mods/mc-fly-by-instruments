@@ -44,6 +44,16 @@ The old distance is never presented as a current altitude. A newly acquired
 return replaces the history; stopped heartbeats and scan failures still make
 the sensor inoperative.
 
+## Redstone output
+
+Right-click the Radar Altimeter to open its output settings. The screen shows
+the two distance limits in signal order: **Signal 0** and **Signal 15**. Normal
+mapping assigns the lower altitude limit to 0 and the upper limit to 15; choose
+**Inverted** to swap those assignments. The two endpoint rows update together,
+and their arrows or the mouse wheel still adjust the distance limits in meters.
+The setting applies to both block-face output and Create Redstone Link. An
+unavailable or failed reading emits 0.
+
 ## CC:Tweaked API
 
 Each Radar Altimeter is an independent `radar_altimeter` peripheral. The

@@ -22,6 +22,7 @@ final class SensorOutputConfigWire {
             var range = config.range(channel);
             ByteBufCodecs.VAR_INT.encode(buf, range == null ? -1 : range.min());
             ByteBufCodecs.VAR_INT.encode(buf, range == null ? -1 : range.max());
+            ByteBufCodecs.BOOL.encode(buf, config.inverted(channel));
             var pair = config.frequencies(channel);
             writeStackIdentity(buf, pair == null ? ItemStack.EMPTY : pair.first());
             writeStackIdentity(buf, pair == null ? ItemStack.EMPTY : pair.second());
@@ -36,9 +37,11 @@ final class SensorOutputConfigWire {
         catch (IllegalArgumentException ignored) { config.mode(SensorOutputConfig.Mode.FACES); }
         for (var channel : SensorOutputConfig.Channel.values()) {
             int min = ByteBufCodecs.VAR_INT.decode(buf), max = ByteBufCodecs.VAR_INT.decode(buf);
+            boolean inverted = ByteBufCodecs.BOOL.decode(buf);
             ItemStack first = readStackIdentity(buf), second = readStackIdentity(buf);
             if (config.ranges().containsKey(channel) && min >= 0 && max > min) {
                 config.setRange(channel, new SensorOutputConfig.Range(min, max));
+                config.setInverted(channel, inverted);
                 config.setFrequencies(channel, new SensorOutputConfig.FrequencyPair(first, second));
             }
         }
