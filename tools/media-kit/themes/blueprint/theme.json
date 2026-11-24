@@ -1,0 +1,22 @@
+{
+  "width": 1600,
+  "tokens": {
+    "background": "#17466d",
+    "text": "#fff4dc",
+    "muted": "#d9e9ef",
+    "accent": "#f2ca7b",
+    "font-family": "Shantell, sans-serif",
+    "body-size": "31px",
+    "title-size": "54px",
+    "item-title-size": "42px",
+    "hero-title": "65px",
+    "line-height": "1.42",
+    "padding": "62px 76px",
+    "gap": "42px",
+    "row-gap": "34px",
+    "icon-size": "246px",
+    "hero-image": "354px",
+    "grid-minor": "#a3d4e20a",
+    "grid-major": "#a3d4e212"
+  }
+}

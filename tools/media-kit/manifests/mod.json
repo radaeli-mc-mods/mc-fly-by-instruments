@@ -1,0 +1,182 @@
+{
+  "outputDir": "../../../docs/gallery/media-kit",
+  "sections": {
+    "logo": {
+      "layout": "hero",
+      "eyebrow": "An addon for Create Aeronautics",
+      "title": "Aeronautics: Fly by Instruments",
+      "description": "Know what's around your airship. Build a cockpit that helps you [accent]fly with confidence[/accent].",
+      "image": "../../../docs/gallery/logo.png",
+      "alt": "Fly by Instruments logo: an Avionics Computer in front of an artificial horizon",
+      "pixelated": true
+    },
+    "sensors": {
+      "layout": "features",
+      "eyebrow": "Sensors",
+      "title": "Read the world around you",
+      "description": "Measure the ground, spot obstacles and keep track of your airship's attitude, even while you fly.",
+      "entries": [
+        {
+          "id": "radar-altimeter",
+          "title": "Radar Altimeter",
+          "description": "Know how much room you have below the hull.",
+          "bullets": [
+            "Measures your height above the ground.",
+            "Turn altitude into a redstone signal for your own landing aids."
+          ],
+          "image": "../assets/radar-altimeter.png",
+          "alt": "Radar Altimeter seen from below, showing its downward-facing lens",
+          "pixelated": true
+        },
+        {
+          "id": "terrain-scanner",
+          "title": "Terrain Scanner",
+          "description": "Keep an eye on what's ahead of your ship.",
+          "bullets": [
+            "Detects terrain, buildings and other airships.",
+            "The closer the obstacle, the stronger the redstone signal."
+          ],
+          "image": "../assets/terrain-scanner.png",
+          "alt": "Terrain Scanner with its forward-facing lens",
+          "pixelated": true
+        },
+        {
+          "id": "advanced-terrain-scanner",
+          "title": "Advanced Terrain Scanner",
+          "description": "See which side needs your attention.",
+          "bullets": [
+            "Separate readings for front, left and right.",
+            "Adjust the field of view and each channel's warning distance."
+          ],
+          "image": "../assets/advanced-terrain-scanner.png",
+          "alt": "Advanced Terrain Scanner with three lenses",
+          "pixelated": true
+        },
+        {
+          "id": "attitude-reference-unit",
+          "title": "Attitude Reference Unit",
+          "description": "Give your cockpit a sense of which way is up.",
+          "bullets": [
+            "Reads your airship's pitch, bank and heading.",
+            "Feeds attitude data to the Attitude Indicator on your panel."
+          ],
+          "image": "../assets/attitude-reference-unit.png",
+          "alt": "Attitude Reference Unit with a miniature airplane inside its glass frame",
+          "pixelated": true
+        }
+      ]
+    },
+    "modules": {
+      "layout": "features",
+      "eyebrow": "Table modules",
+      "title": "Build your cockpit",
+      "description": "Mix instruments, warning lights and sound to make a panel of your own.",
+      "introImage": "../assets/cockpit.png",
+      "introAlt": "Two Modular Tables with a lit artificial horizon, FMS compass, red and amber lamps and a buzzer",
+      "entries": [
+        {
+          "id": "attitude-indicator",
+          "title": "Attitude Indicator",
+          "description": "An artificial horizon, right in front of the pilot.",
+          "bullets": [
+            "Shows your pitch and bank from a connected Attitude Reference Unit.",
+            "Add a Radar Altimeter to see your height above the ground."
+          ],
+          "image": "../assets/attitude-indicator.png",
+          "alt": "Attitude Indicator module showing an artificial horizon and altitude",
+          "pixelated": true
+        },
+        {
+          "id": "fms",
+          "title": "Flight Management System",
+          "description": "Save your destinations and choose where to go next.",
+          "bullets": [
+            "A compass on the panel points to your selected waypoint.",
+            "Link an FMS Compass to use that destination on an Aeronautics Navigation Table."
+          ],
+          "image": "../assets/fms.png",
+          "alt": "FMS module displaying its compass, beside a linked FMS Compass item",
+          "pixelated": true
+        },
+        {
+          "id": "warning-lamps",
+          "title": "Warning Lamps",
+          "description": "Put the warning where you'll see it.",
+          "bullets": [
+            "Red and amber lamps in 1 × 1 and 2 × 1 sizes.",
+            "Choose the GPWS alert each lamp follows."
+          ],
+          "image": "../assets/warning-lamps.png",
+          "alt": "Red and amber warning lamps, including the wider two-cell lamp",
+          "pixelated": true
+        },
+        {
+          "id": "buzzer",
+          "title": "Buzzer",
+          "description": "Hear when your ship needs attention.",
+          "bullets": [
+            "Sounds for the GPWS warnings you choose.",
+            "Click a sounding buzzer or a lit lamp to acknowledge the alarm."
+          ],
+          "image": "../assets/buzzer.png",
+          "alt": "Buzzer module in its brass and industrial iron housing",
+          "pixelated": true
+        }
+      ]
+    },
+    "blocks": {
+      "layout": "alternating",
+      "eyebrow": "Blocks & connections",
+      "title": "Bring it all together",
+      "entries": [
+        {
+          "id": "modular-table",
+          "title": "Modular Table",
+          "description": "The foundation of your cockpit panel.",
+          "bullets": [
+            "Install modules on a 3 × 3 grid, on floors, walls or ceilings.",
+            "Join neighbouring tables to build a larger panel."
+          ],
+          "image": "../assets/modular-table.png",
+          "alt": "Empty Modular Table ready for cockpit modules",
+          "pixelated": true
+        },
+        {
+          "id": "avionics-computer",
+          "title": "Avionics Computer",
+          "description": "Your ship's ground proximity warning system.",
+          "bullets": [
+            "Connect your sensors for terrain, descent and low-altitude warnings.",
+            "Send alerts straight to your panel's lamps and buzzers."
+          ],
+          "image": "../assets/avionics-computer.png",
+          "alt": "Avionics Computer displaying a red warning",
+          "pixelated": true
+        },
+        {
+          "id": "avionics-wire",
+          "title": "Avionics Wire",
+          "description": "Connect the hull's sensors to the cockpit.",
+          "bullets": [
+            "Route wire through brass connectors and iron supports.",
+            "Press V for Wiring View to trace your connections through the hull."
+          ],
+          "image": "../assets/wire-nodes.png",
+          "alt": "Avionics Wire between brass connectors and an iron support",
+          "pixelated": true
+        }
+      ],
+      "outroImage": "../assets/wiring.png",
+      "outroAlt": "Avionics Computer wired through two supports to a Terrain Scanner"
+    },
+    "computer-craft": {
+      "layout": "hero",
+      "eyebrow": "Works with CC:Tweaked",
+      "title": "Your flight computer. Your rules.",
+      "description": "Read sensors, monitor alerts and control your panel with **Lua**. Build your own displays and automation with **ComputerCraft**.",
+      "image": "../assets/computer-craft.png",
+      "alt": "CC:Tweaked Advanced Computer",
+      "pixelated": true
+    }
+  }
+}

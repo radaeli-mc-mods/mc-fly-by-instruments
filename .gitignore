@@ -20,3 +20,4 @@ reference/visual/
 # Local copies of Create textures for Blockbench previews (All Rights Reserved; never commit)
 reference/create-textures/
 reference/minecraft-textures/
+/tools/media-kit/.cache/
