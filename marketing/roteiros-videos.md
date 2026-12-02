@@ -290,3 +290,12 @@ Um vídeo posterior de CC:Tweaked pode apresentar um monitor próprio com altura
 - Assets existentes: [título](../docs/gallery/title.png), [painel modular](../docs/gallery/renders/modular-table.png), [indicador de atitude](../docs/gallery/renders/attitude-indicator.png) e demais renders em `docs/gallery/renders/`.
 
 Os renders ajudam em cartelas e na identificação dos equipamentos. As tomadas de painel e voo devem mostrar o estado e os modelos presentes na versão que será divulgada.
+
+## 10. Pipeline de captura e edição (proposta de 01/12/2026, a validar)
+
+Recomendação técnica para Shorts verticais editados por um agente de IA (Claude Code). Ainda precisa do teste de compatibilidade antes de virar decisão.
+
+- **Captura:** Flashback via Sinytra Connector + Flashback Neoforge Fixed + Create: Flashback + Create: Aeronautics Flashback, para gravar o voo uma vez e criar os planos depois com keyframes. Freecam para escolher ângulos. Risco principal: instrumentos renderizados no cliente (horizonte, lâmpadas, FMS) podem não se animar no replay; nesse caso os closes de painel são gravados ao vivo (OBS).
+- **Edição:** projeto Remotion (React/TypeScript) versionado no repositório, com FFmpeg para preparar os clipes (corte, normalização, áudio). Cada Short vira um componente; a identidade visual (textos, cartela final, safe zones de 9:16) vira componentes reutilizáveis.
+- **Revisão pelo agente:** o agente não assiste ao vídeo; confere folhas de quadros (frame sheets) extraídas com FFmpeg em momentos-chave, além de medições de áudio. A aprovação final de ritmo e som é humana.
+- **Plano B / acabamento humano:** exportar o corte para DaVinci Resolve (FCPXML/OTIO) quando uma pessoa quiser ajustar cor ou som à mão. CapCut não é recomendado para automação: não tem API pública e as integrações escrevem arquivos internos que mudam a cada atualização.
