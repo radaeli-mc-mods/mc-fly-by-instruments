@@ -66,6 +66,14 @@ class NetworkDiscoveryTest {
 
         assertEquals(NetworkStatus.INCOMPLETE, snapshot.status());
         assertEquals(0, world.unloadedBlockQueries);
+
+        // An unloaded origin itself (e.g. a remote Network Bridge over Wired Modem) must also never be queried.
+        var unloadedOrigin = new FakeAccess();
+        unloadedOrigin.unloaded.add(ORIGIN);
+        unloadedOrigin.throwWhenQueryingUnloaded = true;
+        var originSnapshot = NetworkDiscovery.discover(ORIGIN, unloadedOrigin, 4096);
+        assertEquals(NetworkStatus.INCOMPLETE, originSnapshot.status());
+        assertEquals(0, unloadedOrigin.unloadedBlockQueries);
     }
 
     @Test

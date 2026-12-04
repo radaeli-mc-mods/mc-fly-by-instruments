@@ -56,7 +56,10 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     private GpwsSample latestSample = emptySample(0, NetworkStatus.DISCONNECTED);
     private GpwsEngine.Evaluation latestEvaluation = initialEvaluation();
     private List<AvionicsSensor> sensors = List.of();
+    private AvionicsComputerStatus lastStatus = new AvionicsComputerStatus(AvionicsComputerStatus.Level.INOP,
+            AlertChannel.SENSOR_FAIL);
     private long testUntil;
+    private boolean testingOverride;
     private boolean loggedEvaluationFailure;
     /** Where the bank angle of the last sample came from: an Attitude Reference Unit or the computer's own pose. */
     private String bankSource = "computer";
@@ -77,7 +80,7 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     }
 
     public boolean testing() {
-        return level != null && testUntil > level.getGameTime();
+        return level == null ? testingOverride : testUntil > level.getGameTime();
     }
 
     public AvionicsComputerStatus status() {
@@ -144,9 +147,8 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         if (computer.testUntil != 0 && level.getGameTime() >= computer.testUntil) {
             computer.testUntil = 0;
             computer.evaluate();
-            computer.peripheral.events().publishStatusChanged();
         } else {
-            int interval = ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get();
+            int interval = safeScanInterval();
             long offset = Math.floorMod(pos.asLong(), (long) interval);
             if (Math.floorMod(level.getGameTime(), interval) == offset) computer.evaluate();
         }
@@ -162,34 +164,54 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         if (level == null || level.isClientSide || testing()) return false;
         testUntil = level.getGameTime() + TEST_TICKS;
         evaluate();
-        peripheral.events().publishStatusChanged();
         return true;
     }
 
     private void evaluate() {
         if (level == null || level.isClientSide) return;
-        GpwsEngine.Evaluation previousEvaluation = latestEvaluation;
-        List<AvionicsSensor> previousSensors = sensors;
-        AvionicsComputerStatus previousStatus = status();
-        int interval = ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get();
+        int interval = safeScanInterval();
+        boolean testingNow = testing();
         try {
             List<AvionicsSensor> gathered = new ArrayList<>();
-            latestSample = gatherSample(gathered);
-            sensors = List.copyOf(gathered);
-            latestEvaluation = engine.evaluate(latestSample, configuration, testing(), interval);
+            GpwsSample sample = gatherSample(gathered);
             loggedEvaluationFailure = false;
+            applySample(sample, List.copyOf(gathered), testingNow, interval);
         } catch (RuntimeException exception) {
-            latestSample = emptySample(level.getGameTime(), NetworkStatus.INCOMPLETE);
-            sensors = List.of();
-            latestEvaluation = engine.evaluate(latestSample, configuration, testing(), interval);
             if (!loggedEvaluationFailure) {
                 LOGGER.warn("Avionics Computer evaluation failed at {}", worldPosition, exception);
                 loggedEvaluationFailure = true;
             }
+            applySample(emptySample(level.getGameTime(), NetworkStatus.INCOMPLETE), List.of(), testingNow, interval);
         }
+    }
+
+    void applySample(GpwsSample sample, List<AvionicsSensor> gathered, boolean testingNow, int interval) {
+        GpwsEngine.Evaluation previousEvaluation = latestEvaluation;
+        List<AvionicsSensor> previousSensors = sensors;
+        testingOverride = testingNow;
+        latestSample = sample;
+        sensors = List.copyOf(gathered);
+        latestEvaluation = engine.evaluate(latestSample, configuration, testingNow, interval);
         publishEvaluationChanges(previousEvaluation, latestEvaluation);
         if (sensorsChanged(previousSensors, sensors)) peripheral.events().publishSensorsChanged();
-        if (!previousStatus.equals(status())) peripheral.events().publishStatusChanged();
+        AvionicsComputerStatus currentStatus = status();
+        if (!lastStatus.equals(currentStatus)) {
+            String previousState = lastStatus.level().id();
+            String currentState = currentStatus.level().id();
+            lastStatus = currentStatus;
+            peripheral.events().publishStatusChanged();
+            if (!previousState.equals(currentState)) {
+                peripheral.events().publishGpwsStateChanged(previousState, currentState);
+            }
+        }
+    }
+
+    private static int safeScanInterval() {
+        try {
+            return ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get();
+        } catch (IllegalStateException unloaded) {
+            return ModConfig.SENSOR_SCAN_INTERVAL_TICKS.getDefault();
+        }
     }
 
     static boolean sensorsChanged(List<AvionicsSensor> previous, List<AvionicsSensor> updated) {
@@ -206,8 +228,18 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
             AlertReading oldReading = previous.alerts().get(channel);
             AlertReading newReading = updated.alerts().get(channel);
             if (AlertReading.stateChanged(oldReading, newReading)) changed.put(channel, newReading);
+            String previousSeverity = effectiveSeverityId(oldReading);
+            String currentSeverity = effectiveSeverityId(newReading);
+            if (!previousSeverity.equals(currentSeverity)) {
+                peripheral.events().publishGpwsAlertChanged(channel.id(), previousSeverity, currentSeverity);
+            }
         }
         if (!changed.isEmpty()) peripheral.events().publishAlertsChanged(changed, updated.reasons());
+    }
+
+    public static String effectiveSeverityId(AlertReading reading) {
+        if (reading == null || reading.state() != AlertState.ACTIVE) return "none";
+        return lower(reading.severity());
     }
 
     private GpwsSample gatherSample(List<AvionicsSensor> found) {
@@ -495,14 +527,36 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     public boolean setSensitivity(GpwsSensitivity updated) {
         if (!configuration.setSensitivity(updated)) return false;
         configurationChanged();
+        reEvaluate();
         return true;
     }
 
     public boolean setInhibited(AlertChannel channel, boolean inhibited) {
         if (!configuration.setInhibited(channel, inhibited)) return false;
         configurationChanged();
-        evaluate();
+        reEvaluate();
         return true;
+    }
+
+    public boolean setAllInhibited(boolean inhibited) {
+        boolean changed = false;
+        for (AlertChannel channel : AlertChannel.values()) {
+            if (GpwsConfiguration.inhibitable(channel)) {
+                changed |= configuration.setInhibited(channel, inhibited);
+            }
+        }
+        if (!changed) return false;
+        configurationChanged();
+        reEvaluate();
+        return true;
+    }
+
+    private void reEvaluate() {
+        if (level != null) {
+            if (!level.isClientSide) evaluate();
+        } else {
+            applySample(latestSample, sensors, testingOverride, safeScanInterval());
+        }
     }
 
     private void configurationChanged() {

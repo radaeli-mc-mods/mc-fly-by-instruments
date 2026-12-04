@@ -18,6 +18,7 @@ class LampIndicationTest {
         assertEquals("function:terrain", LampIndication.of(module("lamp", "gpws", "gpws.terrain", 3)));
         assertEquals("test", LampIndication.of(module("lamp", "test", "gpws.any", 2)));
         assertEquals("redstone_link", LampIndication.of(module("lamp", "redstone_link", "gpws.any", 2)));
+        assertEquals("lua", LampIndication.of(module("lamp", "lua", "gpws.any", 2)));
     }
 
     @Test
@@ -39,12 +40,16 @@ class LampIndicationTest {
     }
 
     @Test
-    void redstoneLinkIsOfferedAndPartOfWrenchScrollCycle() {
+    void redstoneLinkAndLuaAreOfferedAndPartOfWrenchScrollCycle() {
         assertTrue(LampIndication.choices("lamp").contains("redstone_link"));
+        assertTrue(LampIndication.choices("lamp").contains("lua"));
         assertTrue(LampIndication.available("redstone_link"));
+        assertTrue(LampIndication.available("lua"));
         assertEquals("caution", LampIndication.next("lamp", "warning", 1));
         assertEquals("redstone_link", LampIndication.next("lamp", "caution", 1));
-        assertEquals("warning", LampIndication.next("lamp", "redstone_link", 1));
+        assertEquals("lua", LampIndication.next("lamp", "redstone_link", 1));
+        assertEquals("warning", LampIndication.next("lamp", "lua", 1));
+        assertEquals("redstone_link", LampIndication.next("lamp", "lua", -1));
         assertEquals("warning", LampIndication.next("lamp", "caution", -1));
         assertEquals("warning", LampIndication.next("lamp", "function:terrain", 1), "Other indications restart the cycle");
     }

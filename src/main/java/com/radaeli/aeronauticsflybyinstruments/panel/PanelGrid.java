@@ -115,8 +115,10 @@ public final class PanelGrid {
         var existing = at(column, row);
         boolean validLocalSignal = !source.equals("test") || localChannel != null && !localChannel.isBlank()
                 && localChannel.length() <= 64 && Double.isFinite(localThreshold);
-        if (existing.isEmpty() || !(source.equals("gpws") || source.equals("test")
-                || source.equals(LampIndication.SOURCE_REDSTONE_LINK))
+        boolean validSource = source.equals("gpws") || source.equals("test")
+                || (!existing.isEmpty() && !existing.get().type().equals("buzzer")
+                && (source.equals(LampIndication.SOURCE_REDSTONE_LINK) || source.equals(LampIndication.SOURCE_LUA)));
+        if (existing.isEmpty() || !validSource
                 || alertChannel == null || alertChannel.isBlank() || alertChannel.length() > 64
                 || minimumSeverity < 1 || minimumSeverity > 3 || !validLocalSignal) return false;
         var module = existing.get();

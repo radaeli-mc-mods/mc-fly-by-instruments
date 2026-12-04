@@ -43,27 +43,47 @@ public final class NetworkBridgePeripheral implements IPeripheral, PeripheralEve
 
     @Override
     public void attach(IComputerAccess computer) {
-        computers.add(computer);
-        if (computers.size() == 1) {
-            lastSnapshot = snapshot();
-            AvionicsNetworkManager.register(this, bridge.getLevel());
+        synchronized (computers) {
+            boolean first = computers.isEmpty();
+            computers.add(computer);
+            if (first) {
+                Level level = bridge.getLevel();
+                // CC:Tweaked calls attach() on its worker thread, never on the Server thread:
+                // querying ServerLevel here deadlocks ServerChunkCache against AvionicsNetworkManager.CACHE.
+                if (level == null) {
+                    lastSnapshot = NetworkSnapshot.disconnected();
+                } else {
+                    lastSnapshot = null;
+                    AvionicsNetworkManager.register(this, level);
+                }
+            }
         }
     }
 
     @Override
     public void detach(IComputerAccess computer) {
-        computers.remove(computer);
-        if (computers.isEmpty()) AvionicsNetworkManager.unregister(this, bridge.getLevel());
+        synchronized (computers) {
+            computers.remove(computer);
+            if (computers.isEmpty()) {
+                lastSnapshot = null;
+                AvionicsNetworkManager.unregister(this, bridge.getLevel());
+            }
+        }
     }
 
     @LuaFunction(mainThread = true)
     public Map<String, Object> getNetworkStatus() {
-        return describe(snapshot());
+        return describe(currentSnapshot());
     }
 
     @LuaFunction(mainThread = true)
     public List<Map<String, Object>> getConnectedDevices() {
-        return snapshot().devices().stream().map(NetworkBridgePeripheral::describeDevice).toList();
+        NetworkSnapshot current = currentSnapshot();
+        Level level = bridge.getLevel();
+        List<NetworkDevice> devices = level != null && current.status() == NetworkStatus.CONNECTED
+                ? AvionicsNetworkManager.withJoinedTables(level, bridge.getBlockPos(), current.devices())
+                : current.devices();
+        return devices.stream().map(NetworkBridgePeripheral::describeDevice).toList();
     }
 
     /**
@@ -78,8 +98,26 @@ public final class NetworkBridgePeripheral implements IPeripheral, PeripheralEve
                 .map(NetworkBridgePeripheral::describeSignal).toList();
     }
 
+    @Override
+    public void ensureBaseline() {
+        if (!computers.isEmpty() && lastSnapshot == null) {
+            lastSnapshot = snapshot();
+        }
+    }
+
+    @Override
     public void refreshNetworkAndNotify() {
-        publishIfChanged(snapshot());
+        if (!computers.isEmpty()) {
+            publishIfChanged(snapshot());
+        }
+    }
+
+    @Override
+    public void onBridgeUnloaded() {
+        synchronized (computers) {
+            lastSnapshot = null;
+            AvionicsNetworkManager.unregister(this, bridge.getLevel());
+        }
     }
 
     public void publishIfChanged(NetworkSnapshot updated) {
@@ -90,6 +128,14 @@ public final class NetworkBridgePeripheral implements IPeripheral, PeripheralEve
         for (IComputerAccess computer : computers) {
             computer.queueEvent("avionics_network_changed", computer.getAttachmentName(), state);
         }
+    }
+
+    private NetworkSnapshot currentSnapshot() {
+        NetworkSnapshot current = snapshot();
+        if (!computers.isEmpty() && lastSnapshot == null) {
+            lastSnapshot = current;
+        }
+        return current;
     }
 
     private NetworkSnapshot snapshot() {
@@ -106,7 +152,7 @@ public final class NetworkBridgePeripheral implements IPeripheral, PeripheralEve
     static Map<String, Object> describeSignal(AvionicsNetworkManager.ConnectedSignal signal) {
         NetworkDevice device = signal.device();
         SensorReading<?> reading = signal.channel().reading();
-        Map<String, Object> result = new HashMap<>();
+        Map<String, Object> result = new HashMap<>(signal.channel().metadata());
         result.put("name", signal.channel().name());
         result.put("type", device.type());
         result.put("x", device.x());

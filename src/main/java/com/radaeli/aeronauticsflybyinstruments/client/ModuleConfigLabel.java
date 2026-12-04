@@ -80,7 +80,8 @@ public final class ModuleConfigLabel {
 
         HudPanel panel = new HudPanel(WIDTH);
         String name = Component.translatable(KEY + "module." + module.type()).getString();
-        panel.accent(LampIndication.color(current, 0) == LampIndication.Color.RED
+        LampIndication.Color accent = buzzer ? LampIndication.color(current, 0) : owner.lampColor(module);
+        panel.accent(accent == LampIndication.Color.RED
                 ? HudPanel.palette().error() : HudPanel.palette().warning());
         panel.header(name, Component.translatable(KEY + "scroll_hint").getString());
         panel.choice(PanelScreen.indicationLabel(current), "", true, true, null);

@@ -82,6 +82,10 @@ public final class NetworkDiscovery {
         }
 
         private void seedFromEndpoint() {
+            if (!world.isLoaded(origin)) {
+                incomplete = true;
+                return;
+            }
             for (BlockPos member : group(origin)) {
                 if (!member.equals(origin) && endpoints.add(member)) checkLimit();
                 seedAround(member);

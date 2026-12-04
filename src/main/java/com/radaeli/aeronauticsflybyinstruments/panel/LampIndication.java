@@ -15,7 +15,8 @@ import java.util.Optional;
  *   <li>{@code caution}: Atenção GPWS, amber: any function at CAUTION or above.</li>
  *   <li>{@code inop}: GPWS INOP, amber: the computer reports INOP or cannot be reached.</li>
  *   <li>{@code function:<id>}: one GPWS function; lit red at WARNING, amber at CAUTION.</li>
- *   <li>{@code redstone_link}: reserved, see plan §7. Stored, never lit yet.</li>
+ *   <li>{@code redstone_link}: receives a Create Redstone Link signal pair.</li>
+ *   <li>{@code lua}: controlled directly from CC:Tweaked ({@code setLampState}).</li>
  *   <li>{@code test}: local test signal driven from Lua ({@code setTestSignal}).</li>
  * </ul>
  * Buzzers use only {@code caution} ("todos os alertas") and {@code warning} ("só vermelhos").
@@ -26,8 +27,10 @@ public final class LampIndication {
     public static final String INOP = "inop";
     public static final String FUNCTION = "function:";
     public static final String REDSTONE_LINK = "redstone_link";
+    public static final String LUA = "lua";
     public static final String TEST = "test";
     public static final String SOURCE_REDSTONE_LINK = "redstone_link";
+    public static final String SOURCE_LUA = "lua";
     /** Flip when the Redstone Link mode ships: the scroll cycle and the screen start offering it. */
     public static final boolean REDSTONE_LINK_AVAILABLE = true;
 
@@ -39,6 +42,7 @@ public final class LampIndication {
         return switch (module.outputSource()) {
             case "test" -> TEST;
             case SOURCE_REDSTONE_LINK -> REDSTONE_LINK;
+            case SOURCE_LUA -> LUA;
             default -> {
                 String channel = module.alertChannel();
                 if (channel.equals("gpws.any")) yield module.minimumSeverity() >= 3 ? WARNING : CAUTION;
@@ -63,6 +67,7 @@ public final class LampIndication {
         List<String> result = new ArrayList<>(List.of(WARNING, CAUTION, INOP));
         result.addAll(functions());
         result.add(REDSTONE_LINK);
+        result.add(LUA);
         return List.copyOf(result);
     }
 
@@ -74,7 +79,10 @@ public final class LampIndication {
     public static String next(String moduleType, String current, int direction) {
         List<String> cycle = new ArrayList<>(moduleType.equals("buzzer") ? List.of(CAUTION, WARNING)
                 : List.of(WARNING, CAUTION));
-        if (!moduleType.equals("buzzer") && REDSTONE_LINK_AVAILABLE) cycle.add(REDSTONE_LINK);
+        if (!moduleType.equals("buzzer")) {
+            if (REDSTONE_LINK_AVAILABLE) cycle.add(REDSTONE_LINK);
+            cycle.add(LUA);
+        }
         int index = cycle.indexOf(current);
         if (index < 0) return cycle.getFirst();
         return cycle.get(Math.floorMod(index + (direction < 0 ? -1 : 1), cycle.size()));
@@ -90,6 +98,9 @@ public final class LampIndication {
         if (indication.equals(INOP)) return Optional.of(new Fields("gpws", "gpws.sensor_fail", 1));
         if (indication.equals(REDSTONE_LINK)) {
             return Optional.of(new Fields(SOURCE_REDSTONE_LINK, "gpws.any", 2));
+        }
+        if (indication.equals(LUA)) {
+            return Optional.of(new Fields(SOURCE_LUA, "gpws.any", 2));
         }
         if (indication.startsWith(FUNCTION) && functions().contains(indication)) {
             return Optional.of(new Fields("gpws", "gpws." + indication.substring(FUNCTION.length()), 2));

@@ -23,7 +23,8 @@ mantém a cor mesmo apagada.
 | Atenção GPWS (padrão) | Qualquer função em `CAUTION` ou acima | Âmbar |
 | GPWS INOP | O computador reporta INOP, ou nenhum computador responde numa rede completa | Âmbar |
 | Função específica | Uma função (Terrain ahead, Pull up, Sink rate, Don't sink, Too low, Bank angle) | Âmbar apagada e em atenção; vermelho em alerta |
-| Redstone Link (em breve) | Reservada: aparece na tela, ainda não acende | Escolhida pelo jogador |
+| Redstone Link | Par de frequências do Create Redstone Link com força ≥ limiar mínimo | Escolhida pelo jogador (vermelho ou âmbar) |
+| Lua | Estado comandado por `setLampState` via CC:Tweaked (sólido, pisca lento ou rápido, brilho 0–15) | Definida via Lua (vermelho ou âmbar) |
 
 O buzzer escolhe entre **Atenção GPWS** (padrão, toca em todo alerta) e **Alerta
 GPWS** (só alertas vermelhos), mais o volume. O bip é rápido em alerta e lento em
@@ -35,7 +36,7 @@ atenção.
   como uma Master Warning: silencia os buzzers do painel. Alerta novo ou
   escalada reativa o som.
 - **Wrench + scroll sobre o módulo:** troca a indicação no mundo (Alerta GPWS ↔
-  Atenção GPWS) ou, no buzzer, o volume em passos de 10%. Um rótulo ao lado da
+  Atenção GPWS ↔ Redstone Link ↔ Lua) ou, no buzzer, o volume em passos de 10%. Um rótulo ao lado da
   mira mostra a indicação atual e a próxima. Função específica e GPWS INOP ficam
   só na tela.
 - **Célula vazia:** painel geral com o estado do computador, módulos acesos, a
@@ -245,8 +246,13 @@ consistente com o grid e a orientação da base.
 | `canFit(column, row, width, height)` | Se o footprint cabe e está livre |
 | `configureModule(column, row, channel, threshold)` | Configura uma lâmpada para sinais de teste locais (compatibilidade Lua) |
 | `getAvailableChannels()` | Lista `gpws.any` e os sete canais do GPWS |
-| `setIndication(column, row, indication)` | Escolhe a indicação: `warning`, `caution`, `inop` ou `function:<canal>` (buzzer: `caution` ou `warning`) |
+| `setIndication(column, row, indication)` | Escolhe a indicação: `warning`, `caution`, `inop`, `redstone_link`, `lua` ou `function:<canal>` (buzzer: `caution` ou `warning`) |
 | `getIndications(moduleType)` | Indicações oferecidas para `lamp` ou `buzzer` |
+| `setLampState(column, row, lit [, color [, blink [, intensity]]])` | Controla uma lâmpada em modo `lua`: cor (`amber`/`red`), pisca (`solid`/`slow`/`fast`) e brilho (`0..15`). Lança erro se a lâmpada não estiver em modo `lua` |
+| `clearLampState(column, row)` | Desliga a lâmpada em modo `lua` e restaura o estado inicial |
+| `getLampState(column, row)` | Retorna `{lit, color, blink, intensity, indication}` da lâmpada instalada na célula |
+| `getInputs()` | Lista os controles físicos (`switch`, `button`, `dial`) com `{type, column, row, mode, state/value, maxSteps?}` |
+| `getInputState(column, row)` | Retorna `boolean` (`switch`/`button`) ou `number` (`dial`) do controle instalado na célula |
 | `configureAlertModule(column, row, source, channel, minimumSeverity)` | Forma antiga: lâmpada ou buzzer por canal e severidade; source é `gpws` ou `test`, severidade `advisory`, `caution` ou `warning` |
 | `setBuzzerVolume(column, row, percent)` | Define volume e alcance do buzzer, de 0 a 100 |
 | `applyBasicSetup()` | Volta todas as lâmpadas e buzzers para a indicação padrão (Atenção GPWS); retorna quantos módulos configurou |
@@ -328,8 +334,13 @@ transformada pela pose lógica do Sable; distância e ouvintes são calculados n
 mundo global, para jogadores a bordo ou fora do avião. O mute cobre os alertas
 atuais; alerta novo ou escalada reativa o som. Teste e mute não são persistidos.
 
-Eventos novos: `modular_table_alert_outputs_changed` para atuação e
-`modular_table_panel_state_changed` para mute/teste. Eventos existentes de
+Eventos de estado e atuação: `modular_table_alert_outputs_changed` para atuação e
+`modular_table_panel_state_changed` para mute/teste. Eventos dos módulos de input:
+- `modular_table_switch_toggled(side, column, row, state)`
+- `modular_table_button_pressed(side, column, row)`
+- `modular_table_dial_changed(side, column, row, value, maxSteps)` (dispara apenas quando o valor ou número de passos muda de fato)
+
+Veja o exemplo completo em [interactive-cockpit.lua](examples/interactive-cockpit.lua). Eventos existentes de
 alterações, sinais de teste e FMS permanecem disponíveis.
 
 Evento `modular_table_changed`: nome do peripheral, ação (`placed`, `removed`

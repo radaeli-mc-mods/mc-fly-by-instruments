@@ -24,4 +24,16 @@ public final class NetworkBridgeBlockEntity extends BlockEntity implements Avion
     public String avionicsType() {
         return "network_bridge";
     }
+
+    @Override
+    public void onChunkUnloaded() {
+        peripheral.events().onBridgeUnloaded();
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void setRemoved() {
+        peripheral.events().onBridgeUnloaded();
+        super.setRemoved();
+    }
 }

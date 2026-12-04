@@ -5,6 +5,21 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0-beta.2] - 2026-12-05
+
+### Added
+
+- Added native **Lua** indication mode (`lua`) for 1×1 and 2×1 Lamp Modules on Modular Tables, selectable in the lamp screen and Wrench scroll cycle.
+- Added CC:Tweaked `modular_table` lamp controls (`setLampState`, `clearLampState`, `getLampState`) supporting `amber`/`red` colors, `solid`/`slow`/`fast` blink modes and brightness `0..15`.
+- Added CC:Tweaked `modular_table` input module APIs (`getInputs`, `getInputState`) and single-transition events (`modular_table_switch_toggled`, `modular_table_button_pressed`, `modular_table_dial_changed`).
+- Added GPWS transition events (`gpws_state_changed`, `gpws_alert_changed`) and inhibition inspection/batch control (`getInhibited`, `setInhibited("all", ...)`) on the `avionics_computer` peripheral.
+- Added an interactive Lua cockpit example script at `docs/examples/interactive-cockpit.lua`.
+
+### Fixed
+
+- Fixed a server simulation deadlock when connecting a **Network Bridge** to a CC:Tweaked computer over a Wired Modem (`attach()` no longer queries world chunks off the server thread).
+- Fixed **Network Bridge** `getConnectedDevices()` missing joined Modular Tables, `getSignals()` dropping channel metadata, and peripheral unregistration on block removal/chunk unload.
+
 ## [0.5.0-beta.1] - 2026-12-04
 
 ### Added

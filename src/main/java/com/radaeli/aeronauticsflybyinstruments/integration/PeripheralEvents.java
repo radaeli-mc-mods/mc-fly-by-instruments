@@ -24,6 +24,9 @@ public final class PeripheralEvents {
         default void fmsWaypointChanged(String action, PanelGrid.Module module, FmsWaypoint waypoint, boolean selected) {}
         default void fmsSignalChanged(ModularTableBlockEntity.FmsModuleAt module, FmsSignalSnapshot previous,
                                       FmsSignalSnapshot snapshot) {}
+        default void switchToggled(int column, int row, boolean state) {}
+        default void buttonPressed(int column, int row) {}
+        default void dialChanged(int column, int row, int value, int maxSteps) {}
     }
 
     public interface Computer {
@@ -31,10 +34,14 @@ public final class PeripheralEvents {
         default void publishSensorsChanged() {}
         default void publishAlertsChanged(Map<AlertChannel, AlertReading> changed, Map<AlertChannel, String> reasons) {}
         default void publishConfigurationChanged() {}
+        default void publishGpwsStateChanged(String previousState, String currentState) {}
+        default void publishGpwsAlertChanged(String functionId, String previousSeverity, String currentSeverity) {}
     }
 
     public interface Bridge {
+        default void ensureBaseline() {}
         default void refreshNetworkAndNotify() {}
+        default void onBridgeUnloaded() {}
     }
 
     public interface Radar {

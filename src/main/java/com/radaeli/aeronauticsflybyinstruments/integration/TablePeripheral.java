@@ -1,8 +1,11 @@
 package com.radaeli.aeronauticsflybyinstruments.integration;
 
-import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
+import com.radaeli.aeronauticsflybyinstruments.panel.LampIndication;
+import com.radaeli.aeronauticsflybyinstruments.panel.LuaLampState;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
+import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleData;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsSignalSnapshot;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsWaypoint;
@@ -11,13 +14,19 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Lua coordinates are 1-based. Modules are installed physically, not created through Lua. */
 public final class TablePeripheral implements IPeripheral, PeripheralEvents.Table {
+    public static final String SWITCH_EVENT = "modular_table_switch_toggled";
+    public static final String BUTTON_EVENT = "modular_table_button_pressed";
+    public static final String DIAL_EVENT = "modular_table_dial_changed";
     private final ModularTableBlockEntity table;
     private final Set<IComputerAccess> computers = ConcurrentHashMap.newKeySet();
 
@@ -98,6 +107,81 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     }
 
     @LuaFunction(mainThread = true)
+    public boolean setLampState(int column, int row, boolean lit, Optional<String> color,
+                                Optional<String> blink, Optional<Integer> intensity) throws LuaException {
+        var module = requireLuaLamp(column, row);
+        LampIndication.Color resolvedColor = color.isPresent()
+                ? parseLampColor(color.get())
+                : table.luaLampStateAt(module.column(), module.row()).color();
+        LuaLampState.BlinkMode resolvedBlink = blink.isPresent()
+                ? LuaLampState.BlinkMode.parse(blink.get())
+                        .orElseThrow(() -> new LuaException("Blink mode must be solid, slow, or fast"))
+                : LuaLampState.BlinkMode.SOLID;
+        int resolvedIntensity;
+        if (intensity.isPresent()) {
+            resolvedIntensity = intensity.get();
+            if (resolvedIntensity < 0 || resolvedIntensity > 15) {
+                throw new LuaException("Lamp intensity must be between 0 and 15");
+            }
+        } else {
+            resolvedIntensity = lit ? 15 : 0;
+        }
+        if (!lit) resolvedIntensity = 0;
+        return table.setLuaLampState(module.column(), module.row(),
+                new LuaLampState(lit && resolvedIntensity > 0, resolvedColor, resolvedIntensity, resolvedBlink));
+    }
+
+    @LuaFunction(mainThread = true)
+    public boolean clearLampState(int column, int row) throws LuaException {
+        var module = requireLuaLamp(column, row);
+        return table.clearLuaLampState(module.column(), module.row());
+    }
+
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getLampState(int column, int row) throws LuaException {
+        validateCell(column, row);
+        var module = table.grid().at(column - 1, row - 1).filter(ModularTableBlockEntity::isLampModule)
+                .orElseThrow(() -> new LuaException("There is no lamp module at that cell"));
+        String indication = table.indication(module);
+        if (LampIndication.LUA.equals(indication)) {
+            var state = table.luaLampStateAt(module.column(), module.row());
+            return Map.of("lit", state.lit(),
+                    "color", state.color().name().toLowerCase(Locale.ROOT),
+                    "blink", state.blink().id(),
+                    "intensity", state.intensity(),
+                    "indication", indication);
+        }
+        return Map.of("lit", table.isModuleActive(module),
+                "color", table.lampColor(module).name().toLowerCase(Locale.ROOT),
+                "blink", LuaLampState.BlinkMode.SOLID.id(),
+                "intensity", table.lampRenderIntensity(module),
+                "indication", indication);
+    }
+
+    @LuaFunction(mainThread = true)
+    public List<Map<String, Object>> getInputs() {
+        return table.grid().modules().stream()
+                .filter(module -> PanelInputData.isInputType(module.type()))
+                .map(this::describeInput)
+                .toList();
+    }
+
+    @LuaFunction(mainThread = true)
+    public Object getInputState(int column, int row) throws LuaException {
+        validateCell(column, row);
+        var module = table.grid().at(column - 1, row - 1)
+                .filter(found -> PanelInputData.isInputType(found.type()))
+                .orElseThrow(() -> new LuaException("There is no input module at that cell"));
+        var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
+        return switch (module.type()) {
+            case PanelInputData.SWITCH -> data.switchOn();
+            case PanelInputData.BUTTON -> table.isButtonPressed(module);
+            case PanelInputData.DIAL -> data.dialValue();
+            default -> throw new LuaException("There is no input module at that cell");
+        };
+    }
+
+    @LuaFunction(mainThread = true)
     public List<Map<String, Object>> getOutputs() {
         return table.grid().modules().stream().map(module -> {
             var output = new java.util.HashMap<>(describe(module));
@@ -108,9 +192,18 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
             output.put("severity", table.moduleSeverity(module));
             output.put("buzzerVolume", module.buzzerVolume());
             if (ModularTableBlockEntity.isLampModule(module) || module.type().equals("buzzer")) {
-                output.put("indication", table.indication(module));
+                String indication = table.indication(module);
+                output.put("indication", indication);
                 if (ModularTableBlockEntity.isLampModule(module)) {
-                    output.put("color", table.lampColor(module).name().toLowerCase(java.util.Locale.ROOT));
+                    output.put("color", table.lampColor(module).name().toLowerCase(Locale.ROOT));
+                    if (LampIndication.LUA.equals(indication)) {
+                        var lua = table.luaLampStateAt(module.column(), module.row());
+                        output.put("blink", lua.blink().id());
+                        output.put("intensity", lua.intensity());
+                    } else {
+                        output.put("blink", LuaLampState.BlinkMode.SOLID.id());
+                        output.put("intensity", table.lampRenderIntensity(module));
+                    }
                 }
             }
             return Map.copyOf(output);
@@ -250,6 +343,50 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         }
     }
 
+    private PanelGrid.Module requireLuaLamp(int column, int row) throws LuaException {
+        validateCell(column, row);
+        var module = table.grid().at(column - 1, row - 1).filter(ModularTableBlockEntity::isLampModule)
+                .orElseThrow(() -> new LuaException("There is no lamp module at that cell"));
+        if (!LampIndication.SOURCE_LUA.equals(module.outputSource())) {
+            throw new LuaException("Lamp module at (" + column + ", " + row + ") is not in lua mode");
+        }
+        return module;
+    }
+
+    private static LampIndication.Color parseLampColor(String value) throws LuaException {
+        if (value == null) throw new LuaException("Lamp color must be amber or red");
+        return switch (value.toLowerCase(Locale.ROOT)) {
+            case "amber" -> LampIndication.Color.AMBER;
+            case "red" -> LampIndication.Color.RED;
+            default -> throw new LuaException("Lamp color must be amber or red");
+        };
+    }
+
+    private Map<String, Object> describeInput(PanelGrid.Module module) {
+        var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
+        Map<String, Object> result = new HashMap<>();
+        result.put("type", module.type());
+        result.put("column", module.column() + 1);
+        result.put("row", module.row() + 1);
+        switch (module.type()) {
+            case PanelInputData.SWITCH -> {
+                result.put("mode", data.switchAction().name().toLowerCase(Locale.ROOT));
+                result.put("state", data.switchOn());
+            }
+            case PanelInputData.BUTTON -> {
+                result.put("mode", data.buttonAction().name().toLowerCase(Locale.ROOT));
+                result.put("state", table.isButtonPressed(module));
+            }
+            case PanelInputData.DIAL -> {
+                result.put("mode", data.dialAction().name().toLowerCase(Locale.ROOT));
+                result.put("value", data.dialValue());
+                result.put("maxSteps", data.effectiveDialSteps());
+            }
+            default -> { }
+        }
+        return Map.copyOf(result);
+    }
+
     private void validateFmsCoordinates(int column, int row, double x, double y, double z) throws LuaException {
         validateCell(column, row);
         if (table.fmsAt(column - 1, row - 1).isEmpty()) throw new LuaException("There is no FMS module at that cell");
@@ -339,6 +476,27 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
                 computer.queueEvent("modular_table_fms_signal_changed", computer.getAttachmentName(),
                         module.column() + 1, module.row() + 1, channel, state);
             }
+        }
+    }
+
+    @Override
+    public void switchToggled(int column, int row, boolean state) {
+        for (var computer : computers) {
+            computer.queueEvent(SWITCH_EVENT, computer.getAttachmentName(), column, row, state);
+        }
+    }
+
+    @Override
+    public void buttonPressed(int column, int row) {
+        for (var computer : computers) {
+            computer.queueEvent(BUTTON_EVENT, computer.getAttachmentName(), column, row);
+        }
+    }
+
+    @Override
+    public void dialChanged(int column, int row, int value, int maxSteps) {
+        for (var computer : computers) {
+            computer.queueEvent(DIAL_EVENT, computer.getAttachmentName(), column, row, value, maxSteps);
         }
     }
 }
