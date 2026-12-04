@@ -4,6 +4,8 @@ import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.config.ModConfig;
 import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
+import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -51,7 +53,7 @@ public final class AvionicsNetworkManager {
         NetworkSnapshot topology = snapshot(level, origin);
         if (topology.status() != NetworkStatus.CONNECTED) return List.of();
         List<ConnectedSignal> result = new ArrayList<>();
-        for (NetworkDevice device : topology.devices()) {
+        for (NetworkDevice device : withJoinedTables(level, origin, topology.devices())) {
             BlockPos position = origin.offset(device.x(), device.y(), device.z());
             if (!level.hasChunkAt(position)) continue;
             for (AvionicsDataChannel<?> signal : AvionicsEndpoints.signalsOf(level, level.getBlockEntity(position))) {
@@ -61,6 +63,31 @@ public final class AvionicsNetworkManager {
         return List.copyOf(result);
     }
 
+    /**
+     * Joined modular tables are one panel: a wire on any of them puts every joined table on the network, so each
+     * table found is expanded to its whole panel. The origin's own panel stays out, as the origin itself does.
+     */
+    public static List<NetworkDevice> withJoinedTables(Level level, BlockPos origin, List<NetworkDevice> devices) {
+        Set<BlockPos> seen = new HashSet<>();
+        Set<BlockPos> own = new HashSet<>();
+        if (level.hasChunkAt(origin) && level.getBlockEntity(origin) instanceof ModularTableBlockEntity originTable) {
+            for (var member : TablePanel.of(originTable).members()) own.add(member.getBlockPos());
+        }
+        List<NetworkDevice> result = new ArrayList<>();
+        for (NetworkDevice device : devices) {
+            BlockPos position = origin.offset(device.x(), device.y(), device.z());
+            if (seen.add(position) && !own.contains(position)) result.add(device);
+            if (!"modular_table".equals(device.type()) || !level.hasChunkAt(position)
+                    || !(level.getBlockEntity(position) instanceof ModularTableBlockEntity table)) continue;
+            for (var member : TablePanel.of(table).members()) {
+                BlockPos at = member.getBlockPos();
+                if (own.contains(at) || !seen.add(at)) continue;
+                result.add(new NetworkDevice(device.type(), at.getX() - origin.getX(), at.getY() - origin.getY(),
+                        at.getZ() - origin.getZ()));
+            }
+        }
+        return List.copyOf(result);
+    }
     public record ConnectedSignal(NetworkDevice device, AvionicsDataChannel<?> channel) {}
 
     public static void register(PeripheralEvents.Bridge peripheral, Level level) {
