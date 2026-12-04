@@ -13,6 +13,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Screens and floating configuration labels have more room around section dividers and below section titles.
+- Configuration screens taller than the window are scaled down to fit, and scroll when scaling is not enough.
 - The placement highlight now also shows a translucent preview of the module itself, tinted green when it fits and red when it does not.
 
 ## [0.4.3] - 2026-11-15
