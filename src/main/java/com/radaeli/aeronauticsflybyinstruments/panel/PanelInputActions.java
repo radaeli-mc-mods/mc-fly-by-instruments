@@ -70,7 +70,7 @@ public final class PanelInputActions {
                 if (computer.isPresent()) computer.get().startTest();
                 else panel.testPanel();
             }
-            case FMS_CYCLE -> firstFms(panel).ifPresent(fms -> {
+            case FMS_CYCLE -> findFms(level, panel).ifPresent(fms -> {
                 var waypoints = fms.fms().data().waypoints();
                 if (waypoints.isEmpty()) return;
                 var selected = fms.fms().data().selectedWaypointId().orElse(null);
@@ -84,7 +84,7 @@ public final class PanelInputActions {
                 var next = waypoints.get((index + 1) % waypoints.size());
                 fms.owner().selectFmsWaypoint(fms.fms().column(), fms.fms().row(), next.id());
             });
-            case FMS_CLEAR -> firstFms(panel).ifPresent(fms ->
+            case FMS_CLEAR -> findFms(level, panel).ifPresent(fms ->
                     fms.owner().selectFmsWaypoint(fms.fms().column(), fms.fms().row(), null));
             case REDSTONE_LINK_PULSE, LUA_INPUT -> { }
         }
@@ -106,6 +106,31 @@ public final class PanelInputActions {
     }
 
     private record FmsTarget(ModularTableBlockEntity owner, ModularTableBlockEntity.FmsModuleAt fms) {}
+
+    /** The FMS a button drives: one on the button's own panel first, else the first one on the same avionics network. */
+    private static Optional<FmsTarget> findFms(ServerLevel level, TablePanel panel) {
+        var local = firstFms(panel);
+        if (local.isPresent()) return local;
+        var source = ModularTableBlockEntity.connectedSource(level, panel);
+        if (source.topology().status() != NetworkStatus.CONNECTED) return Optional.empty();
+        var members = new java.util.HashSet<>(panel.members());
+        var tables = new java.util.ArrayList<ModularTableBlockEntity>();
+        for (NetworkDevice device : com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager
+                .withJoinedTables(level, source.position(), source.topology().devices())) {
+            if (!"modular_table".equals(device.type())) continue;
+            BlockPos pos = source.position().offset(device.x(), device.y(), device.z());
+            if (!level.hasChunkAt(pos)) continue;
+            if (level.getBlockEntity(pos) instanceof ModularTableBlockEntity table && !members.contains(table)) {
+                tables.add(table);
+            }
+        }
+        tables.sort(java.util.Comparator.comparingLong(table -> table.getBlockPos().asLong()));
+        for (var table : tables) {
+            var fms = table.fmsModules();
+            if (!fms.isEmpty()) return Optional.of(new FmsTarget(table, fms.get(0)));
+        }
+        return Optional.empty();
+    }
 
     private static Optional<FmsTarget> firstFms(TablePanel panel) {
         for (var placed : panel.modules()) {
