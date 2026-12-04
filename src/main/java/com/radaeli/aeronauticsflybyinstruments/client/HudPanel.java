@@ -34,7 +34,12 @@ public final class HudPanel {
     public static final int SLOT = 18;
     /** Text field line: a 13 px box and one pixel of air below it. */
     private static final int FIELD = 15;
-    private static final int SECTION_GAP = 5;
+    /** Free space above and below a section's rule: the mod-wide divider spacing (visual guide §12). */
+    private static final int DIVIDER_SPACING = 4;
+    /** The 1 px rule and its spacing: from the end of the previous line to the section title. */
+    private static final int SECTION_LEAD = DIVIDER_SPACING + 1 + DIVIDER_SPACING;
+    /** Extra air between a section title and the section's first line. */
+    private static final int SECTION_TITLE_PAD = 2;
     /** Gap between stacked slot grids, like the inventory and the hotbar. */
     private static final int GRID_GAP = 3;
     private static final long HIGHLIGHT_MILLIS = 2000;
@@ -210,6 +215,7 @@ public final class HudPanel {
         return switch (line) {
             case Buttons ignored -> 16;
             case Header ignored -> 12;
+            case Section ignored -> SECTION_LEAD + ROW + SECTION_TITLE_PAD;
             case Field ignored -> FIELD;
             case Scrolled scrolled -> scrolled.shown() * ROW;
             case Items items -> itemRows(items) * (SLOT + 1);
@@ -231,7 +237,6 @@ public final class HudPanel {
         int height = PAD;
         Line previous = null;
         for (Line line : lines) {
-            if (line instanceof Section && previous != null) height += SECTION_GAP;
             if (line instanceof Buttons) height += 4;
             if (line instanceof Items && previous instanceof Items) height += GRID_GAP;
             height += lineHeight(line);
@@ -261,11 +266,12 @@ public final class HudPanel {
         Line previous = null;
         for (int lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
             Line line = lines.get(lineIndex);
-            if (line instanceof Section && previous != null) y += SECTION_GAP;
             if (line instanceof Items && previous instanceof Items) y += GRID_GAP;
             String tooltip = tooltips.get(lineIndex);
+            // A section's tooltip belongs to its title, not to the divider space above it.
+            int textTop = line instanceof Section ? y + SECTION_LEAD : y;
             if (tooltip != null && !(line instanceof Scrolled) && mouseX >= left - 4 && mouseX < tooltipRight(line, font, left, right, inner)
-                    && mouseY >= y - 1 && mouseY < y + lineHeight(line) - 1) {
+                    && mouseY >= textTop - 1 && mouseY < y + lineHeight(line) - 1) {
                 hoveredTooltip = tooltip;
             }
             y = drawLine(line, g, font, left, right, y, mouseX, mouseY, changes, hits, seenLabels);
@@ -291,11 +297,12 @@ public final class HudPanel {
                 y += ROW;
             }
             case Section section -> {
-                // R-UI Lib's horizontal divider, one pixel above the title. The section gap already spaces it,
-                // so it asks for no extra spacing.
-                var rule = new Divider(Divider.Orientation.HORIZONTAL, 1, null, Insets.ZERO);
-                rule.layout(font, UiTheme.DARK, new Bounds(left, y - 3, right - left, 1));
+                // R-UI Lib's horizontal divider; its spacing holds the room above and below the rule.
+                var rule = new Divider(Divider.Orientation.HORIZONTAL, 1, null,
+                        Insets.symmetric(0, DIVIDER_SPACING));
+                rule.layout(font, UiTheme.DARK, new Bounds(left, y, right - left, SECTION_LEAD));
                 rule.render(new UiContext(g, font, UiTheme.DARK, mouseX, mouseY, 0, 0, System.nanoTime()));
+                y += SECTION_LEAD;
                 boolean info = section.info() != null;
                 String heading = fit(font, section.title().toUpperCase(java.util.Locale.ROOT),
                         info ? inner - InfoBox.SIZE - 4 : inner);
@@ -308,7 +315,7 @@ public final class HudPanel {
                     box.render(new UiContext(g, font, UiTheme.DARK, mouseX, mouseY, 0, 0, System.nanoTime()));
                     if (box.bounds().contains(mouseX, mouseY)) hoveredTooltip = section.info();
                 }
-                y += ROW;
+                y += ROW + SECTION_TITLE_PAD;
             }
             case Row row -> {
                 boolean hover = row.action() != null && mouseX >= left - 4 && mouseX < right + 2

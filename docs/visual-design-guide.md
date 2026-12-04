@@ -579,6 +579,10 @@ Exotic Pets (`../pets/.../client/inspector/PetInspectorHud.java`): **limpas, sem
 - Cabeçalho: título à esquerda, metadado discreto à direita. Logo abaixo, uma linha de
   destaque (`»`) com o estado que importa agora.
 - Seções com título curto em maiúsculas, cor apagada, separadas por divisor fino.
+  Espaçamento padrão (decisão de 2026-12-04): o `Divider` da R-UI Lib com 4 px livres acima e
+  abaixo do traço (prop de espaçamento, `Insets`) e 2 px extras abaixo do título da seção.
+- Painel mais alto que a tela encolhe até 85%; se ainda não couber, rola com a roda do mouse
+  ou pela barra lateral (`HudViewport`). O respiro entre seções não é comprimido para caber.
 - Linhas: rótulo apagado à esquerda, valor alinhado à direita, cortado com reticências.
 - Valor que acabou de mudar acende na cor de aviso e esmaece.
 - Cores só com função: sucesso, aviso, erro. Nada de ícones, caixas decorativas ou texto
