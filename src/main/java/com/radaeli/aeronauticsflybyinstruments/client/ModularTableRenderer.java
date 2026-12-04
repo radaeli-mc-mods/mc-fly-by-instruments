@@ -26,11 +26,13 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 import java.util.function.Consumer;
@@ -163,9 +165,12 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                     outline(poses, buffers, color, outlineColumn, outlineRow, width, height, light, overlay);
                 }
                 if (held != null) {
-                    // The module as a click would mount it here: same footprint, rotation and view.
+                    // The module as a click would mount it here: same footprint, rotation and view. The view is
+                    // asked the way the click asks it: on a Sable contraption the context answers in the
+                    // contraption's own frame, which player.getDirection() (world frame) does not.
+                    var view = new UseOnContext(player, InteractionHand.MAIN_HAND, hit).getHorizontalDirection();
                     var preview = new PanelGrid.Module(held.type(), column, row, width, height, "test", 0.5, "test",
-                            "gpws.any", 2, 100, player.getDirection(), held.rotation());
+                            "gpws.any", 2, 100, view, held.rotation());
                     renderGhost(preview, facing, valid, poses, buffers, overlay);
                 }
             }
