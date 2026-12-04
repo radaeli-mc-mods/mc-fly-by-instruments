@@ -13,7 +13,10 @@ Hoje a `Modular Table` tem foco em *saída visual/sonora* (Lamps, Buzzer, Attitu
 * **Módulos de Input / Controle (Switches, Pushbuttons e Knobs — `1×1`)**
   * **Toggle Switch / Guarded Switch**: liga/desliga circuitos via Redstone Link, inibe funções do GPWS (ex.: *Terrain Inhibit* para pouso) ou corta sensores específicos da rede sem abrir GUI.
   * **Pushbutton / Master Caution dedicado**: silencia alarmes, dispara `GPWS Self-Test` ou avança o próximo waypoint do FMS com um clique no painel.
-  * **Rotary Dial / Selector**: ajusta valor de Redstone (0–15) ou seleciona modos (ex.: sensibilidade do GPWS ou frequência de rádio).
+  * **Dial Knob / Selector**: ajusta valor de Redstone (0–15) ou seleciona modos (ex.: sensibilidade do GPWS ou frequência de rádio).
+* **Attitude Indicator `3×3` + Modo Dia/Noite Manual**
+  * **Variante `3×3` (`14×14`)**: versão ampliada do horizonte artificial para cockpits principais e aeronaves maiores, com leitura mais confortável das fitas de altitude/velocidade e escalas de pitch/bank.
+  * **Controle Dia/Noite manual (`Auto / Day / Night`)**: opção na tela do módulo (e/ou via input/Lua) para fixar a paleta diurna ou noturna do display em vez de depender apenas do horário do mundo.
 * **Navigation Display / HSI (`2×2` ou `2×3`)**
   * O par natural do `Attitude Indicator`. Mostra a bússola giratória (heading do `ARU`), seta de rumo para o waypoint do `FMS`, linha de desvio lateral (CDI), distância e ETA (usando o `Velocity Sensor`).
   * **Modo TAWS / Terrain Radar**: se houver um `Advanced Terrain Scanner` na rede, o display desenha o cone de obstáculos em mapa de calor (verde/âmbar/vermelho) direto no cockpit.
@@ -75,8 +78,19 @@ Expandir a rede aviônica do *ambiente externo* para a **saúde interna da aeron
 
 ---
 
-## 6. Roadmap Sugerido por Updates Temáticos
+## 6. Identidade Visual, UX e Customização do Cockpit
 
-1. **v0.5 — "Interactive Cockpit & Systems"**: Switches/Pushbuttons/Knobs na `Modular Table`, modo Lua completo na mesa (`Lamp Modules` + eventos CC: Tweaked), `Display Link` do Create e sensores de Mecânica (RPM/Stress) + Fluido/Energia com alertas de sistema.
+Conjunto de melhorias visuais e ergonômicas (fora da `v0.5.0-beta.1`, planejadas para fases seguintes):
+
+* **Retrabalho de Interface & Tema Custom do Mod**: criar um tema próprio (sobre `HudPanel` / `r-ui-lib`) com a identidade visual do mod (latão, ferro industrial, madeira escura e acentos de aviônica), substituindo o visual genérico em todas as telas de configuração.
+* **Retrabalho de Render dos Displays (`Attitude Indicator` e `FMS`)**: refinar a renderização das telas em mundo dos módulos `Attitude Indicator` e `FMS` para alinhar ainda mais com os designs e materiais do mod (molduras, tipografia/traços, contraste e integração com a carcaça).
+* **Novas Variantes Visuais da Mesa e dos Módulos**: variações estéticas de acabamento/material para a `Modular Table` e seus módulos de painel (ex.: variantes em andesito, ferro industrial e cobre, além do latão padrão) para combinar com diferentes estilos de aeronaves.
+* **Copycat Modular Table**: versão estilo *Create Copycat* da mesa modular — permite aplicar qualquer bloco do jogador para copiar textura/material no tampo e laterais, mantendo intactos a grade 3×3, junção contínua de painéis (`TablePanel`) e acoplamento na rede de aviônicos.
+
+---
+
+## 7. Roadmap Sugerido por Updates Temáticos
+
+1. **v0.5 — "Interactive Cockpit & Systems"**: Switches/Pushbuttons/Dials na `Modular Table` + Lamp Redstone Link (`beta.1`, concluída), modo Lua completo na mesa (`beta.2`), `Display Link` do Create (`beta.3`), sensores de Mecânica/Fluido/Energia (`beta.4`), tema custom de UI + retrabalho visual de telas/displays + Attitude `3×3` e Dia/Noite manual (`beta.5`), e variantes visuais + `Copycat Modular Table` (`beta.6`, opcionalmente expansível para `v0.6`).
 2. **v0.6 — "IFR & Navigation"**: `HSI / Terrain Display`, Altímetro Barométrico + `VSI`, planos de voo multi-waypoint no `FMS` (+ importação Xaero/JourneyMap) e sistema de pouso **ILS** com beacons de pista.
 3. **v0.7 — "Airspace & Safety"**: `Transponder` + `TCAS`, receptor de Torre de Controle (ATC), **Caixa-Preta** e callouts de áudio (e opcionalmente rádio com `Simple Voice Chat`).
