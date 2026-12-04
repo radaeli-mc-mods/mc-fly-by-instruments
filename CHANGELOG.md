@@ -10,12 +10,20 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Every table module can now be turned before it is mounted: scroll while holding it and aiming at a table. The FMS can lie sideways (3x2).
+- Added the **Switch** module for Modular Tables, a toggle that can send a Redstone Link signal, inhibit GPWS alerts or feed Lua scripts.
+- Added the **Push Button** module for Modular Tables, which can silence the panel, test the GPWS, step the FMS to the next waypoint, clear the FMS target, send a Redstone Link pulse or feed Lua script.
+- Added the **Dial** module for Modular Tables, a stepped control that can send a Redstone Link signal, set the GPWS sensitivity or feed Lua script.
 
 ### Changed
 
 - Screens and floating configuration labels have more room around section dividers and below section titles.
 - Configuration screens taller than the window are scaled down to fit, and scroll when scaling is not enough.
 - The placement highlight now also shows a translucent preview of the module itself, tinted green when it fits and red when it does not.
+- Installed table modules now respond with any item in the main hand, not only an empty one. The held item is not used, the Wrench still removes modules, and vacant cells still keep the item's own use.
+
+### Fixed
+
+- Fixed avionics network discovery ignoring joined Modular Tables: a wire on one table now puts every joined table on the network, so an FMS on a table next to the wired one is found by buttons on other tables and by network signals.
 
 ## [0.4.3] - 2026-11-15
 
