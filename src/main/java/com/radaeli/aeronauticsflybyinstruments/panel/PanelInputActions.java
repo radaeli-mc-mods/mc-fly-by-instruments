@@ -1,0 +1,118 @@
+package com.radaeli.aeronauticsflybyinstruments.panel;
+
+import com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel;
+import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsComputerBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.avionics.GpwsSensitivity;
+import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice;
+import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkStatus;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
+
+/** Server-side execution of physical cockpit input module actions. */
+public final class PanelInputActions {
+    private PanelInputActions() {}
+
+    public static Optional<AvionicsComputerBlockEntity> findAvionicsComputer(ServerLevel level, TablePanel panel) {
+        var source = ModularTableBlockEntity.connectedSource(level, panel);
+        if (source.topology().status() != NetworkStatus.CONNECTED) return Optional.empty();
+        for (NetworkDevice device : source.topology().devices()) {
+            if (!"avionics_computer".equals(device.type())) continue;
+            BlockPos pos = source.position().offset(device.x(), device.y(), device.z());
+            if (!level.hasChunkAt(pos)) continue;
+            if (level.getBlockEntity(pos) instanceof AvionicsComputerBlockEntity computer) {
+                return Optional.of(computer);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public static void applySwitch(ServerLevel level, ModularTableBlockEntity table, int cellKey, PanelInputData data) {
+        switch (data.switchAction()) {
+            case REDSTONE_LINK -> table.notifyLinkPowerChanged(cellKey);
+            case GPWS_INHIBIT -> findAvionicsComputer(level, TablePanel.of(table)).ifPresent(computer -> {
+                if (PanelInputData.GPWS_TARGET_ALL.equals(data.gpwsTarget())) {
+                    for (AlertChannel channel : AlertChannel.values()) {
+                        if (channel != AlertChannel.SENSOR_FAIL) {
+                            computer.setInhibited(channel, data.switchOn());
+                        }
+                    }
+                } else {
+                    for (AlertChannel channel : AlertChannel.values()) {
+                        if (channel.id().equals(data.gpwsTarget())) {
+                            computer.setInhibited(channel, data.switchOn());
+                            break;
+                        }
+                    }
+                }
+            });
+            case LUA_INPUT -> { }
+        }
+    }
+
+    public static void applyButton(ServerLevel level, ModularTableBlockEntity table, PanelInputData data,
+                                   @Nullable ServerPlayer player) {
+        var panel = TablePanel.of(table);
+        switch (data.buttonAction()) {
+            case SILENCE_PANEL -> {
+                panel.setMuted(true);
+                if (player != null) {
+                    player.displayClientMessage(Component.translatable(
+                            "message.aeronautics_fly_by_instruments.panel.acknowledged"), true);
+                }
+            }
+            case GPWS_TEST -> {
+                var computer = findAvionicsComputer(level, panel);
+                if (computer.isPresent()) computer.get().startTest();
+                else panel.testPanel();
+            }
+            case FMS_CYCLE -> firstFms(panel).ifPresent(fms -> {
+                var waypoints = fms.fms().data().waypoints();
+                if (waypoints.isEmpty()) return;
+                var selected = fms.fms().data().selectedWaypointId().orElse(null);
+                int index = -1;
+                for (int i = 0; i < waypoints.size(); i++) {
+                    if (waypoints.get(i).id().equals(selected)) {
+                        index = i;
+                        break;
+                    }
+                }
+                var next = waypoints.get((index + 1) % waypoints.size());
+                fms.owner().selectFmsWaypoint(fms.fms().column(), fms.fms().row(), next.id());
+            });
+            case FMS_CLEAR -> firstFms(panel).ifPresent(fms ->
+                    fms.owner().selectFmsWaypoint(fms.fms().column(), fms.fms().row(), null));
+            case REDSTONE_LINK_PULSE, LUA_INPUT -> { }
+        }
+    }
+
+    public static void applyDial(ServerLevel level, ModularTableBlockEntity table, int cellKey, PanelInputData data) {
+        switch (data.dialAction()) {
+            case REDSTONE_LINK -> table.notifyLinkPowerChanged(cellKey);
+            case GPWS_SENSITIVITY -> findAvionicsComputer(level, TablePanel.of(table)).ifPresent(computer -> {
+                GpwsSensitivity sensitivity = switch (data.dialValue()) {
+                    case 0 -> GpwsSensitivity.LOW;
+                    case 2 -> GpwsSensitivity.HIGH;
+                    default -> GpwsSensitivity.NORMAL;
+                };
+                computer.setSensitivity(sensitivity);
+            });
+            case LUA_INPUT -> { }
+        }
+    }
+
+    private record FmsTarget(ModularTableBlockEntity owner, ModularTableBlockEntity.FmsModuleAt fms) {}
+
+    private static Optional<FmsTarget> firstFms(TablePanel panel) {
+        for (var placed : panel.modules()) {
+            if (!"fms".equals(placed.module().type())) continue;
+            var found = placed.owner().fmsAt(placed.module().column(), placed.module().row());
+            if (found.isPresent()) return Optional.of(new FmsTarget(placed.owner(), found.get()));
+        }
+        return Optional.empty();
+    }
+}

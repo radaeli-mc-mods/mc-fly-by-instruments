@@ -5,6 +5,7 @@ import com.radaeli.aeronauticsflybyinstruments.AeronauticsFlyByInstruments;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.panel.LampIndication;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
 import com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -39,9 +40,41 @@ public final class ModuleConfigLabel {
                 || !(minecraft.hitResult instanceof BlockHitResult hit)
                 || !(player.level().getBlockEntity(hit.getBlockPos()) instanceof ModularTableBlockEntity table)) return;
         var placed = TableInteraction.target(table, hit.getDirection(), hit.getLocation()).module();
-        if (!PanelInputHandler.configurable(placed)) return;
+        if (placed == null) return;
         var module = placed.module();
         var owner = placed.owner();
+        if (PanelInputData.isInputType(module.type())) {
+            var data = owner.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
+            HudPanel panel = new HudPanel(WIDTH);
+            String name = Component.translatable(KEY + "module." + module.type()).getString();
+            String hint = PanelInputData.DIAL.equals(module.type())
+                    ? Component.translatable(KEY + "scroll_hint").getString() : "";
+            panel.header(name, hint);
+            switch (module.type()) {
+                case PanelInputData.SWITCH -> {
+                    panel.row(Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.mode").getString(),
+                            Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.switch."
+                                    + data.switchAction().name().toLowerCase(java.util.Locale.ROOT)).getString());
+                    panel.row(Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.state").getString(),
+                            Component.translatable(KEY + (data.switchOn() ? "state_on" : "state_off")).getString());
+                }
+                case PanelInputData.BUTTON -> panel.row(
+                        Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.action").getString(),
+                        Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.button."
+                                + data.buttonAction().name().toLowerCase(java.util.Locale.ROOT)).getString());
+                case PanelInputData.DIAL -> {
+                    panel.row(Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.mode").getString(),
+                            Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.dial."
+                                    + data.dialAction().name().toLowerCase(java.util.Locale.ROOT)).getString());
+                    panel.row(Component.translatable("gui.aeronautics_fly_by_instruments.panel_input.value").getString(),
+                            data.dialValue() + " / " + data.effectiveDialSteps());
+                }
+                default -> { }
+            }
+            drawPanel(graphics, minecraft, panel);
+            return;
+        }
+        if (!PanelInputHandler.configurable(placed)) return;
         boolean buzzer = module.type().equals("buzzer");
         String current = owner.indication(module);
 
@@ -54,7 +87,10 @@ public final class ModuleConfigLabel {
         String next = LampIndication.next(buzzer ? "buzzer" : "lamp", current, 1);
         if (!next.equals(current)) panel.choice(PanelScreen.indicationLabel(next), "", false, true, null);
         if (buzzer) panel.row(Component.translatable(KEY + "volume").getString(), module.buzzerVolume() + "%");
+        drawPanel(graphics, minecraft, panel);
+    }
 
+    private static void drawPanel(GuiGraphics graphics, Minecraft minecraft, HudPanel panel) {
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.scale(SCALE, SCALE, 1);

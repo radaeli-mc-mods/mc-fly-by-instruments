@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " B ",
+    "SRS",
+    " I "
+  ],
+  "key": {
+    "B": { "item": "create:brass_sheet" },
+    "S": { "item": "create:iron_sheet" },
+    "R": { "item": "create:precision_mechanism" },
+    "I": { "item": "create:industrial_iron_block" }
+  },
+  "result": {
+    "id": "aeronautics_fly_by_instruments:dial_module",
+    "count": 1
+  }
+}

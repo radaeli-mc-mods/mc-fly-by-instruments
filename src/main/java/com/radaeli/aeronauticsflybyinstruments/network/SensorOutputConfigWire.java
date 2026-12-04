@@ -3,13 +3,8 @@ package com.radaeli.aeronauticsflybyinstruments.network;
 import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.DyedItemColor;
 
 
 /** Compact config codec: Create Link frequency identity consists only of item id and dyed RGB. */
@@ -23,9 +18,7 @@ final class SensorOutputConfigWire {
             ByteBufCodecs.VAR_INT.encode(buf, range == null ? -1 : range.min());
             ByteBufCodecs.VAR_INT.encode(buf, range == null ? -1 : range.max());
             ByteBufCodecs.BOOL.encode(buf, config.inverted(channel));
-            var pair = config.frequencies(channel);
-            writeStackIdentity(buf, pair == null ? ItemStack.EMPTY : pair.first());
-            writeStackIdentity(buf, pair == null ? ItemStack.EMPTY : pair.second());
+            FrequencyWire.writePair(buf, config.frequencies(channel));
         }
     }
 
@@ -38,11 +31,11 @@ final class SensorOutputConfigWire {
         for (var channel : SensorOutputConfig.Channel.values()) {
             int min = ByteBufCodecs.VAR_INT.decode(buf), max = ByteBufCodecs.VAR_INT.decode(buf);
             boolean inverted = ByteBufCodecs.BOOL.decode(buf);
-            ItemStack first = readStackIdentity(buf), second = readStackIdentity(buf);
+            var pair = FrequencyWire.readPair(buf);
             if (config.ranges().containsKey(channel) && min >= 0 && max > min) {
                 config.setRange(channel, new SensorOutputConfig.Range(min, max));
                 config.setInverted(channel, inverted);
-                config.setFrequencies(channel, new SensorOutputConfig.FrequencyPair(first, second));
+                config.setFrequencies(channel, pair);
             }
         }
         return config;
@@ -67,21 +60,4 @@ final class SensorOutputConfigWire {
 
     /** {@code side} is the scanner's aircraft side (see ScannerSide), empty for the altimeter. */
     record PayloadFields(BlockPos position, String kind, int angle, String side, SensorOutputConfig config) {}
-
-    private static void writeStackIdentity(ByteBuf buf, ItemStack stack) {
-        String item = stack.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        ByteBufCodecs.STRING_UTF8.encode(buf, item);
-        var color = stack.get(DataComponents.DYED_COLOR);
-        ByteBufCodecs.VAR_INT.encode(buf, color == null ? -1 : color.rgb());
-    }
-
-    private static ItemStack readStackIdentity(ByteBuf buf) {
-        String item = ByteBufCodecs.STRING_UTF8.decode(buf);
-        int color = ByteBufCodecs.VAR_INT.decode(buf);
-        ResourceLocation id = ResourceLocation.tryParse(item);
-        if (id == null || BuiltInRegistries.ITEM.getHolder(id).isEmpty()) return ItemStack.EMPTY;
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getHolder(id).orElseThrow());
-        if (color >= 0 && color <= 0xFFFFFF) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color, false));
-        return stack;
-    }
 }

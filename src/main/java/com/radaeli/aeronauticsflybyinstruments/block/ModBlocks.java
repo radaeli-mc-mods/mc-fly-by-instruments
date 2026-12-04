@@ -8,8 +8,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import com.radaeli.aeronauticsflybyinstruments.item.LampModuleItem;
 import com.radaeli.aeronauticsflybyinstruments.item.LampModule2x1Item;
 import com.radaeli.aeronauticsflybyinstruments.item.BuzzerModuleItem;
+import com.radaeli.aeronauticsflybyinstruments.item.ButtonModuleItem;
+import com.radaeli.aeronauticsflybyinstruments.item.DialModuleItem;
 import com.radaeli.aeronauticsflybyinstruments.item.FmsModuleItem;
 import com.radaeli.aeronauticsflybyinstruments.item.FmsNavigatorItem;
+import com.radaeli.aeronauticsflybyinstruments.item.SwitchModuleItem;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsRegistries;
 import dev.simulated_team.simulated.index.SimDataComponents;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
@@ -92,6 +95,12 @@ public final class ModBlocks {
     public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.AttitudeIndicatorModuleItem>
             ATTITUDE_INDICATOR_MODULE = ITEMS.register("attitude_indicator_module",
             () -> new com.radaeli.aeronauticsflybyinstruments.item.AttitudeIndicatorModuleItem(new Item.Properties()));
+    public static final DeferredItem<SwitchModuleItem> SWITCH_MODULE =
+            ITEMS.register("switch_module", () -> new SwitchModuleItem(new Item.Properties()));
+    public static final DeferredItem<ButtonModuleItem> BUTTON_MODULE =
+            ITEMS.register("button_module", () -> new ButtonModuleItem(new Item.Properties()));
+    public static final DeferredItem<DialModuleItem> DIAL_MODULE =
+            ITEMS.register("dial_module", () -> new DialModuleItem(new Item.Properties()));
     public static final DeferredItem<FmsNavigatorItem> FMS_NAVIGATOR = ITEMS.register("fms_navigator",
             () -> new FmsNavigatorItem(new Item.Properties()
                     .component(SimDataComponents.TARGET, FmsRegistries.NAVIGATOR_TARGET)));

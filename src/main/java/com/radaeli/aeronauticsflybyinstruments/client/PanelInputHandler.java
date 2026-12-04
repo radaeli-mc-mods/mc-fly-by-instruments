@@ -4,6 +4,7 @@ import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelNetwork;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelScrollPayload;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
 import com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
 import net.minecraft.client.Minecraft;
@@ -22,8 +23,12 @@ public final class PanelInputHandler {
                 || !(player.level().getBlockEntity(hit.getBlockPos()) instanceof ModularTableBlockEntity table)) return;
         var target = TableInteraction.target(table, hit.getDirection(), hit.getLocation());
 
-        // Wrench over a lamp or buzzer: configure it in the world (plan §5.4).
-        if (ModularTableBaseBlock.isCreateWrench(player.getMainHandItem()) && configurable(target.module())) {
+        // Wrench over a lamp/buzzer, or empty hand/wrench over a dial: adjust in the world.
+        boolean wrench = ModularTableBaseBlock.isCreateWrench(player.getMainHandItem());
+        boolean dialScroll = target.module() != null
+                && PanelInputData.DIAL.equals(target.module().module().type())
+                && (player.getMainHandItem().isEmpty() || wrench);
+        if (dialScroll || (wrench && configurable(target.module()))) {
             PacketDistributor.sendToServer(new PanelScrollPayload(hit.getBlockPos(), hit.getDirection(),
                     hit.getLocation(), event.getScrollDeltaY() > 0 ? 1 : -1));
             event.setCanceled(true);

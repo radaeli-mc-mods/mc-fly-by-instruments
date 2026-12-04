@@ -1,0 +1,69 @@
+package com.radaeli.aeronauticsflybyinstruments.panel;
+
+import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.Test;
+
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PanelInputDataTest {
+    private static final HolderLookup.Provider REGISTRIES = HolderLookup.Provider.create(Stream.empty());
+
+    @Test
+    void nbtRoundTripsAllFieldsAndClampsOutOfRangeValues() {
+        PanelInputData data = new PanelInputData();
+        data.setFrequencies(new SensorOutputConfig.FrequencyPair(new ItemStack(Items.LEVER), new ItemStack(Items.REDSTONE)));
+        data.setSwitchAction(PanelInputData.SwitchAction.GPWS_INHIBIT);
+        data.setSwitchOn(true);
+        data.setInverted(true);
+        data.setGpwsTarget("terrain");
+        data.setButtonAction(PanelInputData.ButtonAction.REDSTONE_LINK_PULSE);
+        data.setPulseTicks(999);
+        data.setDialAction(PanelInputData.DialAction.LUA_INPUT);
+        data.setDialSteps(12);
+        data.setDialValue(99);
+
+        assertEquals(PanelInputData.MAX_PULSE_TICKS, data.pulseTicks());
+        assertEquals(12, data.dialValue());
+
+        CompoundTag saved = data.save(REGISTRIES);
+        PanelInputData restored = PanelInputData.load(saved, REGISTRIES);
+        assertEquals(data, restored);
+    }
+
+    @Test
+    void transmittedPowerFollowsModePolarityAndDialSteps() {
+        PanelInputData data = new PanelInputData();
+        data.setFrequencies(new SensorOutputConfig.FrequencyPair(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.LEVER)));
+
+        assertTrue(data.transmitsLink(PanelInputData.SWITCH));
+        assertEquals(0, data.transmittedPower(PanelInputData.SWITCH, false));
+        data.setSwitchOn(true);
+        assertEquals(15, data.transmittedPower(PanelInputData.SWITCH, false));
+        data.setInverted(true);
+        assertEquals(0, data.transmittedPower(PanelInputData.SWITCH, false));
+
+        data.setButtonAction(PanelInputData.ButtonAction.REDSTONE_LINK_PULSE);
+        assertTrue(data.transmitsLink(PanelInputData.BUTTON));
+        assertEquals(0, data.transmittedPower(PanelInputData.BUTTON, false));
+        assertEquals(15, data.transmittedPower(PanelInputData.BUTTON, true));
+
+        data.setDialAction(PanelInputData.DialAction.REDSTONE_LINK);
+        data.setDialSteps(3);
+        data.setDialValue(0);
+        assertEquals(0, data.transmittedPower(PanelInputData.DIAL, false));
+        data.setDialValue(1);
+        assertEquals(5, data.transmittedPower(PanelInputData.DIAL, false));
+        data.setDialValue(3);
+        assertEquals(15, data.transmittedPower(PanelInputData.DIAL, false));
+
+        data.setDialAction(PanelInputData.DialAction.GPWS_SENSITIVITY);
+        assertFalse(data.transmitsLink(PanelInputData.DIAL));
+        assertEquals(2, data.effectiveDialSteps());
+    }
+}

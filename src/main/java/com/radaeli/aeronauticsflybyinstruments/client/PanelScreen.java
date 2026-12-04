@@ -1,37 +1,74 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
+import com.radaeli.aeronauticsflybyinstruments.network.ConfigureLampLinkPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelScreenPayload;
 import com.radaeli.aeronauticsflybyinstruments.panel.LampIndication;
+import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Table screens (plan §5.2–5.3): the general panel (computer state, lit lamps, test and silence)
- * and one module (what it indicates; buzzers also volume). Every choice applies immediately.
+ * and one module (what it indicates; buzzers also volume; lamps in Redstone Link mode also
+ * frequency pair, minimum power and lens color). Every choice applies immediately.
  */
-public final class PanelScreen extends HudScreen {
+public final class PanelScreen extends HudScreen implements FrequencyPickerHost {
     private static final String KEY = "gui.aeronautics_fly_by_instruments.panel.";
     private static final int WIDTH = 220;
-    private final PanelScreenPayload payload;
+    private PanelScreenPayload payload;
     private final Consumer<PanelActionPayload> sender;
+    private final Consumer<ConfigureLampLinkPayload> linkSender;
     private final Runnable closeAction;
+    private final Supplier<List<ItemStack>> inventory;
     private int volume;
     private int sentVolume;
+    private ItemStack linkFirst;
+    private ItemStack linkSecond;
+    private int linkMinPower;
+    private String linkColor;
+    private boolean slotSelected;
+    private boolean selectedFirst;
 
     public PanelScreen(PanelScreenPayload payload) {
-        this(payload, PacketDistributor::sendToServer, null);
+        this(payload, PacketDistributor::sendToServer, PacketDistributor::sendToServer, null, PanelScreen::playerItems);
     }
 
     PanelScreen(PanelScreenPayload payload, Consumer<PanelActionPayload> sender, Runnable closeAction) {
+        this(payload, sender, ignored -> { }, closeAction, PanelScreen::playerItems);
+    }
+
+    PanelScreen(PanelScreenPayload payload, Consumer<PanelActionPayload> sender,
+                Consumer<ConfigureLampLinkPayload> linkSender, Runnable closeAction,
+                Supplier<List<ItemStack>> inventory) {
         super(Component.translatable(KEY + "title"));
-        this.payload = payload;
         this.sender = sender;
+        this.linkSender = linkSender;
         this.closeAction = closeAction;
-        volume = sentVolume = payload.volume();
+        this.inventory = inventory;
+        accept(payload);
+    }
+
+    boolean isFor(PanelScreenPayload other) {
+        return payload.position().equals(other.position())
+                && payload.column() == other.column()
+                && payload.row() == other.row();
+    }
+
+    void accept(PanelScreenPayload updated) {
+        this.payload = updated;
+        this.volume = this.sentVolume = updated.volume();
+        this.linkFirst = updated.linkFirst();
+        this.linkSecond = updated.linkSecond();
+        this.linkMinPower = updated.linkMinPower();
+        this.linkColor = updated.linkColor();
     }
 
     boolean general() { return payload.column() < 0; }
@@ -47,6 +84,23 @@ public final class PanelScreen extends HudScreen {
 
     void stepVolume(int delta) {
         volume = Math.clamp(volume + delta, 0, 100);
+    }
+
+    void stepMinPower(int delta) {
+        int next = Math.clamp(linkMinPower + delta, 1, 15);
+        if (next == linkMinPower) return;
+        linkMinPower = next;
+        sendLampLink();
+    }
+
+    void toggleLinkColor() {
+        linkColor = "red".equals(linkColor) ? "amber" : "red";
+        sendLampLink();
+    }
+
+    private void sendLampLink() {
+        linkSender.accept(new ConfigureLampLinkPayload(payload.position(), payload.column(), payload.row(),
+                linkFirst, linkSecond, linkMinPower, linkColor, payload.interactionToken()));
     }
 
     /** Volume goes to the server once, when the screen closes, not on every step. */
@@ -96,16 +150,15 @@ public final class PanelScreen extends HudScreen {
     }
 
     private HudPanel buildModule() {
-        var palette = HudPanel.palette();
         boolean buzzer = payload.moduleType().equals("buzzer");
         boolean active = payload.activeCount() > 0;
+        String current = payload.indication();
         String title = tr(KEY + "module." + payload.moduleType()) + " " + (payload.column() + 1) + ", "
                 + (payload.row() + 1);
         HudPanel panel = new HudPanel(WIDTH)
-                .accent(colorOf(payload.indication()))
+                .accent(colorOf(current, linkColor))
                 .header(title, tr(active ? KEY + "state_on" : KEY + "state_off"));
         panel.section(tr(buzzer ? KEY + "sounds_when" : KEY + "lights_when"));
-        String current = payload.indication();
         if (current.equals(LampIndication.TEST)) {
             panel.choice(tr(KEY + "indication.test"), tr(KEY + "lua"), true, true, null);
         }
@@ -118,6 +171,21 @@ public final class PanelScreen extends HudScreen {
             panel.choice(indicationLabel(choice), note, choice.equals(current), available,
                     () -> chooseIndication(choice));
         }
+        if (!buzzer && current.equals(LampIndication.REDSTONE_LINK)) {
+            panel.section(tr(KEY + "indication.redstone_link"));
+            String slotTooltip = tr(SensorOutputConfigScreen.GUI + "slot_tooltip");
+            panel.items(tr(SensorOutputConfigScreen.GUI + "link"), List.of(
+                    new HudPanel.Slot(linkFirst, SensorOutputConfigScreen.FIRST_FREQUENCY_COLOR, false,
+                            () -> openPicker(true), () -> clearSlot(true), slotTooltip),
+                    new HudPanel.Slot(linkSecond, SensorOutputConfigScreen.SECOND_FREQUENCY_COLOR, false,
+                            () -> openPicker(false), () -> clearSlot(false), slotTooltip)),
+                    tr(linkStatusKey()), linkStatusColor());
+            panel.tooltip(tr(KEY + "link_frequency_tooltip"));
+            panel.stepper(tr(KEY + "min_power"), String.valueOf(linkMinPower),
+                    () -> stepMinPower(-1), () -> stepMinPower(1));
+            panel.stepper(tr(KEY + "color_label"), tr(KEY + "color." + linkColor),
+                    this::toggleLinkColor, this::toggleLinkColor);
+        }
         if (buzzer) {
             panel.section(tr(KEY + "sound"));
             panel.stepper(tr(KEY + "volume"), volume + "%", () -> stepVolume(-10), () -> stepVolume(10));
@@ -126,13 +194,30 @@ public final class PanelScreen extends HudScreen {
         return panel;
     }
 
+    private void openPicker(boolean first) {
+        slotSelected = true;
+        selectedFirst = first;
+        if (minecraft != null) minecraft.setScreen(new FrequencyPickerScreen(this));
+    }
+
+    private int linkStatusColor() {
+        var palette = HudPanel.palette();
+        String key = linkStatusKey();
+        if (key.endsWith("status.link")) return palette.success();
+        return key.endsWith("link_unset") ? palette.mutedText() : palette.warning();
+    }
+
     private String colorNote(String indication) {
+        if (indication.equals(LampIndication.REDSTONE_LINK)) return tr(KEY + "color." + linkColor);
         if (indication.startsWith(LampIndication.FUNCTION)) return tr(KEY + "color.by_severity");
         return tr(KEY + "color." + (LampIndication.color(indication, 0) == LampIndication.Color.RED ? "red" : "amber"));
     }
 
-    private static int colorOf(String indication) {
+    private static int colorOf(String indication, String linkColor) {
         var palette = HudPanel.palette();
+        if (LampIndication.REDSTONE_LINK.equals(indication)) {
+            return "red".equals(linkColor) ? palette.error() : palette.warning();
+        }
         return LampIndication.color(indication, 0) == LampIndication.Color.RED ? palette.error() : palette.warning();
     }
 
@@ -142,5 +227,57 @@ public final class PanelScreen extends HudScreen {
                     + indication.substring(LampIndication.FUNCTION.length()));
         }
         return tr(KEY + "indication." + indication);
+    }
+
+    // --- FrequencyPickerHost ---------------------------------------------------------------
+
+    @Override public Screen parentScreen() { return this; }
+    @Override public String channelLabel() { return tr(KEY + "indication.redstone_link"); }
+    @Override public SensorOutputConfig.FrequencyPair frequencies() {
+        return new SensorOutputConfig.FrequencyPair(linkFirst, linkSecond);
+    }
+    @Override public boolean selected(boolean first) { return slotSelected && selectedFirst == first; }
+    @Override public void selectSlot(boolean first) {
+        if (selected(first)) slotSelected = false;
+        else { slotSelected = true; selectedFirst = first; }
+    }
+    @Override public void clearSlot(boolean first) {
+        if ((first ? linkFirst : linkSecond).isEmpty()) return;
+        if (first) linkFirst = ItemStack.EMPTY;
+        else linkSecond = ItemStack.EMPTY;
+        sendLampLink();
+    }
+    @Override public void pick(ItemStack stack) {
+        if (stack.isEmpty()) return;
+        boolean first;
+        if (slotSelected) first = selectedFirst;
+        else if (linkFirst.isEmpty()) first = true;
+        else if (linkSecond.isEmpty()) first = false;
+        else return;
+        if (first) linkFirst = stack.copyWithCount(1);
+        else linkSecond = stack.copyWithCount(1);
+        if ((first ? linkSecond : linkFirst).isEmpty()) {
+            slotSelected = true;
+            selectedFirst = !first;
+        } else {
+            slotSelected = false;
+        }
+        sendLampLink();
+    }
+    @Override public void dropFrequency(boolean first, ItemStack stack) {
+        slotSelected = true;
+        selectedFirst = first;
+        pick(stack);
+    }
+    @Override public String linkStatusKey() {
+        if (!linkFirst.isEmpty() && !linkSecond.isEmpty()) return SensorOutputConfigScreen.GUI + "status.link";
+        if (!linkFirst.isEmpty() || !linkSecond.isEmpty()) return SensorOutputConfigScreen.GUI + "status.incomplete";
+        return KEY + "link_unset";
+    }
+    @Override public List<ItemStack> inventory() { return inventory.get(); }
+
+    private static List<ItemStack> playerItems() {
+        var player = Minecraft.getInstance().player;
+        return player == null ? List.of() : List.copyOf(player.getInventory().items);
     }
 }

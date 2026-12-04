@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " L ",
+    "SRS",
+    " I "
+  ],
+  "key": {
+    "L": { "item": "minecraft:lever" },
+    "S": { "item": "create:iron_sheet" },
+    "R": { "item": "create:electron_tube" },
+    "I": { "item": "create:industrial_iron_block" }
+  },
+  "result": {
+    "id": "aeronautics_fly_by_instruments:switch_module",
+    "count": 1
+  }
+}
