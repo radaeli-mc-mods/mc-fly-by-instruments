@@ -35,11 +35,13 @@ public final class PanelInputHandler {
             return;
         }
 
+        // Any module held over a table's exposed face: the wheel turns it instead of the hotbar.
         if (!target.exposed()) return;
         var held = TableInteraction.heldModule(player).orElse(null);
-        if (held == null || !held.type().equals("lamp_2x1")) return;
+        if (held == null) return;
 
-        PanelNetwork.rotateClient(false);
+        // Wheel up turns clockwise as seen from the exposed face.
+        PanelNetwork.rotateClient(held.type(), event.getScrollDeltaY() > 0 ? -1 : 1);
         event.setCanceled(true);
     }
 

@@ -15,6 +15,6 @@ public final class AttitudeIndicatorModuleItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return LampModuleItem.place(context, PanelCoordinates.ATTITUDE_INDICATOR, 2, 2);
+        return LampModuleItem.place(context, PanelCoordinates.ATTITUDE_INDICATOR);
     }
 }

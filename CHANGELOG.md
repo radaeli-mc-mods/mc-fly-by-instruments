@@ -5,6 +5,16 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Every table module can now be turned before it is mounted: scroll while holding it and aiming at a table. The FMS can lie sideways (3x2).
+
+### Changed
+
+- The placement highlight now also shows a translucent preview of the module itself, tinted green when it fits and red when it does not.
+
 ## [0.4.3] - 2026-11-15
 
 ### Changed

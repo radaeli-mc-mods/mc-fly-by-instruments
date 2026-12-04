@@ -547,17 +547,20 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private static PanelGrid.Module defaultAlertModule(String type, int column, int row, int width, int height,
                                                        Direction view) {
         return new PanelGrid.Module(type, column, row, width, height,
-                "test", 0.5, "gpws", "gpws.any", 2, 100, view);
+                "test", 0.5, "gpws", "gpws.any", 2, 100, view, ModuleRotation.implied(type, width, height));
     }
 
     public boolean placeFmsModule(int column, int row, FmsModuleData data) {
-        return placeFms(column, row, 2, 3, data, false);
+        return placeFms(column, row, 0, Direction.NORTH, data, false);
     }
 
-    private boolean placeFms(int column, int row, int width, int height, FmsModuleData data, boolean spanning) {
-        if (data == null || width != 2 || height != 3) return false;
-        var module = new PanelGrid.Module("fms", column, row, width, height);
-        if (!spanning && !grid.canFit(column, row, width, height)) return false;
+    private boolean placeFms(int column, int row, int rotation, Direction view, FmsModuleData data,
+                             boolean spanning) {
+        if (data == null) return false;
+        var size = ModuleRotation.footprint("fms", rotation);
+        var module = new PanelGrid.Module("fms", column, row, size.width(), size.height(),
+                "test", 0.5, "test", "gpws.any", 2, 100, view, rotation);
+        if (!spanning && !grid.canFit(column, row, size.width(), size.height())) return false;
         FmsModuleData installed = data.copy();
         if (level != null && FmsModuleIndex.hasIdentity(level, installed.id())) {
             installed.replaceIdentity(java.util.UUID.randomUUID());
@@ -587,8 +590,21 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     /** As above; {@code view} is the horizontal direction the player looks when placing (see {@link PanelGrid.Module#view()}). */
     public boolean placeSpanning(String type, int column, int row, int width, int height, FmsModuleData fms,
                                  Direction view) {
-        if (type.equals("fms")) return placeFms(column, row, width, height, fms, true);
+        if (type.equals("fms")) {
+            return width == 2 && height == 3 && placeFms(column, row, 0, view, fms, true);
+        }
         return placeModule(defaultAlertModule(type, column, row, width, height, view), true);
+    }
+
+    /**
+     * Places a module the way the player turned it ({@link ModuleRotation}): the footprint follows the
+     * rotation and, as in {@link #placeSpanning}, may run into the joined tables after this one.
+     */
+    public boolean placeRotated(String type, int column, int row, int rotation, FmsModuleData fms, Direction view) {
+        if (type.equals("fms")) return placeFms(column, row, rotation, view, fms, true);
+        var size = ModuleRotation.footprint(type, rotation);
+        return placeModule(new PanelGrid.Module(type, column, row, size.width(), size.height(),
+                "test", 0.5, "gpws", "gpws.any", 2, 100, view, rotation), true);
     }
 
     private boolean placeModule(PanelGrid.Module module) {
@@ -1074,6 +1090,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             entry.putInt("MinimumSeverity", module.minimumSeverity());
             entry.putInt("BuzzerVolume", module.buzzerVolume());
             entry.putString("View", module.view().getName());
+            entry.putInt("Rotation", module.rotation());
             if (module.type().equals("fms")) {
                 var data = fmsModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("FmsData", data.save());
@@ -1121,7 +1138,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             boolean validLamp2x1 = type.equals("lamp_2x1")
                     && (width == 2 && height == 1 || width == 1 && height == 2);
             boolean validBuzzer = type.equals("buzzer") && width == 1 && height == 1;
-            boolean validFms = type.equals("fms") && width == 2 && (height == 3 || height == 2);
+            boolean validFms = type.equals("fms")
+                    && (width == 2 && (height == 3 || height == 2) || width == 3 && height == 2);
             boolean validAttitude = type.equals(PanelCoordinates.ATTITUDE_INDICATOR) && width == 2 && height == 2;
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
             if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput) {
@@ -1138,6 +1156,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 // Saves from before the attitude indicator turned had no view: they keep the old north view.
                 Direction view = Direction.byName(entry.getString("View"));
                 if (view == null || !view.getAxis().isHorizontal()) view = Direction.NORTH;
+                // Saves from before modules could be turned keep the look their footprint implies.
+                int rotation = entry.contains("Rotation", Tag.TAG_INT)
+                        ? ModuleRotation.reconcile(type, width, height, entry.getInt("Rotation"))
+                        : ModuleRotation.implied(type, width, height);
                 if (!channel.isBlank() && channel.length() <= 64 && Double.isFinite(threshold)
                         && (outputSource.equals("test") || outputSource.equals("gpws")
                             || outputSource.equals(LampIndication.SOURCE_REDSTONE_LINK))
@@ -1147,7 +1169,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     int row = entry.getInt("Row");
                     // Spanning footprints restore as saved; serverTick drops them if a table is gone.
                     boolean restored = grid.placeAnchored(new PanelGrid.Module(type, column, row, width, height,
-                            channel, threshold, outputSource, alertChannel, minimumSeverity, buzzerVolume, view));
+                            channel, threshold, outputSource, alertChannel, minimumSeverity, buzzerVolume, view,
+                            rotation));
                     if (restored && validFms) {
                         fmsModules.put(cellKey(column, row), entry.contains("FmsData", Tag.TAG_COMPOUND)
                                 ? FmsModuleData.load(entry.getCompound("FmsData")) : new FmsModuleData());
@@ -1167,12 +1190,12 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         // Restore every saved module before growing legacy footprints, so an FMS
         // cannot consume cells belonging to a module later in the saved list.
         for (var module : grid.modules()) {
-            if (!module.type().equals("fms") || module.height() != 2) continue;
+            if (!module.type().equals("fms") || module.width() != 2 || module.height() != 2) continue;
             grid.removeAt(module.column(), module.row());
             int height = grid.canFit(module.column(), module.row(), 2, 3) ? 3 : 2;
             grid.place(new PanelGrid.Module(module.type(), module.column(), module.row(), 2, height,
                     module.channel(), module.threshold(), module.outputSource(), module.alertChannel(),
-                    module.minimumSeverity(), module.buzzerVolume(), module.view()));
+                    module.minimumSeverity(), module.buzzerVolume(), module.view(), module.rotation()));
         }
         testSignals.clear();
         if (tag.contains("TestSignals", Tag.TAG_COMPOUND)) {

@@ -64,6 +64,7 @@ A secundária não instala nem remove módulos, mesmo quando a principal está v
 | Vazia, clique direito | Lâmpada apagada ou buzzer em silêncio | Configuração individual |
 | Vazia, clique direito | Lâmpada acesa ou buzzer tocando | Reconhecer o alerta (silenciar buzzers) |
 | Wrench, scroll | Lâmpada ou buzzer | Trocar a indicação / o volume |
+| Módulo, scroll | Face exposta | Girar o módulo antes de instalar |
 | Vazia, clique direito | Qualquer célula coberta pelo FMS | Interface do mesmo FMS |
 | Vazia, Shift + clique direito | Lâmpada acesa ou buzzer tocando | Configuração individual |
 | Vazia, Shift + clique direito | Outra face exposta ou módulo | Painel geral, inclusive com grid cheio |
@@ -92,10 +93,11 @@ nem uma mesa substituída. Não há alteração do formato persistido ou da API 
 
 1. Fabrique a Base da Mesa Modular e os módulos de lâmpada ou buzzer na bancada de trabalho ou pegue-os na aba Aeronautics: Fly by Instruments.
 2. Coloque a base sobre uma face sólida, incluindo a parte inferior de um bloco.
-3. Segure um módulo na mão principal e mire na face exposta: o grid mostra seu footprint.
-   Verde indica que ele cabe; vermelho indica colisão ou borda.
-4. Com o módulo 2×1, role o scroll enquanto mira na mesa para alternar entre
-   orientação horizontal (2 colunas × 1 linha) e vertical (1 coluna × 2 linhas).
+3. Segure um módulo na mão principal e mire na face exposta: o grid mostra o
+   contorno do footprint e uma prévia translúcida do próprio módulo, na posição
+   em que ficará. Verde indica que ele cabe; vermelho indica colisão ou borda.
+4. Role o scroll mirando na mesa para girar o módulo em quartos de volta (ver
+   [Rotação](#rotação)).
 5. Clique com o botão direito para instalar. Em sobrevivência, uma unidade do
    item é consumida; no criativo, o item é mantido.
 6. Segure a Wrench do Create e clique com o botão direito em um módulo para
@@ -113,6 +115,27 @@ ou combinar módulos que ocupem duas células. Não há sobreposição nem footp
 compartilhados entre mesas vizinhas. Módulos são devolvidos ao quebrar a mesa;
 salvar/reabrir o mundo preserva sua ocupação.
 
+## Rotação
+
+Todo módulo pode ser girado antes de instalar: com ele na mão principal e a mira
+na face exposta de uma mesa, o scroll gira um quarto de volta (para cima,
+horário) em vez de trocar o item da hotbar. Fora da face exposta, a hotbar
+funciona normalmente.
+
+- A escolha é guardada por jogador e **por tipo de módulo**, vale para as
+  próximas instalações e sobrevive a morte e relog.
+- Em footprints não quadrados o giro de 90° troca largura e altura: a lâmpada
+  2×1 vira 1×2 e o FMS 2×3 vira 3×2.
+- No Attitude Indicator, o giro soma à orientação automática (na mesa de piso a
+  lente continua virada para quem instala).
+- Para girar um módulo já instalado, remova com a Wrench e instale de novo.
+- Módulos de geometria simétrica (lâmpada 1×1, botão e buzzer) quase não mudam
+  de aparência ao girar.
+
+A rotação é salva no módulo (`Rotation`, 0–3, anti-horário visto da face
+exposta). Mundos anteriores mantêm a aparência: sem o campo, a lâmpada 1×2 é
+lida como girada e o resto como sem giro.
+
 ## Regras de footprint
 
 As coordenadas internas são zero-based. Um módulo é descrito por tipo, coluna
@@ -122,13 +145,13 @@ estiver inteiramente dentro do grid do painel (uma mesa sozinha ou várias unida
 veja abaixo) e todas as células estiverem livres.
 Uma operação de remoção sobre qualquer célula coberta retira o módulo inteiro.
 
-O módulo `lamp` ocupa 1×1. O `lamp_2x1` ocupa 2×1 por padrão e alterna para 1×2
-com o scroll; seu modelo é um tubo horizontal com as mesmas texturas da 1×1 e gira
+O módulo `lamp` ocupa 1×1. O `lamp_2x1` ocupa 2×1 por padrão e vira 1×2 quando
+girado; seu modelo é um tubo horizontal com as mesmas texturas da 1×1 e gira
 junto com o footprint.
 Ambos os footprints são persistidos e expostos pelas dimensões do módulo na API.
 O `buzzer` ocupa sempre 1×1 e segue as mesmas regras de ocupação e remoção.
-O `fms` ocupa 2 células de largura × 3 de altura (2×3), preenchendo toda a altura
-da mesa e podendo começar em uma das duas colunas. Ele mantém UUID, waypoints e destino selecionado; ao remover
+O `fms` ocupa 2 células de largura × 3 de altura (2×3, ou 3×2 girado), preenchendo
+toda a altura (ou largura) da mesa e podendo começar em uma das duas colunas. Ele mantém UUID, waypoints e destino selecionado; ao remover
 o módulo ou quebrar a mesa, tudo é gravado no item `fms_module` e acompanha o
 módulo até sua próxima instalação.
 

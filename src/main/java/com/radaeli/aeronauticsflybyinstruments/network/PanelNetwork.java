@@ -3,8 +3,10 @@ package com.radaeli.aeronauticsflybyinstruments.network;
 import com.radaeli.aeronauticsflybyinstruments.panel.LampIndication;
 import com.radaeli.aeronauticsflybyinstruments.panel.LampLinkData;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.panel.ModuleRotation;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
+import com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
 import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,27 +16,31 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class PanelNetwork {
-    private static final String VERTICAL_KEY = "AeronauticsFlyByInstrumentsLamp2x1Vertical";
-    private static boolean clientVertical;
+    private static final String ROTATION_KEY = "AeronauticsFlyByInstrumentsModuleRotation";
+    /** The local player's chosen quarter turns per module type. */
+    private static final Map<String, Integer> CLIENT_ROTATIONS = new ConcurrentHashMap<>();
     private PanelNetwork() { }
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("3");
-        registrar.playToServer(SetLampOrientationPayload.TYPE, SetLampOrientationPayload.STREAM_CODEC,
-                (payload, context) -> {
-                    var player = context.player();
-                    var held = player.getMainHandItem();
-                    if (!payload.offhand() && held.is(ModBlocks.LAMP_MODULE_2X1.get()))
-                        player.getPersistentData().putBoolean(VERTICAL_KEY, payload.vertical());
-                });
-        registrar.playToClient(SyncLampOrientationPayload.TYPE, SyncLampOrientationPayload.STREAM_CODEC,
-                (payload, context) -> clientVertical = payload.vertical());
+        var registrar = event.registrar("4");
+        registrar.playToServer(SetModuleRotationPayload.TYPE, SetModuleRotationPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    // A placement preference only: not checked against the hand, which may still be catching up
+                    // with a hotbar switch and would leave client and server disagreeing.
+                    if (ModuleRotation.TYPES.contains(payload.moduleType())) {
+                        storeRotation(context.player(), payload.moduleType(), payload.rotation());
+                    }
+                }));
+        registrar.playToClient(SyncModuleRotationPayload.TYPE, SyncModuleRotationPayload.STREAM_CODEC,
+                (payload, context) -> CLIENT_ROTATIONS.put(payload.moduleType(),
+                        ModuleRotation.normalize(payload.rotation())));
         registrar.playToServer(PanelActionPayload.TYPE, PanelActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player) handle(payload, player);
@@ -56,20 +62,38 @@ public final class PanelNetwork {
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            PacketDistributor.sendToPlayer(player,
-                    new SyncLampOrientationPayload(player.getPersistentData().getBoolean(VERTICAL_KEY)));
+            // Every type is sent, so nothing chosen in another world survives on the client.
+            for (var type : ModuleRotation.TYPES) {
+                PacketDistributor.sendToPlayer(player,
+                        new SyncModuleRotationPayload(type, heldRotation(player, type)));
+            }
         }
     }
 
-    public static boolean isVertical(Player player) {
-        if (player == null) return false;
-        return player.level().isClientSide ? clientVertical : player.getPersistentData().getBoolean(VERTICAL_KEY);
+    /** Quarter turns the player chose for the next module of this type they mount. */
+    public static int heldRotation(Player player, String type) {
+        if (player == null) return 0;
+        if (player.level() != null && player.level().isClientSide) return CLIENT_ROTATIONS.getOrDefault(type, 0);
+        return ModuleRotation.normalize(
+                player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(ROTATION_KEY).getInt(type));
     }
 
-    public static boolean rotateClient(boolean offhand) {
-        clientVertical = !clientVertical;
-        PacketDistributor.sendToServer(new SetLampOrientationPayload(offhand, clientVertical));
-        return clientVertical;
+    /** Persisted under the tag NeoForge carries over death. */
+    private static void storeRotation(Player player, String type, int rotation) {
+        var data = player.getPersistentData();
+        var persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        var rotations = persisted.getCompound(ROTATION_KEY);
+        rotations.putInt(type, ModuleRotation.normalize(rotation));
+        persisted.put(ROTATION_KEY, rotations);
+        data.put(Player.PERSISTED_NBT_TAG, persisted);
+    }
+
+    /** Turns the held module by {@code step} quarter turns and tells the server before the next click. */
+    public static int rotateClient(String type, int step) {
+        int rotation = ModuleRotation.normalize(CLIENT_ROTATIONS.getOrDefault(type, 0) + step);
+        CLIENT_ROTATIONS.put(type, rotation);
+        PacketDistributor.sendToServer(new SetModuleRotationPayload(type, rotation));
+        return rotation;
     }
 
     /**
@@ -107,8 +131,7 @@ public final class PanelNetwork {
         if (p.direction() == 0 || !player.level().hasChunkAt(p.position())
                 || !(player.level().getBlockEntity(p.position()) instanceof ModularTableBlockEntity table)
                 || !canReach(player, table)) return;
-        var placed = com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction
-                .target(table, p.face(), p.hit()).module();
+        var placed = TableInteraction.target(table, p.face(), p.hit()).module();
         if (placed == null) return;
         var module = placed.module();
         var owner = placed.owner();
@@ -148,7 +171,7 @@ public final class PanelNetwork {
     }
 
     private static boolean canReach(ServerPlayer player, ModularTableBlockEntity table) {
-        return com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.canReach(player, table);
+        return TableInteraction.canReach(player, table);
     }
 
     private static void handle(PanelActionPayload p, ServerPlayer player) {

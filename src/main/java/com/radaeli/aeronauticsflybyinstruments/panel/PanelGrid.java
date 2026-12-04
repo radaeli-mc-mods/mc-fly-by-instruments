@@ -15,15 +15,19 @@ public final class PanelGrid {
 
     /**
      * {@code view} is the horizontal direction the player was looking when the module was placed; only the
-     * attitude indicator reads it (see {@link PanelCoordinates#attitudeTurn}).
+     * attitude indicator reads it (see {@link PanelCoordinates#attitudeTurn}). {@code rotation} counts the
+     * quarter turns the player chose (see {@link ModuleRotation}); the footprint already reflects it.
      */
     public record Module(String type, int column, int row, int width, int height, String channel, double threshold,
                          String outputSource, String alertChannel, int minimumSeverity, int buzzerVolume,
-                         Direction view) {
+                         Direction view, int rotation) {
+        public Module {
+            rotation = ModuleRotation.normalize(rotation);
+        }
         public Module(String type, int column, int row, int width, int height, String channel, double threshold,
                       String outputSource, String alertChannel, int minimumSeverity, int buzzerVolume) {
             this(type, column, row, width, height, channel, threshold, outputSource, alertChannel, minimumSeverity,
-                    buzzerVolume, Direction.NORTH);
+                    buzzerVolume, Direction.NORTH, ModuleRotation.implied(type, width, height));
         }
         public Module(String type, int column, int row, int width, int height) {
             this(type, column, row, width, height, "test", 0.5, "test", "gpws.any", 2, 100);
@@ -95,7 +99,7 @@ public final class PanelGrid {
         var module = existing.get();
         modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
                 module.width(), module.height(), channel, threshold, "test", module.alertChannel(),
-                module.minimumSeverity(), module.buzzerVolume(), module.view()));
+                module.minimumSeverity(), module.buzzerVolume(), module.view(), module.rotation()));
         return true;
     }
 
@@ -119,7 +123,7 @@ public final class PanelGrid {
         modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
                 module.width(), module.height(), source.equals("test") ? localChannel : module.channel(),
                 source.equals("test") ? localThreshold : module.threshold(), source, alertChannel,
-                minimumSeverity, module.buzzerVolume(), module.view()));
+                minimumSeverity, module.buzzerVolume(), module.view(), module.rotation()));
         return true;
     }
 
@@ -129,7 +133,7 @@ public final class PanelGrid {
         var module = existing.get();
         modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
                 module.width(), module.height(), module.channel(), module.threshold(), module.outputSource(),
-                module.alertChannel(), module.minimumSeverity(), volume, module.view()));
+                module.alertChannel(), module.minimumSeverity(), volume, module.view(), module.rotation()));
         return true;
     }
 

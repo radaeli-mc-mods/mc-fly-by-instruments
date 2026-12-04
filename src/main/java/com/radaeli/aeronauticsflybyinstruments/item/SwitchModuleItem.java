@@ -11,6 +11,6 @@ public final class SwitchModuleItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return LampModuleItem.place(context, PanelInputData.SWITCH, 1, 1);
+        return LampModuleItem.place(context, PanelInputData.SWITCH);
     }
 }

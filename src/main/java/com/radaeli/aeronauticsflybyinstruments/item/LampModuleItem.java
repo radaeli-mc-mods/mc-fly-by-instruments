@@ -11,10 +11,10 @@ public final class LampModuleItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return place(context, "lamp", 1, 1);
+        return place(context, "lamp");
     }
 
-    static InteractionResult place(UseOnContext context, String type, int width, int height) {
+    static InteractionResult place(UseOnContext context, String type) {
         if (!com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.validPlacement(context, type))
             return InteractionResult.FAIL;
         var level = context.getLevel();
@@ -24,14 +24,13 @@ public final class LampModuleItem extends Item {
                 context.getClickedFace(), context.getClickLocation());
         if (!target.exposed()) return InteractionResult.FAIL;
         var held = com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.heldModule(context.getPlayer()).orElse(null);
-        if (held == null || !held.type().equals(type) || held.width() != width || held.height() != height)
-            return InteractionResult.FAIL;
+        if (held == null || !held.type().equals(type)) return InteractionResult.FAIL;
         int column = target.column();
         int row = target.row();
         // The clicked cell is the top-left one; the footprint may run on into the joined tables.
-        if (!TablePanel.canFit(table, column, row, width, height)) return InteractionResult.FAIL;
+        if (!TablePanel.canFit(table, column, row, held.width(), held.height())) return InteractionResult.FAIL;
         if (!level.isClientSide) {
-            boolean placed = table.placeSpanning(type, column, row, width, height,
+            boolean placed = table.placeRotated(type, column, row, held.rotation(),
                     type.equals("fms") ? FmsModuleItem.load(context.getItemInHand()) : null,
                     context.getHorizontalDirection());
             if (!placed) return InteractionResult.FAIL;
