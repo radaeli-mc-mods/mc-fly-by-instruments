@@ -9,11 +9,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Module identity, waypoint database, and selected destination. */
+/** Module identity, waypoint database, selected destination, and bearing reference. */
 public final class FmsModuleData {
     private UUID id;
     private final List<FmsWaypoint> waypoints;
     private UUID selectedWaypoint;
+    private boolean relativeBearing;
 
     public FmsModuleData() {
         this(UUID.randomUUID(), List.of(), null);
@@ -27,6 +28,8 @@ public final class FmsModuleData {
     }
 
     public UUID id() { return id; }
+    /** True when the screen reads bearings from the airship's heading instead of from north. */
+    public boolean relativeBearing() { return relativeBearing; }
     public List<FmsWaypoint> waypoints() { return List.copyOf(waypoints); }
     public Optional<UUID> selectedWaypointId() { return Optional.ofNullable(selectedWaypoint); }
     public Optional<FmsWaypoint> selectedWaypoint() {
@@ -38,7 +41,18 @@ public final class FmsModuleData {
         return waypoints.stream().filter(waypoint -> waypoint.id().equals(waypointId)).findFirst();
     }
 
-    public FmsModuleData copy() { return new FmsModuleData(id, waypoints, selectedWaypoint); }
+    public FmsModuleData copy() {
+        var copy = new FmsModuleData(id, waypoints, selectedWaypoint);
+        copy.relativeBearing = relativeBearing;
+        return copy;
+    }
+
+    /** Returns false when the reference already was the requested one. */
+    public boolean setRelativeBearing(boolean relative) {
+        if (relativeBearing == relative) return false;
+        relativeBearing = relative;
+        return true;
+    }
 
     public boolean add(FmsWaypoint waypoint) {
         if (waypoint == null || find(waypoint.id()).isPresent()) return false;
@@ -81,6 +95,7 @@ public final class FmsModuleData {
         ListTag list = new ListTag();
         waypoints.forEach(waypoint -> list.add(waypoint.save()));
         tag.put("Waypoints", list);
+        if (relativeBearing) tag.putBoolean("RelativeBearing", true);
         return tag;
     }
 
@@ -93,6 +108,8 @@ public final class FmsModuleData {
             if (waypoint != null) waypoints.add(waypoint);
         }
         UUID selected = tag.hasUUID("SelectedWaypoint") ? tag.getUUID("SelectedWaypoint") : null;
-        return new FmsModuleData(id, waypoints, selected);
+        var data = new FmsModuleData(id, waypoints, selected);
+        data.relativeBearing = tag.getBoolean("RelativeBearing");
+        return data;
     }
 }

@@ -176,6 +176,20 @@ class ModularTableBlockEntityTest {
     }
 
     @Test
+    void referenceUnitNoseIsSyncedToClientsButNeverSaved() {
+        var original = table();
+        original.setAircraftNose(net.minecraft.core.Direction.EAST);
+        var client = table();
+        client.loadCustomOnly(original.getUpdateTag(REGISTRIES), REGISTRIES);
+        assertEquals(net.minecraft.core.Direction.EAST, client.aircraftNose());
+        assertFalse(original.saveWithoutMetadata(REGISTRIES).contains("AircraftNose"));
+
+        original.setAircraftNose(null);
+        client.loadCustomOnly(original.getUpdateTag(REGISTRIES), REGISTRIES);
+        assertNull(client.aircraftNose(), "Unplugging the unit reaches the client");
+    }
+
+    @Test
     void lampTestIntensityIsTransientAndSyncedOnlyToClientUpdates() {
         var original = table();
         assertTrue(original.placeLamp(0, 0));

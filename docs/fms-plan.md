@@ -16,6 +16,17 @@ O FMS fornece canais de dados; não cria alertas nem altera o GPWS.
   no topo (distância, rumo, posição), waypoints como opções de radio (clique voa direto,
   clique no ativo limpa, clique direito edita; até 7 visíveis, o resto rola com a roda ou a barra; ao abrir, o destino fica à vista), estado da
   Bússola FMS com botão de vincular e, no rodapé, Novo waypoint / Limpar destino.
+- Abaixo do rumo, o stepper **Referência** escolhe **Norte** (padrão: 000–359° horários, a
+  partir do jogador) ou **Aeronave**: a curva curta à esquerda ou à direita (`030° E` /
+  `030° D`, 000° em frente, 180° atrás) a partir da proa da aeronave, a mesma da bússola na
+  lente, atualizada ao vivo no cliente (`FmsPanelPose`). A escolha fica salva no módulo
+  (`RelativeBearing`) e não altera canais de dados nem a API Lua.
+- **Proa da aeronave:** com um Attitude Reference Unit utilizável na rede de cabos da mesa,
+  na mesma aeronave (o mais próximo, pelas regras do Attitude Indicator), vale o **Nose**
+  configurado nele, tanto no rumo da tela quanto na bússola da lente, independentemente de
+  como o FMS foi montado. Sem um (ou com o Nose na vertical), vale a proa do módulo. O
+  servidor resolve o Nose na cadência dos sensores e sincroniza com a mesa (não é salvo); no
+  modo Aeronave a linha **Nariz** diz qual dos dois está valendo.
 - `FmsWaypointScreen` cria e edita: um waypoint novo já vem com o bloco do jogador e o
   nome em foco (nome + Enter marca o ponto); Tab troca de campo; a edição vale ao sair
   com Concluir ou ESC; Excluir pede um segundo clique.
@@ -104,8 +115,8 @@ sem conteúdo rebaixada numa moldura de latão na parte de cima, e dois knobs
 de latão e duas teclas embaixo. Fonte e exportação:
 [Blockbench FMS 2×3](../blockbench/fms-module-2x3/README.md).
 O FMS Compass ainda usa a textura vanilla de bússola. Com um waypoint
-selecionado, a tela mostra uma bússola que gira com a proa do FMS (ou da
-contraption) e marca o rumo do waypoint com um dot de latão (só visual); o display funcional continua reservado para uma etapa posterior.
+selecionado, a tela mostra uma bússola que gira com a proa da aeronave (Reference Unit
+conectado, ou o próprio FMS) e marca o rumo do waypoint com um dot de latão (só visual); o display funcional continua reservado para uma etapa posterior.
 
 ## Testes e aceite
 

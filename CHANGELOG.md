@@ -9,6 +9,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added an FMS option to show the waypoint bearing as a left or right turn from the airship's heading instead of from north.
+- A connected Attitude Reference Unit now sets the airship's heading for the FMS bearing and compass, however the FMS is mounted.
 - Every table module can now be turned before it is mounted: scroll while holding it and aiming at a table. The FMS can lie sideways (3x2).
 - Added the **Switch** module for Modular Tables, a toggle that can send a Redstone Link signal, inhibit GPWS alerts or feed Lua scripts.
 - Added the **Push Button** module for Modular Tables, which can silence the panel, test the GPWS, step the FMS to the next waypoint, clear the FMS target, send a Redstone Link pulse or feed Lua script.

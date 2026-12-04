@@ -15,6 +15,7 @@ final class FmsNetworkWire {
     static void writeData(ByteBuf buf, FmsModuleData data) {
         writeUuid(buf, data.id());
         writeUuid(buf, data.selectedWaypointId().orElse(null));
+        buf.writeBoolean(data.relativeBearing());
         ByteBufCodecs.VAR_INT.encode(buf, data.waypoints().size());
         for (FmsWaypoint waypoint : data.waypoints()) {
             writeUuid(buf, waypoint.id());
@@ -29,6 +30,7 @@ final class FmsNetworkWire {
     static FmsModuleData readData(ByteBuf buf) {
         UUID id = readUuid(buf);
         UUID selected = readUuid(buf);
+        boolean relativeBearing = buf.readBoolean();
         int count = ByteBufCodecs.VAR_INT.decode(buf);
         if (count < 0) throw new io.netty.handler.codec.DecoderException("Negative FMS waypoint count");
         // Do not preallocate from a packet-supplied count; payload contents remain the bound.
@@ -41,7 +43,9 @@ final class FmsNetworkWire {
                     buf.readDouble(), buf.readDouble(), buf.readDouble());
             waypoints.add(waypoint);
         }
-        return new FmsModuleData(id, waypoints, selected);
+        var data = new FmsModuleData(id, waypoints, selected);
+        data.setRelativeBearing(relativeBearing);
+        return data;
     }
 
     static void writeUuid(ByteBuf buf, UUID id) {
