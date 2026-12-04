@@ -29,9 +29,9 @@ O buzzer escolhe entre **Atenção GPWS** (padrão, toca em todo alerta) e **Ale
 GPWS** (só alertas vermelhos), mais o volume. O bip é rápido em alerta e lento em
 atenção.
 
-- **Mão vazia numa lâmpada apagada** ou num buzzer em silêncio: abre a
+- **Clique direito numa lâmpada apagada** ou num buzzer em silêncio: abre a
   configuração do módulo. As escolhas aplicam na hora, sem Salvar.
-- **Mão vazia numa lâmpada acesa ou num buzzer tocando:** reconhece o alerta,
+- **Clique direito numa lâmpada acesa ou num buzzer tocando:** reconhece o alerta,
   como uma Master Warning: silencia os buzzers do painel. Alerta novo ou
   escalada reativa o som.
 - **Wrench + scroll sobre o módulo:** troca a indicação no mundo (Alerta GPWS ↔
@@ -60,20 +60,27 @@ A secundária não instala nem remove módulos, mesmo quando a principal está v
 
 | Mão principal / ação | Alvo | Resultado |
 | --- | --- | --- |
-| Vazia, clique direito | Célula vazia na face exposta | Painel geral |
-| Vazia, clique direito | Lâmpada apagada ou buzzer em silêncio | Configuração individual |
-| Vazia, clique direito | Lâmpada acesa ou buzzer tocando | Reconhecer o alerta (silenciar buzzers) |
+| Qualquer, exceto Wrench, clique direito | Lâmpada apagada ou buzzer em silêncio | Configuração individual |
+| Qualquer, exceto Wrench, clique direito | Lâmpada acesa ou buzzer tocando | Reconhecer o alerta (silenciar buzzers) |
+| Qualquer, exceto Wrench, clique direito | Switch, Button ou Dial | Acionar o controle |
+| Qualquer, exceto Wrench, clique direito | Qualquer célula coberta pelo FMS | Interface do mesmo FMS |
+| Qualquer, exceto Wrench, clique direito | Attitude Indicator | Tela do instrumento |
+| Qualquer, exceto Wrench, Shift + clique direito | Lâmpada acesa ou buzzer tocando | Configuração individual |
+| Qualquer, exceto Wrench, Shift + clique direito | Switch, Button ou Dial | Configuração do controle |
+| Qualquer, exceto Wrench, Shift + clique direito | Outro módulo | Painel geral, inclusive com grid cheio |
+| Vazia, clique direito, com ou sem Shift | Célula vazia na face exposta | Painel geral |
 | Wrench, scroll | Lâmpada ou buzzer | Trocar a indicação / o volume |
+| Qualquer, exceto módulo, scroll | Dial | Ajustar o passo |
 | Módulo, scroll | Face exposta | Girar o módulo antes de instalar |
-| Vazia, clique direito | Qualquer célula coberta pelo FMS | Interface do mesmo FMS |
-| Vazia, Shift + clique direito | Lâmpada acesa ou buzzer tocando | Configuração individual |
-| Vazia, Shift + clique direito | Outra face exposta ou módulo | Painel geral, inclusive com grid cheio |
 | Módulo, clique direito, com ou sem Shift | Footprint livre na face exposta | Instalar uma unidade |
-| Módulo, clique direito | Sobreposição ou fora do grid | Rejeitar sem consumir nem abrir tela |
+| Módulo, clique direito | Célula livre com sobreposição ou footprint fora do grid | Rejeitar sem consumir nem abrir tela |
 | Wrench, clique direito | Módulo instalado | Remover o módulo inteiro |
 | Wrench, clique direito | Célula vazia | Nenhuma ação ou interface |
 | Wrench, Shift + clique direito | Mesa | Recolher pela ação nativa do Create; devolver conteúdo uma vez |
-| Outro item | Mesa | Não abrir interface; preservar uso do item |
+| Outro item | Célula vazia, bordas ou traseira | Não abrir interface; preservar uso do item |
+
+Clicar num módulo instalado nunca usa o item segurado: um bloco não é colocado e
+um módulo na mão não é consumido. Para usar o item, mire fora dos módulos.
 
 O topo e as laterais do volume de seleção do módulo permitem abrir ou remover
 o módulo inteiro. A instalação exige a face exposta. Traseira e bordas da base
@@ -181,7 +188,7 @@ uma placa reta. Seu volume de seleção para na altura do bloco
 - **Configuração por módulo** (`AttitudeIndicatorData`, no NBT do módulo como `AttitudeData`): fita de altitude
   ligada/desligada (padrão ligada). A fita só aparece com a opção ligada **e** um Radar Altimeter na rede. A fita
   de velocidade segue a mesma regra com um Velocity Sensor na rede (ver [velocity-sensor-plan.md](velocity-sensor-plan.md)).
-- **Tela** (`AttitudeIndicatorScreen`, clique com a mão vazia, sneak abre o painel geral): atitude ao vivo,
+- **Tela** (`AttitudeIndicatorScreen`, clique direito, sneak abre o painel geral): atitude ao vivo,
   estado de cada fonte na rede (`ok`, `no_network`, `none`, `other_vessel`, `stale`) e o botão da fita. Ações
   levam o token do módulo, como no FMS, e a tela pede o estado de novo a cada meio segundo.
 - **Ponder:** com PonderJS, três cenas abrem pelo item do módulo, pela Attitude Reference Unit, pelo Radar

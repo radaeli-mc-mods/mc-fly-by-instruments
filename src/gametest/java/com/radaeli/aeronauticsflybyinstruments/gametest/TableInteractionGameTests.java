@@ -192,7 +192,7 @@ public final class TableInteractionGameTests {
         for (Direction facing : Direction.values()) {
             var f = setup(h, facing, GameType.SURVIVAL);
             f.table.placeBuzzer(0, 0);
-            Vec3 p = PanelCoordinates.fromPanel(facing, new Vec3(.06, .25, 1.0 / 6));
+            Vec3 p = PanelCoordinates.fromPanel(facing, new Vec3(.06, PanelCoordinates.SURFACE + 1.0 / 16, 1.0 / 6));
             Vec3 sideNormal = PanelCoordinates.fromPanel(facing, new Vec3(0,0,0))
                     .subtract(PanelCoordinates.fromPanel(facing, new Vec3(1,0,0)));
             Direction side = Direction.getNearest(sideNormal.x, sideNormal.y, sideNormal.z);
@@ -326,15 +326,54 @@ public final class TableInteractionGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void unrelatedItemAndInvalidPlacementNeverOpenUi(GameTestHelper h) {
+    public static void heldItemOnVacantCellAndInvalidPlacementNeverOpenUi(GameTestHelper h) {
         var f=setup(h,Direction.UP,GameType.SURVIVAL);
         f.player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.STICK));
         f.click(InteractionHand.MAIN_HAND,0,0);
-        f.table.placeBuzzer(0,0);
-        f.player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModBlocks.BUZZER_MODULE.get(),3));
+        f.table.placeBuzzer(1,0);
+        // Anchored on a free cell, but the long lamp would overlap the buzzer.
+        f.player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModBlocks.LAMP_MODULE_2X1.get(),3));
         f.click(InteractionHand.MAIN_HAND,0,0);
         h.assertTrue(sent.get(f.player.getUUID()).isEmpty() && f.player.getMainHandItem().getCount()==3,
-                "other items and failed placement cannot open UI");
+                "vacant cells and failed placement cannot open UI");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void heldItemPressesModulesAndKeepsItsUseElsewhere(GameTestHelper h) {
+        var f=setup(h,Direction.UP,GameType.SURVIVAL);
+        f.table.placeBuzzer(0,0);
+        f.table.placeSwitch(1,0);
+        f.table.placeDial(2,0);
+        var stone=new ItemStack(Items.STONE,8);
+        f.player.setItemInHand(InteractionHand.MAIN_HAND,stone);
+        var messages=sent.get(f.player.getUUID());
+        f.click(InteractionHand.MAIN_HAND,0,0);
+        h.assertTrue(messages.getLast() instanceof PanelScreenPayload p && p.moduleType().equals("buzzer"),
+                "held item opens the module");
+        f.click(InteractionHand.MAIN_HAND,1,0);
+        f.click(InteractionHand.MAIN_HAND,2,0);
+        h.assertTrue(f.table.inputDataAt(1,0).orElseThrow().switchOn()
+                && f.table.inputDataAt(2,0).orElseThrow().dialValue()==1,"held item works switch and dial");
+        f.player.setShiftKeyDown(true);
+        f.click(InteractionHand.MAIN_HAND,0,0);
+        h.assertTrue(messages.getLast() instanceof PanelScreenPayload p && p.column()==-1,
+                "sneaking with an item still reaches the table");
+        f.player.setShiftKeyDown(false);
+        h.assertTrue(stone.getCount()==8 && h.getLevel().getBlockState(f.pos.above()).isAir(),
+                "module clicks never use the held item");
+
+        var modules=new ItemStack(ModBlocks.BUTTON_MODULE.get(),2);
+        f.player.setItemInHand(InteractionHand.MAIN_HAND,modules);
+        f.click(InteractionHand.MAIN_HAND,1,0);
+        h.assertTrue(!f.table.inputDataAt(1,0).orElseThrow().switchOn() && modules.getCount()==2
+                && f.table.grid().modules().size()==3,"a held module presses an occupied cell without installing");
+
+        f.player.setItemInHand(InteractionHand.MAIN_HAND,stone);
+        int before=messages.size();
+        f.click(InteractionHand.MAIN_HAND,1,2);
+        h.assertTrue(messages.size()==before && h.getLevel().getBlockState(f.pos.above()).is(Blocks.STONE),
+                "vacant cell keeps the item's own use");
         h.succeed();
     }
 

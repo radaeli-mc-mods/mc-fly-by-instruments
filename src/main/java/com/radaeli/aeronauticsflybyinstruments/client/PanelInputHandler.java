@@ -23,11 +23,11 @@ public final class PanelInputHandler {
                 || !(player.level().getBlockEntity(hit.getBlockPos()) instanceof ModularTableBlockEntity table)) return;
         var target = TableInteraction.target(table, hit.getDirection(), hit.getLocation());
 
-        // Wrench over a lamp/buzzer, or empty hand/wrench over a dial: adjust in the world.
+        // Wrench over a lamp/buzzer, or any hand but a module's over a dial: adjust in the world.
         boolean wrench = ModularTableBaseBlock.isCreateWrench(player.getMainHandItem());
         boolean dialScroll = target.module() != null
                 && PanelInputData.DIAL.equals(target.module().module().type())
-                && (player.getMainHandItem().isEmpty() || wrench);
+                && !TableInteraction.isModule(player.getMainHandItem());
         if (dialScroll || (wrench && configurable(target.module()))) {
             PacketDistributor.sendToServer(new PanelScrollPayload(hit.getBlockPos(), hit.getDirection(),
                     hit.getLocation(), event.getScrollDeltaY() > 0 ? 1 : -1));

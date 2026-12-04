@@ -121,16 +121,15 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                                     Player player, BlockHitResult hit) {
-        // Default interaction is exclusively the empty MAIN hand, regardless of the offhand.
-        if (!player.getMainHandItem().isEmpty()) {
-            return net.minecraft.world.InteractionResult.PASS;
-        }
         if (!(level.getBlockEntity(pos) instanceof ModularTableBlockEntity table)) {
             return net.minecraft.world.InteractionResult.PASS;
         }
         var target = com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.target(table,
                 hit.getDirection(), hit.getLocation());
-        if (!target.interactive()) return net.minecraft.world.InteractionResult.PASS;
+        // Only the MAIN hand works the table, whatever the offhand holds.
+        if (!com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.claimsClick(player.getMainHandItem(), target)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
         // The module may belong to a joined table: the FMS opens on its owner, the panel on the whole surface.
         // Sneaking opens the general panel, except over a lit lamp or sounding buzzer, whose own
         // configuration it opens.
@@ -194,13 +193,18 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
                     ? ItemInteractionResult.sidedSuccess(level.isClientSide)
                     : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
-        if (isPanelModule(stack)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (!stack.isEmpty() && !isCreateWrench(stack)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (!isCreateWrench(stack) || !(level.getBlockEntity(pos) instanceof ModularTableBlockEntity table)) {
+        if (!(level.getBlockEntity(pos) instanceof ModularTableBlockEntity table)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         var target = com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.target(table,
                 hit.getDirection(), hit.getLocation());
+        if (!isCreateWrench(stack)) {
+            // A held item presses the module it hits; anywhere else it keeps its own use (modules install).
+            return stack.isEmpty()
+                    || com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.claimsClick(stack, target)
+                    ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                    : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         var placed = target.module();
         if (placed == null) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         if (!level.isClientSide) {
