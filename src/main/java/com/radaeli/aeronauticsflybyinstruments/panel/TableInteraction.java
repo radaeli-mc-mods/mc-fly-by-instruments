@@ -36,33 +36,36 @@ public final class TableInteraction {
         public boolean interactive() { return exposed || module != null; }
     }
 
-    public record HeldModule(String type, int width, int height) {}
+    /** The module in the main hand, already turned: {@code width}/{@code height} follow {@code rotation}. */
+    public record HeldModule(String type, int width, int height, int rotation) {}
 
     public static java.util.Optional<HeldModule> heldModule(Player player) {
         if (player == null) return java.util.Optional.empty();
-        ItemStack stack = player.getMainHandItem();
-        if (!isModule(stack)) return java.util.Optional.empty();
-        if (stack.getItem() instanceof FmsModuleItem) return java.util.Optional.of(new HeldModule("fms", 2, 3));
-        if (stack.getItem() instanceof AttitudeIndicatorModuleItem)
-            return java.util.Optional.of(new HeldModule(PanelCoordinates.ATTITUDE_INDICATOR, 2, 2));
-        if (stack.getItem() instanceof LampModule2x1Item) {
-            boolean vertical = com.radaeli.aeronauticsflybyinstruments.network.PanelNetwork.isVertical(player);
-            return java.util.Optional.of(new HeldModule("lamp_2x1", vertical ? 1 : 2, vertical ? 2 : 1));
-        }
-        if (stack.getItem() instanceof SwitchModuleItem) return java.util.Optional.of(new HeldModule(PanelInputData.SWITCH, 1, 1));
-        if (stack.getItem() instanceof ButtonModuleItem) return java.util.Optional.of(new HeldModule(PanelInputData.BUTTON, 1, 1));
-        if (stack.getItem() instanceof DialModuleItem) return java.util.Optional.of(new HeldModule(PanelInputData.DIAL, 1, 1));
-        return java.util.Optional.of(new HeldModule(stack.getItem() instanceof BuzzerModuleItem ? "buzzer" : "lamp", 1, 1));
+        return moduleType(player.getMainHandItem()).map(type -> {
+            int rotation = com.radaeli.aeronauticsflybyinstruments.network.PanelNetwork.heldRotation(player, type);
+            var size = ModuleRotation.footprint(type, rotation);
+            return new HeldModule(type, size.width(), size.height(), rotation);
+        });
+    }
+
+    /** The module type a stack mounts, or empty for any other item. */
+    public static java.util.Optional<String> moduleType(ItemStack stack) {
+        if (stack.isEmpty()) return java.util.Optional.empty();
+        var item = stack.getItem();
+        String type = item instanceof LampModuleItem ? "lamp"
+                : item instanceof LampModule2x1Item ? "lamp_2x1"
+                : item instanceof BuzzerModuleItem ? "buzzer"
+                : item instanceof FmsModuleItem ? "fms"
+                : item instanceof AttitudeIndicatorModuleItem ? PanelCoordinates.ATTITUDE_INDICATOR
+                : item instanceof SwitchModuleItem ? PanelInputData.SWITCH
+                : item instanceof ButtonModuleItem ? PanelInputData.BUTTON
+                : item instanceof DialModuleItem ? PanelInputData.DIAL
+                : null;
+        return java.util.Optional.ofNullable(type);
     }
 
     public static boolean isModule(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof LampModuleItem
-                || stack.getItem() instanceof LampModule2x1Item
-                || stack.getItem() instanceof BuzzerModuleItem || stack.getItem() instanceof FmsModuleItem
-                || stack.getItem() instanceof AttitudeIndicatorModuleItem
-                || stack.getItem() instanceof SwitchModuleItem
-                || stack.getItem() instanceof ButtonModuleItem
-                || stack.getItem() instanceof DialModuleItem);
+        return moduleType(stack).isPresent();
     }
 
     public static boolean validPlacement(UseOnContext context, String type) {
@@ -70,17 +73,7 @@ public final class TableInteraction {
         ItemStack stack = context.getItemInHand();
         if (player == null || context.getHand() != InteractionHand.MAIN_HAND || stack.isEmpty()
                 || stack != player.getMainHandItem() || !player.mayBuild()) return false;
-        return switch (type) {
-            case "lamp" -> stack.getItem() instanceof LampModuleItem;
-            case "lamp_2x1" -> stack.getItem() instanceof LampModule2x1Item;
-            case "buzzer" -> stack.getItem() instanceof BuzzerModuleItem;
-            case "fms" -> stack.getItem() instanceof FmsModuleItem;
-            case PanelCoordinates.ATTITUDE_INDICATOR -> stack.getItem() instanceof AttitudeIndicatorModuleItem;
-            case PanelInputData.SWITCH -> stack.getItem() instanceof SwitchModuleItem;
-            case PanelInputData.BUTTON -> stack.getItem() instanceof ButtonModuleItem;
-            case PanelInputData.DIAL -> stack.getItem() instanceof DialModuleItem;
-            default -> false;
-        };
+        return moduleType(stack).filter(type::equals).isPresent();
     }
 
     public static Target target(ModularTableBlockEntity table, Direction hitFace, Vec3 worldHit) {

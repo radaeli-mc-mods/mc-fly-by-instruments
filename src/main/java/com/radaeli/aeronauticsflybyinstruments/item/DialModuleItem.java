@@ -11,6 +11,6 @@ public final class DialModuleItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return LampModuleItem.place(context, PanelInputData.DIAL, 1, 1);
+        return LampModuleItem.place(context, PanelInputData.DIAL);
     }
 }

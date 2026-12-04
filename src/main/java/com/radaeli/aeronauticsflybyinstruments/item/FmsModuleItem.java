@@ -11,7 +11,7 @@ public final class FmsModuleItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return LampModuleItem.place(context, "fms", 2, 3);
+        return LampModuleItem.place(context, "fms");
     }
 
     public static FmsModuleData load(net.minecraft.world.item.ItemStack stack) {

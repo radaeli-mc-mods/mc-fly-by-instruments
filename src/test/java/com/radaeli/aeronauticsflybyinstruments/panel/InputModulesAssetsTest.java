@@ -77,7 +77,10 @@ class InputModulesAssetsTest {
                     for (double v : new double[]{from.get(axis).getAsDouble(), to.get(axis).getAsDouble()}) {
                         assertEquals(Math.rint(v), v, 1e-9, name + ": integer coordinates");
                     }
-                    if (axis == 0 || (axis == 2 && !name.equals("switch_module_1x1_indicator"))) {
+                    // The dial pointer blade is asymmetric on Z by design: 2 units ahead of the axis, 1 behind.
+                    boolean offCentreZ = name.equals("switch_module_1x1_indicator")
+                            || cube.get("name").getAsString().equals("knob_pointer");
+                    if (axis == 0 || (axis == 2 && !offCentreZ)) {
                         assertEquals(16, from.get(axis).getAsInt() + to.get(axis).getAsInt(),
                                 name + " " + cube.get("name") + ": centered on X/Z 8");
                     }
@@ -158,6 +161,21 @@ class InputModulesAssetsTest {
         assertEquals(Set.of("north", "up"), faces.keySet());
         var texKey = faces.getAsJsonObject("up").get("texture").getAsString().substring(1);
         assertEquals(NS + "switch_module_on", indicator.getAsJsonObject("textures").get(texKey).getAsString());
+    }
+
+    @Test
+    void dialKnobIsAnAsymmetricPointerRotatingAroundTheModuleCentre() throws Exception {
+        var elements = json("models/block/dial_module_1x1_knob.json").getAsJsonArray("elements");
+        assertEquals(2, elements.size(), "knob base + pointer blade");
+        JsonObject pointer = null;
+        for (var element : elements) {
+            var cube = element.getAsJsonObject();
+            if (cube.get("name").getAsString().equals("knob_pointer")) pointer = cube;
+        }
+        assertNotNull(pointer, "knob_pointer element");
+        int fromZ = pointer.getAsJsonArray("from").get(2).getAsInt();
+        int toZ = pointer.getAsJsonArray("to").get(2).getAsInt();
+        assertTrue(8 - fromZ > toZ - 8, "pointer reaches further north (value 0 = -135°) than south");
     }
 
     @Test

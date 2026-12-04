@@ -1,11 +1,13 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.radaeli.aeronauticsflybyinstruments.AeronauticsFlyByInstruments;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.panel.ModuleRotation;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
@@ -20,6 +22,8 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
@@ -28,6 +32,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.model.data.ModelData;
+
+import java.util.function.Consumer;
 
 public final class ModularTableRenderer implements BlockEntityRenderer<ModularTableBlockEntity> {
     public static final ModelResourceLocation SWITCH_OFF = standalone("switch_module_1x1_off");
@@ -42,6 +48,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
 
     private static final double SURFACE = PanelCoordinates.SURFACE;
     private static final double CELL = 1.0 / PanelGrid.SIZE;
+    private static final double GHOST_LIFT = 0.012;
+    private static final float GHOST_ALPHA = 0.6f;
 
     private static ModelResourceLocation standalone(String name) {
         return ModelResourceLocation.standalone(
@@ -86,19 +94,19 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         orient(poses, facing);
         for (var module : table.grid().modules()) {
             if (ModularTableBlockEntity.isLampModule(module)) {
-                renderLamp(table, module, poses, buffers, light, overlay);
+                renderLamp(table, module, facing, poses, buffers, light, overlay);
             } else if (module.type().equals("buzzer")) {
-                renderBuzzer(table, module, poses, buffers, light, overlay);
+                renderBuzzer(table, module, facing, poses, buffers, light, overlay);
             } else if (module.type().equals("fms")) {
-                renderFms(table, module, partialTick, poses, buffers, light, overlay);
+                renderFms(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (module.type().equals(PanelCoordinates.ATTITUDE_INDICATOR)) {
                 renderAttitudeIndicator(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.SWITCH.equals(module.type())) {
-                renderSwitch(table, module, poses, buffers, light, overlay);
+                renderSwitch(table, module, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.BUTTON.equals(module.type())) {
-                renderButton(table, module, poses, buffers, light, overlay);
+                renderButton(table, module, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.DIAL.equals(module.type())) {
-                renderDial(table, module, poses, buffers, light, overlay);
+                renderDial(table, module, facing, poses, buffers, light, overlay);
             } else {
                 // Keep a fallback for future module types without authored renderers.
                 var lampState = Blocks.REDSTONE_LAMP.defaultBlockState()
@@ -154,34 +162,67 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                     var color = (valid ? Blocks.LIME_CONCRETE : Blocks.RED_CONCRETE).defaultBlockState();
                     outline(poses, buffers, color, outlineColumn, outlineRow, width, height, light, overlay);
                 }
+                if (held != null) {
+                    // The module as a click would mount it here: same footprint, rotation and view.
+                    var preview = new PanelGrid.Module(held.type(), column, row, width, height, "test", 0.5, "test",
+                            "gpws.any", 2, 100, player.getDirection(), held.rotation());
+                    renderGhost(preview, facing, valid, poses, buffers, overlay);
+                }
             }
         }
         poses.popPose();
     }
 
-    private void renderLamp(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
-                            MultiBufferSource buffers, int light, int overlay) {
-        poses.pushPose();
-        // Center the model on its full footprint, then turn the long axis for a vertical 1x2 placement.
+    /** Moves to a module's footprint centre on the table and turns it; models are authored unturned. */
+    private static void mount(PoseStack poses, PanelGrid.Module module, Direction facing) {
         var offset = PanelCoordinates.modelOffset(module);
         poses.translate(offset.x, offset.y, offset.z);
-        if (module.height() > module.width()) {
-            poses.translate(0.5, 0, 0.5);
-            poses.mulPose(Axis.YP.rotationDegrees(90));
-            poses.translate(-0.5, 0, -0.5);
-        }
+        poses.translate(0.5, 0, 0.5);
+        poses.mulPose(Axis.YP.rotationDegrees((float) PanelCoordinates.moduleTurn(facing, module)));
+        poses.translate(-0.5, 0, -0.5);
+    }
+
+    /** Rows an FMS covers before its rotation: 3, or 2 for the old 2 x 2 saves squashed into place. */
+    private static int fmsDepth(PanelGrid.Module module) {
+        return ModuleRotation.sideways(module.rotation()) ? module.width() : module.height();
+    }
+
+    private static void fitFms(PoseStack poses, PanelGrid.Module module) {
+        // Old occupied 2x2 saves retain their footprint; fit the visual inside it.
+        if (fmsDepth(module) == 3) return;
+        poses.translate(0.5, 0, 0.5);
+        poses.scale(1, 1, fmsDepth(module) / 3.0f);
+        poses.translate(-0.5, 0, -0.5);
+    }
+
+    private static void tiltLever(PoseStack poses, boolean on) {
+        poses.translate(0.5, 2.0 / 16.0, 0.5);
+        poses.mulPose(Axis.XP.rotationDegrees(on ? -28f : 28f));
+        poses.translate(-0.5, -2.0 / 16.0, -0.5);
+    }
+
+    private static void turnKnob(PoseStack poses, PanelInputData data) {
+        float angle = -135f + 270f * (data.dialValue() / (float) Math.max(1, data.effectiveDialSteps()));
+        poses.translate(0.5, 0, 0.5);
+        poses.mulPose(Axis.YP.rotationDegrees(-angle));
+        poses.translate(-0.5, 0, -0.5);
+    }
+
+    private void renderLamp(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing, PoseStack poses,
+                            MultiBufferSource buffers, int light, int overlay) {
+        poses.pushPose();
+        mount(poses, module, facing);
         var renderer = module.type().equals("lamp_2x1") ? lamps2x1 : lamps1x1;
         renderer.render(table.lampRenderIntensity(module), table.lampColor(module), table.getLevel(), poses, buffers,
                 light, overlay);
         poses.popPose();
     }
 
-    private void renderBuzzer(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
-                              MultiBufferSource buffers, int light, int overlay) {
+    private void renderBuzzer(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
+                              PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         poses.pushPose();
         // Render raw model quads: item display transforms must not shift mounted modules.
-        var offset = PanelCoordinates.modelOffset(module);
-        poses.translate(offset.x, offset.y, offset.z);
+        mount(poses, module, facing);
         var items = Minecraft.getInstance().getItemRenderer();
         var model = items.getModel(buzzerStack, table.getLevel(), null, 0);
         items.renderModelLists(model, buzzerStack, light, overlay, poses,
@@ -190,16 +231,10 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
     }
 
     private void renderFms(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
-                           PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
+                           Direction facing, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         poses.pushPose();
-        var offset = PanelCoordinates.modelOffset(module);
-        poses.translate(offset.x, offset.y, offset.z);
-        // Old occupied 2x2 saves retain their footprint; fit the visual inside it.
-        if (module.height() != 3) {
-            poses.translate(0.5, 0, 0.5);
-            poses.scale(1, 1, module.height() / 3.0f);
-            poses.translate(-0.5, 0, -0.5);
-        }
+        mount(poses, module, facing);
+        fitFms(poses, module);
         var items = Minecraft.getInstance().getItemRenderer();
         var model = items.getModel(fmsStack, table.getLevel(), null, 0);
         items.renderModelLists(model, fmsStack, light, overlay, poses,
@@ -217,12 +252,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                                          int overlay) {
         boolean wedge = facing == Direction.UP;
         poses.pushPose();
-        var offset = PanelCoordinates.modelOffset(module);
-        poses.translate(offset.x, offset.y, offset.z);
-        // Housing and display turn together about the footprint centre (see PanelCoordinates.attitudeTurn).
-        poses.translate(0.5, 0, 0.5);
-        poses.mulPose(Axis.YP.rotationDegrees((float) PanelCoordinates.attitudeTurn(facing, module.view())));
-        poses.translate(-0.5, 0, -0.5);
+        // Housing and display turn together about the footprint centre (see PanelCoordinates.moduleTurn).
+        mount(poses, module, facing);
         var items = Minecraft.getInstance().getItemRenderer();
         var stack = wedge ? attitudeWedgeStack : attitudePlateStack;
         var model = items.getModel(stack, table.getLevel(), null, 0);
@@ -233,12 +264,11 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
-    private void renderSwitch(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
-                              MultiBufferSource buffers, int light, int overlay) {
+    private void renderSwitch(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
+                              PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
         poses.pushPose();
-        var offset = PanelCoordinates.modelOffset(module);
-        poses.translate(offset.x, offset.y, offset.z);
+        mount(poses, module, facing);
         renderStandalone(data.switchOn() ? SWITCH_ON : SWITCH_OFF, poses, buffers, light, overlay);
         if (data.switchOn()) {
             poses.pushPose();
@@ -247,20 +277,17 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
             poses.popPose();
         }
         poses.pushPose();
-        poses.translate(0.5, 2.0 / 16.0, 0.5);
-        poses.mulPose(Axis.XP.rotationDegrees(data.switchOn() ? -28f : 28f));
-        poses.translate(-0.5, -2.0 / 16.0, -0.5);
+        tiltLever(poses, data.switchOn());
         renderStandalone(SWITCH_LEVER, poses, buffers, light, overlay);
         poses.popPose();
         poses.popPose();
     }
 
-    private void renderButton(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
-                              MultiBufferSource buffers, int light, int overlay) {
+    private void renderButton(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
+                              PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         boolean pressed = table.isButtonPressed(module);
         poses.pushPose();
-        var offset = PanelCoordinates.modelOffset(module);
-        poses.translate(offset.x, offset.y, offset.z);
+        mount(poses, module, facing);
         renderStandalone(BUTTON_HOUSING, poses, buffers, light, overlay);
         poses.pushPose();
         if (pressed) poses.translate(0, -1.0 / 16.0, 0);
@@ -269,21 +296,92 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
-    private void renderDial(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
-                            MultiBufferSource buffers, int light, int overlay) {
+    private void renderDial(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
+                            PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
         poses.pushPose();
-        var offset = PanelCoordinates.modelOffset(module);
-        poses.translate(offset.x, offset.y, offset.z);
+        mount(poses, module, facing);
         renderStandalone(DIAL_HOUSING, poses, buffers, light, overlay);
-        float angle = -135f + 270f * (data.dialValue() / (float) Math.max(1, data.effectiveDialSteps()));
         poses.pushPose();
-        poses.translate(0.5, 0, 0.5);
-        poses.mulPose(Axis.YP.rotationDegrees(-angle));
-        poses.translate(-0.5, 0, -0.5);
+        turnKnob(poses, data);
         renderStandalone(DIAL_KNOB, poses, buffers, light, overlay);
         poses.popPose();
         poses.popPose();
+    }
+
+    // --- Placement preview -----------------------------------------------------------------
+
+    /** The held module drawn translucent over the table, tinted by whether it fits. */
+    private void renderGhost(PanelGrid.Module module, Direction facing, boolean valid, PoseStack poses,
+                             MultiBufferSource buffers, int overlay) {
+        var ghost = new Ghost(poses, buffers.getBuffer(Sheets.translucentCullBlockSheet()),
+                valid ? 0.55f : 1.0f, valid ? 1.0f : 0.35f, valid ? 0.55f : 0.35f, overlay);
+        poses.pushPose();
+        // Clear of the grid lines and, when it does not fit, of the module already there.
+        poses.translate(0, GHOST_LIFT, 0);
+        mount(poses, module, facing);
+        switch (module.type()) {
+            case "lamp" -> ghost.item(new ItemStack(ModBlocks.LAMP_MODULE.get()));
+            case "lamp_2x1" -> ghost.item(new ItemStack(ModBlocks.LAMP_MODULE_2X1.get()));
+            case "buzzer" -> ghost.item(buzzerStack);
+            case "fms" -> {
+                fitFms(poses, module);
+                ghost.item(fmsStack);
+            }
+            case PanelCoordinates.ATTITUDE_INDICATOR -> {
+                boolean wedge = facing == Direction.UP;
+                ghost.item(wedge ? attitudeWedgeStack : attitudePlateStack);
+                // The flat plate looks the same any way up: its screen shows which way it is turned.
+                AttitudeDisplayRenderer.render(poses, buffers, wedge, AttitudeDisplayFeed.NO_DATA, 0);
+            }
+            case PanelInputData.SWITCH -> {
+                ghost.standalone(SWITCH_OFF);
+                poses.pushPose();
+                tiltLever(poses, false);
+                ghost.standalone(SWITCH_LEVER);
+                poses.popPose();
+            }
+            case PanelInputData.BUTTON -> {
+                ghost.standalone(BUTTON_HOUSING);
+                ghost.standalone(BUTTON_CAP_OFF);
+            }
+            case PanelInputData.DIAL -> {
+                ghost.standalone(DIAL_HOUSING);
+                poses.pushPose();
+                turnKnob(poses, new PanelInputData());
+                ghost.standalone(DIAL_KNOB);
+                poses.popPose();
+            }
+            default -> { }
+        }
+        poses.popPose();
+    }
+
+    private record Ghost(PoseStack poses, VertexConsumer out, float red, float green, float blue, int overlay) {
+        void item(ItemStack stack) {
+            var minecraft = Minecraft.getInstance();
+            model(minecraft.getItemRenderer().getModel(stack, minecraft.level, null, 0));
+        }
+
+        void standalone(ModelResourceLocation id) {
+            model(Minecraft.getInstance().getModelManager().getModel(id));
+        }
+
+        private void model(BakedModel model) {
+            // Full bright, so the preview reads on an unlit panel too.
+            forEachQuad(model, quad -> out.putBulkData(poses.last(), quad, red, green, blue, GHOST_ALPHA,
+                    LightTexture.FULL_BRIGHT, overlay));
+        }
+    }
+
+    private static void forEachQuad(BakedModel model, Consumer<BakedQuad> action) {
+        var random = RandomSource.create(42);
+        for (var direction : Direction.values()) {
+            random.setSeed(42);
+            model.getQuads(null, direction, random, ModelData.EMPTY, null).forEach(action);
+        }
+        random.setSeed(42);
+        model.getQuads(null, null, random, ModelData.EMPTY, null).forEach(action);
     }
 
     private void renderStandalone(ModelResourceLocation id, PoseStack poses, MultiBufferSource buffers,
@@ -296,17 +394,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
     private void renderEmissive(ModelResourceLocation id, PoseStack poses, MultiBufferSource buffers, int overlay) {
         var model = Minecraft.getInstance().getModelManager().getModel(id);
         var emissive = buffers.getBuffer(LampRenderTypes.EMISSIVE);
-        var random = RandomSource.create(42);
-        for (var direction : Direction.values()) {
-            random.setSeed(42);
-            for (var quad : model.getQuads(null, direction, random, ModelData.EMPTY, null)) {
-                emissive.putBulkData(poses.last(), quad, 1.0f, 1.0f, 1.0f, 1.0f, LightTexture.FULL_BRIGHT, overlay);
-            }
-        }
-        random.setSeed(42);
-        for (var quad : model.getQuads(null, null, random, ModelData.EMPTY, null)) {
-            emissive.putBulkData(poses.last(), quad, 1.0f, 1.0f, 1.0f, 1.0f, LightTexture.FULL_BRIGHT, overlay);
-        }
+        forEachQuad(model, quad -> emissive.putBulkData(poses.last(), quad, 1.0f, 1.0f, 1.0f, 1.0f,
+                LightTexture.FULL_BRIGHT, overlay));
     }
 
     /** Compass rose on the lens while a waypoint is locked (FmsCompass). */
@@ -328,7 +417,9 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         var center = new Vec3((module.column() + module.width() / 2.0) / PanelGrid.SIZE, SURFACE,
                 (module.row() + module.height() / 2.0) / PanelGrid.SIZE);
         Vec3 local = PanelCoordinates.fromPanel(facing, center);
-        Vec3 up = PanelCoordinates.fromPanel(facing, center.add(0, 0, -1)).subtract(local);
+        // The top of the screen as mounted, turned with the module.
+        Vec3 top = PanelCoordinates.turned(new Vec3(0, 0, -1), PanelCoordinates.moduleTurn(facing, module));
+        Vec3 up = PanelCoordinates.fromPanel(facing, center.add(top)).subtract(local);
         Vec3 normal = PanelCoordinates.fromPanel(facing, center.add(0, 1, 0)).subtract(local);
         Vec3 position = Vec3.atLowerCornerOf(table.getBlockPos()).add(local);
         if (dev.ryanhcode.sable.Sable.HELPER.getContaining(table) instanceof dev.ryanhcode.sable.sublevel.SubLevel subLevel) {
@@ -342,9 +433,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 ? FmsCompass.bearing(position.x, position.z, waypoint.x(), waypoint.z()) : Double.NaN;
 
         poses.pushPose();
-        var offset = PanelCoordinates.modelOffset(module);
-        poses.translate(offset.x, offset.y, offset.z);
-        FmsCompassRenderer.render(poses, buffers, module.height() / 3.0f, FmsCompass.heading(up, normal), bearing,
+        mount(poses, module, facing);
+        FmsCompassRenderer.render(poses, buffers, fmsDepth(module) / 3.0f, FmsCompass.heading(up, normal), bearing,
                 FmsCompass.intro(seconds - lockedAt));
         poses.popPose();
     }

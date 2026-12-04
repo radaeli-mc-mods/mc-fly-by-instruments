@@ -43,6 +43,21 @@ public final class PanelCoordinates {
         };
     }
 
+    /**
+     * Degrees to turn a mounted module about its footprint centre, around the panel normal: the quarter
+     * turns the player chose, on top of the attitude indicator's own facing ({@link #attitudeTurn}).
+     */
+    public static double moduleTurn(Direction facing, PanelGrid.Module module) {
+        double base = ATTITUDE_INDICATOR.equals(module.type()) ? attitudeTurn(facing, module.view()) : 0;
+        return base + 90 * module.rotation();
+    }
+
+    /** A panel-frame direction after a turn of {@code degrees} around the panel normal. */
+    public static Vec3 turned(Vec3 direction, double degrees) {
+        double radians = Math.toRadians(degrees), cos = Math.cos(radians), sin = Math.sin(radians);
+        return new Vec3(direction.x * cos + direction.z * sin, direction.y, direction.z * cos - direction.x * sin);
+    }
+
     /** Translation for a raw model centered at X/Z=8 pixels, with its mounting base at Y=0. */
     public static Vec3 modelOffset(PanelGrid.Module module) {
         return new Vec3((module.column() + module.width() / 2.0) / PanelGrid.SIZE - 0.5,

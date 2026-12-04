@@ -10,6 +10,6 @@ public final class BuzzerModuleItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return LampModuleItem.place(context, "buzzer", 1, 1);
+        return LampModuleItem.place(context, "buzzer");
     }
 }

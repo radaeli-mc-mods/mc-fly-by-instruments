@@ -466,6 +466,12 @@ tem arremate nas pontas, para emendar sem costura. Referência de implementaçã
 - **Buzzer:** grade de furos pintada (pixels escuros alternados) numa tampa de metal
   escuro. As 16 facetas a 22,5° do v1 saem: uma carcaça quadrada de 4×4 com tampa
   em degrau lê como "alto-falante do Create" sem rotação.
+- **Knob giratório** (decisão de 2026-12-04, seletor 1×1): o ângulo tem que se ler pela
+  **silhueta**, não pela textura. Use um ponteiro assimétrico (lâmina que avança mais para um
+  lado do eixo) sobre uma base escura, com a ponta em pergaminho claro. O mostrador embaixo
+  marca só os extremos e o meio da varredura e deixa um vão escuro no lado sem curso. Cubo
+  simétrico com entalhe pintado não serve: em 2×2 não há pixel central e, de longe, ele parece
+  igual a cada 90°.
 - **Tela (FMS):** área de lente escura 1:1 dentro de moldura de latão; teclas como
   cubos de 2×2 ou pintadas na tampa, nunca texto.
 - **Conteúdo animado de tela** (exceção aprovada em 2026-10-28): o que a tela *exibe* não é
@@ -499,7 +505,7 @@ tem arremate nas pontas, para emendar sem costura. Referência de implementaçã
 | Base da mesa | **v2.1 em 2026-10-27** (latão + madeira escura, tampo rente, texturas conectadas); faltam refino no Blockbench e validação no jogo: [README](../blockbench/modular-table-base/README.md) |
 | Chave 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + aro de latão + fenda redstone norte `_off`/`_on` + passe emissivo `LampRenderTypes.EMISSIVE` compatível com shaders, alavanca articulada de ferro industrial + pá de latão 4×1×2; 3 cubos base + 1 overlay emissivo, atlas 16×16, 100% paleta): [README](../blockbench/switch-module-1x1/README.md) |
 | Botão 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + moldura de latão, tampa redstone 2×2×2 `_cap_off`/`_cap_on` que afunda 1 px ao pressionar; 2 cubos, atlas 16×16, 100% paleta): [README](../blockbench/button-module-1x1/README.md) |
-| Seletor 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + cantos de latão + mostrador de pergaminho com marcas cinza, knob giratório 2×2×2 de latão com entalhe escuro indicador; 2 cubos, atlas 16×16, 100% paleta): [README](../blockbench/dial-module-1x1/README.md) |
+| Seletor 1×1 | **v2.2 em 2026-12-04** (carcaça 4×4×2 de metal escuro com aro de latão na faixa de cima das laterais e mostrador em anel de pergaminho de 12 texels: marcas cinza em mín. SW, meio N e máx. SE, vão escuro ao sul seguindo a varredura de ±135°; knob de ponteiro com base escura 2×2×1 e lâmina de latão assimétrica 2×1×3 com ponta de pergaminho; luz do noroeste em todas as faces; 3 cubos, atlas 16×16, 100% paleta). A v2.1 (cubo de latão 2×2×2 com xadrez de tons) não lia como dial. Falta validação no jogo: [README](../blockbench/dial-module-1x1/README.md) |
 
 Variantes de tamanho de um módulo (como a lâmpada 2×1) são modelos próprios, nunca
 esticamentos: mesma linguagem, mesmas texturas, com regiões novas para as faces longas.
