@@ -42,6 +42,15 @@ class FmsCompassTest {
     }
 
     @Test
+    void relativeBearingIsTheShortTurnPositiveToTheRight() {
+        assertEquals(0, FmsCompass.relativeDegrees(Math.PI / 2, Math.PI / 2));
+        assertEquals(90, FmsCompass.relativeDegrees(Math.PI / 2, 0));
+        assertEquals(-90, FmsCompass.relativeDegrees(0, Math.PI / 2));
+        assertEquals(20, FmsCompass.relativeDegrees(Math.toRadians(-170), Math.toRadians(170)), "Across south");
+        assertEquals(180, FmsCompass.relativeDegrees(-Math.PI / 2, Math.PI / 2));
+    }
+
+    @Test
     void bearingIsClockwiseFromNorthInMinecraftAxes() {
         assertEquals(0, FmsCompass.bearing(0, 0, 0, -10), EPSILON);              // north: -Z
         assertEquals(Math.PI / 2, FmsCompass.bearing(0, 0, 10, 0), EPSILON);     // east: +X

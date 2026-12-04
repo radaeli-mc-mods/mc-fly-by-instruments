@@ -421,29 +421,14 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         double seconds = (level.getGameTime() + partialTick) / 20.0;
         double lockedAt = cells.computeIfAbsent(cell, ignored -> seconds);
 
-        // World heading and position of the screen, through the contraption's interpolated pose.
         var facing = table.getBlockState().getValue(ModularTableBaseBlock.FACING);
-        var center = new Vec3((module.column() + module.width() / 2.0) / PanelGrid.SIZE, SURFACE,
-                (module.row() + module.height() / 2.0) / PanelGrid.SIZE);
-        Vec3 local = PanelCoordinates.fromPanel(facing, center);
-        // The top of the screen as mounted, turned with the module.
-        Vec3 top = PanelCoordinates.turned(new Vec3(0, 0, -1), PanelCoordinates.moduleTurn(facing, module));
-        Vec3 up = PanelCoordinates.fromPanel(facing, center.add(top)).subtract(local);
-        Vec3 normal = PanelCoordinates.fromPanel(facing, center.add(0, 1, 0)).subtract(local);
-        Vec3 position = Vec3.atLowerCornerOf(table.getBlockPos()).add(local);
-        if (dev.ryanhcode.sable.Sable.HELPER.getContaining(table) instanceof dev.ryanhcode.sable.sublevel.SubLevel subLevel) {
-            var pose = subLevel instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel client
-                    ? client.renderPose(partialTick) : subLevel.logicalPose();
-            up = pose.transformNormal(up);
-            normal = pose.transformNormal(normal);
-            position = pose.transformPosition(position);
-        }
+        var pose = FmsPanelPose.of(table, module, partialTick);
         double bearing = waypoint.dimension().equals(level.dimension().location().toString())
-                ? FmsCompass.bearing(position.x, position.z, waypoint.x(), waypoint.z()) : Double.NaN;
+                ? FmsCompass.bearing(pose.position().x, pose.position().z, waypoint.x(), waypoint.z()) : Double.NaN;
 
         poses.pushPose();
         mount(poses, module, facing);
-        FmsCompassRenderer.render(poses, buffers, fmsDepth(module) / 3.0f, FmsCompass.heading(up, normal), bearing,
+        FmsCompassRenderer.render(poses, buffers, fmsDepth(module) / 3.0f, pose.heading(), bearing,
                 FmsCompass.intro(seconds - lockedAt));
         poses.popPose();
     }

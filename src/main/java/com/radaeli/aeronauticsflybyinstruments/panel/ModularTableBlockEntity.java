@@ -64,6 +64,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private final Map<Integer, SentAttitude> attitudeSent = new HashMap<>();
     private final Map<java.util.UUID, FmsSignalSnapshot> fmsSignals = new HashMap<>();
     private long lastFmsSignalUpdate = Long.MIN_VALUE;
+    /** Nose of the connected Reference Unit, for the FMS. Derived on the server and synced, never saved. */
+    private Direction aircraftNose;
     private Map<String, Integer> gpwsSeverities = Map.of();
     private NetworkStatus alertNetworkStatus = NetworkStatus.DISCONNECTED;
     private boolean gpwsAvailable;
@@ -782,6 +784,24 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         return true;
     }
 
+    /** Screen preference only: waypoints and signals do not change, so no peripheral event. */
+    public boolean setFmsRelativeBearing(int column, int row, boolean relative) {
+        FmsModuleData data = mutableFmsAt(column, row);
+        if (data == null || !data.setRelativeBearing(relative)) return false;
+        setChanged();
+        syncClient();
+        return true;
+    }
+
+    /** Nose of the aircraft as told by a connected Reference Unit, in the aircraft's frame, or null. */
+    public Direction aircraftNose() { return aircraftNose; }
+
+    void setAircraftNose(Direction nose) {
+        if (aircraftNose == nose) return;
+        aircraftNose = nose;
+        syncClient();
+    }
+
     /** Destination selected on the FMS at this origin cell (synced to clients), or null; no copy. */
     public FmsWaypoint fmsTarget(int column, int row) {
         FmsModuleData data = fmsModules.get(cellKey(column, row));
@@ -834,7 +854,12 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         long now = level.getGameTime();
         if (table.lastFmsSignalUpdate == Long.MIN_VALUE || now - table.lastFmsSignalUpdate >= interval) {
             table.lastFmsSignalUpdate = now;
-            if (table.grid.modules().stream().anyMatch(module -> module.type().equals("fms"))) table.sampleFmsSignals(true);
+            if (table.grid.modules().stream().anyMatch(module -> module.type().equals("fms"))) {
+                table.sampleFmsSignals(true);
+                var network = connectedSource(level, TablePanel.of(table));
+                table.setAircraftNose(AttitudeIndicatorSampler.nose(level, table, network.position(),
+                        network.topology(), now));
+            }
         }
         table.sampleAttitudeIndicators(level, now);
         table.tickInputModules(now);
@@ -1127,6 +1152,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         inputModules.clear();
         buttonPressedUntil.clear();
         fmsSignals.clear();
+        aircraftNose = Direction.byName(tag.getString("AircraftNose"));
         var list = tag.getList("Modules", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             var entry = list.getCompound(i);
@@ -1270,6 +1296,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = saveWithoutMetadata(registries);
+        if (aircraftNose != null) tag.putString("AircraftNose", aircraftNose.getSerializedName());
         var overrides = new ListTag();
         lampTestIntensities.forEach((key, intensity) -> {
             var entry = new CompoundTag();

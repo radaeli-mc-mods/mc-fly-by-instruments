@@ -91,6 +91,12 @@ final class FmsCompass {
         return Math.atan2(toX - fromX, -(toZ - fromZ));
     }
 
+    /** Turn from a heading to a bearing in whole degrees, -179..180, positive to the right. */
+    static int relativeDegrees(double bearing, double heading) {
+        int degrees = (int) Math.floorMod(Math.round(Math.toDegrees(bearing - heading)), 360L);
+        return degrees > 180 ? degrees - 360 : degrees;
+    }
+
     /** Boot-in progress 0..1 with an ease-out, from the moment the waypoint was locked. */
     static float intro(double secondsSinceLock) {
         double t = Math.max(0, Math.min(1, secondsSinceLock / INTRO_SECONDS));

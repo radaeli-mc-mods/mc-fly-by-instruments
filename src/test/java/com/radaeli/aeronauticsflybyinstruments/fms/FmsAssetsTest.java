@@ -168,7 +168,9 @@ class FmsAssetsTest {
     void portugueseAndEnglishCoverEveryFmsVisibleString() throws Exception {
         // Keys FmsScreen and FmsWaypointScreen use, including the ones they build at runtime.
         var required = new String[]{"title", "waypoint_count.one", "waypoint_count.other", "no_destination",
-                "direct_to", "destination", "distance", "bearing", "position", "other_dimension", "waypoints",
+                "direct_to", "destination", "distance", "bearing", "bearing.left", "bearing.right",
+                "bearing_reference", "bearing_reference.north", "bearing_reference.airship",
+                "bearing_reference_tooltip", "nose", "nose.unit", "nose.screen", "position", "other_dimension", "waypoints",
                 "empty", "elsewhere", "waypoint_tooltip", "compass", "compass_status", "compass.missing",
                 "compass.linked", "compass.unlinked", "compass.other", "compass_tooltip", "link_compass",
                 "relink_compass", "new_waypoint", "clear_target", "create_waypoint", "edit_waypoint", "name",

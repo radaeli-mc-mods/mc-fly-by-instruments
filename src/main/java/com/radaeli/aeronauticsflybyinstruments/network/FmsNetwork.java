@@ -23,7 +23,7 @@ public final class FmsNetwork {
     private FmsNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("2");
+        var registrar = event.registrar("3");
         registrar.playToServer(FmsActionPayload.TYPE, FmsActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> handle(payload, context.player())));
         registrar.playToClient(FmsScreenPayload.TYPE, FmsScreenPayload.STREAM_CODEC,
@@ -81,6 +81,8 @@ public final class FmsNetwork {
                 yield waypointId != null && table.selectFmsWaypoint(payload.column(), payload.row(), waypointId);
             }
             case "clear_target" -> table.selectFmsWaypoint(payload.column(), payload.row(), null);
+            case "bearing_north", "bearing_airship" -> table.setFmsRelativeBearing(payload.column(), payload.row(),
+                    payload.action().equals("bearing_airship"));
             case "bind_navigator" -> bindNavigator(serverPlayer, payload, data.id());
             default -> false;
         };

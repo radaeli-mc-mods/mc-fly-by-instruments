@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * The FMS in the mod's screen language (visual guide §12), one panel for the whole flow: the
@@ -19,6 +20,8 @@ import java.util.function.Consumer;
  * the active one clears it, a right click edits it in {@link FmsWaypointScreen}; past
  * {@link #VISIBLE_WAYPOINTS} the list scrolls) and the FMS
  * Compass link below. Every choice applies immediately; the server answers with a fresh snapshot.
+ * The bearing reads from north or, live, from the heading of the airship ({@link FmsPanelPose}),
+ * as chosen per module.
  */
 public final class FmsScreen extends HudScreen {
     static final String KEY = "gui.aeronautics_fly_by_instruments.fms.";
@@ -26,18 +29,22 @@ public final class FmsScreen extends HudScreen {
     static final int VISIBLE_WAYPOINTS = 7;
 
     private final Consumer<FmsActionPayload> sender;
+    /** Live pose of the module, or null while its table is not there; read every frame. */
+    private final Supplier<FmsPanelPose> pose;
     private FmsScreenPayload payload;
     /** First waypoint row shown; HudPanel clamps it to the list. */
     private int scroll;
 
     public FmsScreen(FmsScreenPayload payload) {
-        this(payload, PacketDistributor::sendToServer);
+        this(payload, PacketDistributor::sendToServer,
+                () -> FmsPanelPose.inWorld(payload.position(), payload.column(), payload.row()));
     }
 
-    FmsScreen(FmsScreenPayload payload, Consumer<FmsActionPayload> sender) {
+    FmsScreen(FmsScreenPayload payload, Consumer<FmsActionPayload> sender, Supplier<FmsPanelPose> pose) {
         super(Component.translatable(KEY + "title"));
         this.payload = payload;
         this.sender = sender;
+        this.pose = pose;
         scroll = scrollToShow(payload.data().waypoints(), payload.data().selectedWaypointId().orElse(null));
     }
 
@@ -66,6 +73,14 @@ public final class FmsScreen extends HudScreen {
             panel.section(tr(KEY + "destination"));
             panel.row(tr(KEY + "distance"), distanceLabel(target));
             panel.row(tr(KEY + "bearing"), bearingLabel(target));
+            panel.stepper(tr(KEY + "bearing_reference"),
+                    tr(KEY + "bearing_reference." + (data.relativeBearing() ? "airship" : "north")),
+                    this::toggleBearingReference, this::toggleBearingReference);
+            panel.tooltip(tr(KEY + "bearing_reference_tooltip"));
+            FmsPanelPose current = data.relativeBearing() ? pose.get() : null;
+            if (current != null) {
+                panel.row(tr(KEY + "nose"), tr(KEY + "nose." + (current.fromReferenceUnit() ? "unit" : "screen")));
+            }
             panel.row(tr(KEY + "position"), positionLabel(target));
         } else {
             panel.accent(palette.warning()).highlight(tr(KEY + "direct_to", target.name()), palette.warning());
@@ -169,11 +184,27 @@ public final class FmsScreen extends HudScreen {
                 : String.format(Locale.ROOT, "%.1f km", distance / 1000);
     }
 
-    /** Clockwise from north, like the FMS Compass needle. */
+    void toggleBearingReference() {
+        send(payload.data().relativeBearing() ? "bearing_north" : "bearing_airship", "", "", 0, 0, 0, -1, false);
+    }
+
+    /** Clockwise from north, or the turn left or right from the airship's heading. */
     String bearingLabel(FmsWaypoint waypoint) {
+        if (payload.data().relativeBearing()) return relativeBearingLabel(waypoint);
         double degrees = Math.toDegrees(FmsCompass.bearing(payload.currentX(), payload.currentZ(),
                 waypoint.x(), waypoint.z()));
         return String.format(Locale.ROOT, "%03d°", Math.floorMod(Math.round(degrees), 360));
+    }
+
+    /** Measured from the module, so it agrees with the dot on its compass. */
+    private String relativeBearingLabel(FmsWaypoint waypoint) {
+        FmsPanelPose current = pose.get();
+        if (current == null) return "---";
+        int turn = FmsCompass.relativeDegrees(FmsCompass.bearing(current.position().x, current.position().z,
+                waypoint.x(), waypoint.z()), current.heading());
+        String degrees = String.format(Locale.ROOT, "%03d", Math.abs(turn));
+        if (turn == 0 || turn == 180) return degrees + "°";
+        return tr(KEY + (turn > 0 ? "bearing.right" : "bearing.left"), degrees);
     }
 
     static String positionLabel(FmsWaypoint waypoint) {

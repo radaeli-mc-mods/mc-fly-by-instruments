@@ -40,6 +40,17 @@ class FmsModuleDataTest {
     }
 
     @Test
+    void bearingReferenceStartsAtNorthAndTravelsWithTheModule() {
+        var data = new FmsModuleData();
+        assertFalse(data.relativeBearing());
+        assertFalse(FmsModuleData.load(new CompoundTag()).relativeBearing(), "Older saves read from north");
+        assertFalse(data.setRelativeBearing(false), "Nothing to change");
+        assertTrue(data.setRelativeBearing(true));
+        assertTrue(data.copy().relativeBearing());
+        assertTrue(FmsModuleData.load(data.save()).relativeBearing());
+    }
+
+    @Test
     void corruptOrMissingTargetDoesNotSurviveLoad() {
         var waypoint = waypoint("Valid", 0, 64, 0);
         var tag = new CompoundTag();

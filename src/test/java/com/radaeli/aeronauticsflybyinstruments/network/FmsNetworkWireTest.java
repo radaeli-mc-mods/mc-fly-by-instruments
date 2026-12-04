@@ -15,6 +15,7 @@ class FmsNetworkWireTest {
     void screenDataCodecRoundTripsWaypointStateAndNavigatorBindingData() {
         var waypoint = new FmsWaypoint(UUID.randomUUID(), "Landing Site", "minecraft:overworld", 3.25, 82, -9.5);
         var data = new FmsModuleData(UUID.randomUUID(), List.of(waypoint), waypoint.id());
+        data.setRelativeBearing(true);
         var buffer = Unpooled.buffer();
 
         FmsNetworkWire.writeData(buffer, data);
@@ -23,6 +24,7 @@ class FmsNetworkWireTest {
         assertEquals(data.id(), decoded.id());
         assertEquals(data.waypoints(), decoded.waypoints());
         assertEquals(data.selectedWaypointId(), decoded.selectedWaypointId());
+        assertTrue(decoded.relativeBearing());
         assertEquals(0, buffer.readableBytes());
     }
 

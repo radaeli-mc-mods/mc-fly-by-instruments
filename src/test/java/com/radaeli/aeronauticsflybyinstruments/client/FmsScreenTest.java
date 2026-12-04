@@ -5,6 +5,7 @@ import com.radaeli.aeronauticsflybyinstruments.fms.FmsWaypoint;
 import com.radaeli.aeronauticsflybyinstruments.network.FmsActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.FmsScreenPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class FmsScreenTest {
     private static final String OVERWORLD = "minecraft:overworld";
     private final List<FmsActionPayload> sent = new ArrayList<>();
+    private FmsPanelPose pose;
 
     @Test
     void typedFractionalCoordinatesBecomeTheContainingBlock() {
@@ -55,6 +57,49 @@ class FmsScreenTest {
         assertEquals("000°", screen.bearingLabel(far), "North is -Z");
         assertEquals("300 64 0", FmsScreen.positionLabel(waypoint("Block", 300, 64, 0)));
         assertFalse(screen.sameDimension(new FmsWaypoint(UUID.randomUUID(), "Nether", "minecraft:the_nether", 0, 0, 0)));
+    }
+
+    @Test
+    void bearingReferenceIsToggledOnTheServer() {
+        var data = new FmsModuleData();
+        var screen = screen(data, -1, "");
+        screen.toggleBearingReference();
+        assertEquals("bearing_airship", sent.getLast().action());
+        data.setRelativeBearing(true);
+        screen.acceptServerState(payload(data, -1, ""));
+        screen.toggleBearingReference();
+        assertEquals("bearing_north", sent.getLast().action());
+    }
+
+    @Test
+    void airshipBearingFollowsTheModuleHeading() {
+        var data = new FmsModuleData();
+        data.setRelativeBearing(true);
+        var screen = screen(data, -1, "");
+        var east = waypoint("East", 100, 70, 0);
+        assertEquals("---", screen.bearingLabel(east), "No table, no heading");
+        // Module at the origin flying east: the waypoint is dead ahead, then dead astern.
+        pose = new FmsPanelPose(Vec3.ZERO, Math.PI / 2, false);
+        assertEquals("000°", screen.bearingLabel(east));
+        pose = new FmsPanelPose(Vec3.ZERO, -Math.PI / 2, true);
+        assertEquals("180°", screen.bearingLabel(east));
+    }
+
+    @Test
+    void referenceUnitNoseOverridesTheWayTheFmsIsMounted() {
+        var north = new Vec3(0, 0, -1);
+        var up = new Vec3(0, 1, 0);
+        var east = new Vec3(1, 0, 0);
+        var unit = FmsPanelPose.resolve(Vec3.ZERO, east, north, up);
+        assertTrue(unit.fromReferenceUnit());
+        assertEquals(Math.PI / 2, unit.heading(), 1e-9, "The unit's nose, not the screen's top");
+        var climbing = FmsPanelPose.resolve(Vec3.ZERO, new Vec3(0, 0.8, 0.6), north, up);
+        assertEquals(Math.PI, Math.abs(climbing.heading()), 1e-9, "Only the horizontal part of the nose counts");
+        for (Vec3 nose : new Vec3[]{null, up}) {
+            var own = FmsPanelPose.resolve(Vec3.ZERO, nose, north, up);
+            assertFalse(own.fromReferenceUnit(), "No unit, or a vertical nose");
+            assertEquals(0, own.heading(), 1e-9);
+        }
     }
 
     @Test
@@ -172,7 +217,7 @@ class FmsScreenTest {
     }
 
     private FmsScreen screen(FmsModuleData data, int compassSlot, String compassBound) {
-        return new FmsScreen(payload(data, compassSlot, compassBound), sent::add);
+        return new FmsScreen(payload(data, compassSlot, compassBound), sent::add, () -> pose);
     }
 
     private static final UUID TOKEN = UUID.randomUUID();

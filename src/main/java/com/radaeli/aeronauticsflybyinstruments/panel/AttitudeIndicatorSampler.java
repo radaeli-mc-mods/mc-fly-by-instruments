@@ -12,6 +12,7 @@ import com.radaeli.aeronauticsflybyinstruments.sensor.RadarAltimeterBlockEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -20,7 +21,8 @@ import java.util.OptionalDouble;
 
 /**
  * Reads the Attitude Reference Units, Radar Altimeters and Velocity Sensors on a table's cable network and hands
- * them to {@link AttitudeIndicatorFeed}. Server only; never loads a chunk.
+ * them to {@link AttitudeIndicatorFeed}; the FMS takes the aircraft's nose from here too. Server only; never
+ * loads a chunk.
  */
 final class AttitudeIndicatorSampler {
     private AttitudeIndicatorSampler() {}
@@ -48,11 +50,7 @@ final class AttitudeIndicatorSampler {
             long distance = (long) device.x() * device.x() + (long) device.y() * device.y()
                     + (long) device.z() * device.z();
             if (unit && found instanceof AttitudeReferenceUnitBlockEntity aru) {
-                var reading = aru.reading();
-                units.add(new AttitudeIndicatorFeed.AttitudeSource(distance,
-                        Sable.HELPER.getContaining(aru) == host,
-                        aru.sensorAvailability().isOperating(now, maxAge)
-                                && fresh(reading.gameTime(), now, maxAge), reading));
+                units.add(unitSource(aru, distance, host, now, maxAge));
             } else if (found instanceof RadarAltimeterBlockEntity radar) {
                 var reading = radar.reading();
                 altimeters.add(new AttitudeIndicatorFeed.AltimeterSource(
@@ -72,6 +70,40 @@ final class AttitudeIndicatorSampler {
             }
         }
         return AttitudeIndicatorFeed.resolve(true, units, altimeters, speeds, tapeEnabled, speedTapeEnabled);
+    }
+
+    /**
+     * The Nose configured on the nearest usable Reference Unit of the table's aircraft, as a direction in the
+     * aircraft's own frame, or null without one. The unit is chosen by the same rules as the attitude feed.
+     */
+    static Direction nose(ServerLevel level, ModularTableBlockEntity table, BlockPos source,
+                          NetworkSnapshot topology, long now) {
+        if (topology.status() != NetworkStatus.CONNECTED) return null;
+        long maxAge = ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get() * 2L;
+        Object host = Sable.HELPER.getContaining(table);
+        Direction nose = null;
+        long nearest = Long.MAX_VALUE;
+        for (NetworkDevice device : topology.devices()) {
+            if (!device.type().equals("attitude_reference_unit")) continue;
+            BlockPos at = source.offset(device.x(), device.y(), device.z());
+            if (!level.hasChunkAt(at) || !(level.getBlockEntity(at) instanceof AttitudeReferenceUnitBlockEntity aru)) {
+                continue;
+            }
+            long distance = (long) device.x() * device.x() + (long) device.y() * device.y()
+                    + (long) device.z() * device.z();
+            if (distance < nearest && unitSource(aru, distance, host, now, maxAge).usable()) {
+                nearest = distance;
+                nose = aru.orientation().nose();
+            }
+        }
+        return nose;
+    }
+
+    private static AttitudeIndicatorFeed.AttitudeSource unitSource(AttitudeReferenceUnitBlockEntity aru, long distance,
+                                                                   Object host, long now, long maxAge) {
+        var reading = aru.reading();
+        return new AttitudeIndicatorFeed.AttitudeSource(distance, Sable.HELPER.getContaining(aru) == host,
+                aru.sensorAvailability().isOperating(now, maxAge) && fresh(reading.gameTime(), now, maxAge), reading);
     }
 
     private static boolean fresh(long readingTime, long now, long maxAge) {
