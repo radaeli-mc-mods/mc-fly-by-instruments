@@ -64,4 +64,19 @@ class PanelScreenTest {
         assertEquals(payload.interactionToken(), last.interactionToken());
         assertTrue(actions.isEmpty());
     }
+    @Test void luaLampIndicationIsSelectableAndBuildsCleanly() {
+        var actions = new ArrayList<PanelActionPayload>();
+        var payload = new PanelScreenPayload(BlockPos.ZERO, 1, 2, "lamp", "caution", 100, "ok", false, 1, 0,
+                "", UUID.randomUUID());
+        var screen = new PanelScreen(payload, actions::add, () -> {});
+        screen.chooseIndication("lua");
+        assertEquals(1, actions.size());
+        assertEquals("indication", actions.getFirst().action());
+        assertEquals("lua", actions.getFirst().channel());
+
+        var luaPayload = new PanelScreenPayload(BlockPos.ZERO, 1, 2, "lamp", "lua", 100, "ok", false, 1, 1,
+                "", UUID.randomUUID());
+        var luaScreen = new PanelScreen(luaPayload, actions::add, () -> {});
+        assertNotNull(luaScreen.build());
+    }
 }

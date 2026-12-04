@@ -1,15 +1,18 @@
 package com.radaeli.aeronauticsflybyinstruments.avionics;
 
 import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,6 +27,8 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
     public static final String SENSORS_EVENT = "avionics_sensors_changed";
     public static final String STATUS_EVENT = "avionics_status_changed";
     public static final String CONFIGURATION_EVENT = "avionics_configuration_changed";
+    public static final String GPWS_STATE_EVENT = "gpws_state_changed";
+    public static final String GPWS_ALERT_EVENT = "gpws_alert_changed";
 
     private final AvionicsComputerBlockEntity computer;
     private final Set<IComputerAccess> computers = ConcurrentHashMap.newKeySet();
@@ -62,24 +67,71 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
 
     @LuaFunction(mainThread = true)
     public boolean setInhibited(String function, boolean inhibited) {
+        if (function != null && "all".equalsIgnoreCase(function)) {
+            return computer.setAllInhibited(inhibited);
+        }
         return parse(AlertChannel.class, function).map(channel -> computer.setInhibited(channel, inhibited))
                 .orElse(false);
     }
 
+    @LuaFunction(mainThread = true)
+    public Object getInhibited(Optional<String> function) throws LuaException {
+        if (function.isEmpty()) {
+            Map<String, Object> result = new LinkedHashMap<>();
+            for (AlertChannel channel : AlertChannel.values()) {
+                if (GpwsConfiguration.inhibitable(channel)) {
+                    result.put(channel.id(), computer.configuration().inhibited(channel));
+                }
+            }
+            return Map.copyOf(result);
+        }
+        String target = function.get();
+        if ("all".equalsIgnoreCase(target)) {
+            for (AlertChannel channel : AlertChannel.values()) {
+                if (GpwsConfiguration.inhibitable(channel) && !computer.configuration().inhibited(channel)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        AlertChannel channel = parse(AlertChannel.class, target)
+                .orElseThrow(() -> new LuaException("Unknown GPWS function: " + target));
+        return computer.configuration().inhibited(channel);
+    }
+
+    @Override
     public void publishAlertsChanged(Map<AlertChannel, AlertReading> changed, Map<AlertChannel, String> reasons) {
         publish(ALERT_EVENT, describeAlerts(changed, reasons));
     }
 
+    @Override
     public void publishSensorsChanged() {
         publish(SENSORS_EVENT, describeSensors(computer.sensors()));
     }
 
+    @Override
     public void publishStatusChanged() {
         publish(STATUS_EVENT, computer.statusSnapshot());
     }
 
+    @Override
     public void publishConfigurationChanged() {
         publish(CONFIGURATION_EVENT, configurationSnapshot());
+    }
+
+    @Override
+    public void publishGpwsStateChanged(String previousState, String currentState) {
+        for (IComputerAccess attached : computers) {
+            attached.queueEvent(GPWS_STATE_EVENT, attached.getAttachmentName(), previousState, currentState);
+        }
+    }
+
+    @Override
+    public void publishGpwsAlertChanged(String functionId, String previousSeverity, String currentSeverity) {
+        for (IComputerAccess attached : computers) {
+            attached.queueEvent(GPWS_ALERT_EVENT, attached.getAttachmentName(),
+                    functionId, previousSeverity, currentSeverity);
+        }
     }
 
     public Map<String, Object> configurationSnapshot() {

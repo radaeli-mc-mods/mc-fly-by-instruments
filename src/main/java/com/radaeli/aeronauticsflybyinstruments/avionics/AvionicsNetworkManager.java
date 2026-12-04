@@ -10,26 +10,41 @@ import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.ArrayList;
-import java.util.List;
 
 /** Event-invalidated, per-level topology cache. World traversal only occurs on query or dirty events. */
 public final class AvionicsNetworkManager {
     private static final Map<Level, Map<BlockPos, NetworkSnapshot>> CACHE = new WeakHashMap<>();
     private static final Map<Level, Map<BlockPos, NetworkSnapshot>> CONNECTOR_CACHE = new WeakHashMap<>();
     private static final Map<Level, Set<PeripheralEvents.Bridge>> ATTACHED_PERIPHERALS = new WeakHashMap<>();
+    private static final Set<PeripheralEvents.Bridge> PENDING_BASELINES = new HashSet<>();
     private static final Set<Level> DIRTY_LEVELS = new HashSet<>();
 
     private AvionicsNetworkManager() {}
 
+    /**
+     * Never query {@link ServerLevel} chunks from non-server threads (e.g. CC:Tweaked computer worker threads):
+     * {@code ServerChunkCache.getChunk} blocks on {@code mainThreadProcessor}, which deadlocks if called under {@code CACHE}.
+     */
+    private static boolean canAccessOnCurrentThread(Level level) {
+        if (level == null || level.isClientSide) return false;
+        if (level instanceof ServerLevel serverLevel && serverLevel.getServer() != null) {
+            return serverLevel.getServer().isSameThread();
+        }
+        return true;
+    }
+
     public static NetworkSnapshot snapshot(Level level, BlockPos position) {
-        if (level == null || level.isClientSide) return NetworkSnapshot.disconnected();
+        if (!canAccessOnCurrentThread(level)) return NetworkSnapshot.disconnected();
         BlockPos origin = position.immutable();
         synchronized (CACHE) {
             return CACHE.computeIfAbsent(level, ignored -> new HashMap<>()).computeIfAbsent(origin,
@@ -39,7 +54,7 @@ public final class AvionicsNetworkManager {
 
     /** Network of a wire connector, for the Wiring View. Cached and invalidated like {@link #snapshot}. */
     public static NetworkSnapshot connectorSnapshot(Level level, BlockPos connector) {
-        if (level == null || level.isClientSide) return NetworkSnapshot.disconnected();
+        if (!canAccessOnCurrentThread(level)) return NetworkSnapshot.disconnected();
         BlockPos origin = connector.immutable();
         synchronized (CACHE) {
             return CONNECTOR_CACHE.computeIfAbsent(level, ignored -> new HashMap<>()).computeIfAbsent(origin,
@@ -88,18 +103,21 @@ public final class AvionicsNetworkManager {
         }
         return List.copyOf(result);
     }
+
     public record ConnectedSignal(NetworkDevice device, AvionicsDataChannel<?> channel) {}
 
     public static void register(PeripheralEvents.Bridge peripheral, Level level) {
         if (level == null || level.isClientSide) return;
         synchronized (ATTACHED_PERIPHERALS) {
             ATTACHED_PERIPHERALS.computeIfAbsent(level, ignored -> new HashSet<>()).add(peripheral);
+            PENDING_BASELINES.add(peripheral);
         }
     }
 
     public static void unregister(PeripheralEvents.Bridge peripheral, Level level) {
-        if (level == null || level.isClientSide) return;
         synchronized (ATTACHED_PERIPHERALS) {
+            PENDING_BASELINES.remove(peripheral);
+            if (level == null || level.isClientSide) return;
             Set<PeripheralEvents.Bridge> set = ATTACHED_PERIPHERALS.get(level);
             if (set != null) {
                 set.remove(peripheral);
@@ -120,7 +138,10 @@ public final class AvionicsNetworkManager {
             CACHE.remove(level);
             CONNECTOR_CACHE.remove(level);
         }
-        synchronized (ATTACHED_PERIPHERALS) { ATTACHED_PERIPHERALS.remove(level); }
+        synchronized (ATTACHED_PERIPHERALS) {
+            Set<PeripheralEvents.Bridge> removed = ATTACHED_PERIPHERALS.remove(level);
+            if (removed != null) PENDING_BASELINES.removeAll(removed);
+        }
         synchronized (DIRTY_LEVELS) { DIRTY_LEVELS.remove(level); }
     }
 
@@ -142,6 +163,13 @@ public final class AvionicsNetworkManager {
             }
             peripherals.forEach(PeripheralEvents.Bridge::refreshNetworkAndNotify);
         }
+        Set<PeripheralEvents.Bridge> pending;
+        synchronized (ATTACHED_PERIPHERALS) {
+            if (PENDING_BASELINES.isEmpty()) return;
+            pending = Set.copyOf(PENDING_BASELINES);
+            PENDING_BASELINES.clear();
+        }
+        pending.forEach(PeripheralEvents.Bridge::ensureBaseline);
     }
 
     private record LevelAccess(Level level) implements NetworkAccess {
@@ -153,6 +181,7 @@ public final class AvionicsNetworkManager {
             return new WireConnectorView(WireNodeBlock.host(node.getBlockState(), pos), node.farEnds());
         }
         @Override public List<BlockPos> docked(BlockPos pos) {
+            if (!isLoaded(pos)) return List.of();
             var state = level.getBlockState(pos);
             if (state.getBlock() instanceof ModularTableBaseBlock) {
                 BlockPos support = ModularTableBaseBlock.support(state, pos);

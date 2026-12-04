@@ -36,11 +36,7 @@ public final class PanelInputActions {
             case REDSTONE_LINK -> table.notifyLinkPowerChanged(cellKey);
             case GPWS_INHIBIT -> findAvionicsComputer(level, TablePanel.of(table)).ifPresent(computer -> {
                 if (PanelInputData.GPWS_TARGET_ALL.equals(data.gpwsTarget())) {
-                    for (AlertChannel channel : AlertChannel.values()) {
-                        if (channel != AlertChannel.SENSOR_FAIL) {
-                            computer.setInhibited(channel, data.switchOn());
-                        }
-                    }
+                    computer.setAllInhibited(data.switchOn());
                 } else {
                     for (AlertChannel channel : AlertChannel.values()) {
                         if (channel.id().equals(data.gpwsTarget())) {

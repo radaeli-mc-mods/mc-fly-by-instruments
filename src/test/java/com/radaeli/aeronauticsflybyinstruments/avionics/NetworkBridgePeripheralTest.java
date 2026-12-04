@@ -81,4 +81,51 @@ class NetworkBridgePeripheralTest {
         assertEquals("unavailable", described.get("status"));
         assertFalse(described.containsKey("value"));
     }
+
+    @Test
+    void signalMetadataSuchAsModuleCoordinatesIsPreservedForLua() {
+        var channel = new AvionicsDataChannel<>("waypoint_selected",
+                SensorReading.valid(true, "boolean", 12L),
+                java.util.Map.of("module_column", 1, "module_row", 1));
+        var described = NetworkBridgePeripheral.describeSignal(
+                new AvionicsNetworkManager.ConnectedSignal(new NetworkDevice("modular_table", 2, 0, 0), channel));
+        assertEquals(1, described.get("module_column"));
+        assertEquals(1, described.get("module_row"));
+        assertEquals("waypoint_selected", described.get("name"));
+    }
+
+    @Test
+    void attachFromBackgroundWorkerThreadDoesNotTouchLevelAndSeedsBaselineOnServerTick() throws Exception {
+        var bridge = new NetworkBridgeBlockEntity(BlockPos.ZERO, ModBlocks.NETWORK_BRIDGE.get().defaultBlockState());
+        var peripheral = ComputerCraftIntegration.peripheral(bridge);
+        var events = new ArrayList<Object[]>();
+        var computer = (IComputerAccess) Proxy.newProxyInstance(IComputerAccess.class.getClassLoader(),
+                new Class<?>[]{IComputerAccess.class}, (proxy, method, arguments) -> switch (method.getName()) {
+                    case "getAttachmentName" -> "avionics_network_bridge_0";
+                    case "queueEvent" -> { events.add(arguments); yield null; }
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == arguments[0];
+                    default -> null;
+                });
+
+        // Simulate CC:Tweaked attaching from a worker thread.
+        Thread worker = new Thread(() -> peripheral.attach(computer), "ComputerCraft-Computer-Worker-Test");
+        worker.start();
+        worker.join(2_000);
+        assertFalse(worker.isAlive(), "attach() must never block a ComputerCraft worker thread");
+
+        peripheral.ensureBaseline();
+        assertTrue(events.isEmpty(), "Initial baseline seeding must not emit a spurious network change");
+
+        var updated = new NetworkSnapshot(NetworkStatus.CONNECTED, 2,
+                java.util.List.of(new NetworkDevice("modular_table", 1, 0, 0),
+                        new NetworkDevice("radar_altimeter", -1, 0, 0)), 1);
+        peripheral.publishIfChanged(updated);
+        assertEquals(1, events.size());
+        assertEquals("avionics_network_changed", events.getFirst()[0]);
+
+        // Unloading or removing the bridge cleans up safely.
+        bridge.setRemoved();
+        peripheral.detach(computer);
+    }
 }

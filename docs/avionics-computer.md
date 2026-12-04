@@ -151,13 +151,18 @@ continua sendo a ferramenta de topologia do cabo.
 | `getConfiguration()` | `{sensitivity, inhibited}`. |
 | `test()` | Roda o autoteste; `false` se já está em teste. |
 | `setSensitivity(value)` | `low`, `normal` ou `high`. |
-| `setInhibited(function, bool)` | Inibe ou reativa uma função; `sensor_fail` não pode ser inibido. |
+| `setInhibited(function, bool)` | Inibe ou reativa uma função (ou `"all"` para todas as funções inibíveis); `sensor_fail` não pode ser inibido. |
+| `getInhibited([function])` | Sem argumento, retorna tabela `{terrain, pull_up, sink_rate, dont_sink, too_low, bank_angle}` com booleanos; com nome de função ou `"all"`, retorna `boolean`. |
 
-Eventos, cada um com o nome da attachment e um snapshot:
+Eventos de snapshot (com o nome da attachment e uma tabela):
 `avionics_alert_changed` (canais que mudaram de estado/severidade),
 `avionics_sensors_changed` (lista de sensores quando muda papel, saúde ou
 composição; leituras sozinhas não disparam), `avionics_status_changed` (estado
 geral) e `avionics_configuration_changed`.
+
+Eventos diretos de transição GPWS (sem repetição a cada tick):
+- `gpws_state_changed(side, previousState, currentState)` — transições entre `normal`, `caution`, `warning`, `inop` e `test`.
+- `gpws_alert_changed(side, functionId, previousSeverity, currentSeverity)` — transições de severidade efetiva (`none`, `advisory`, `caution`, `warning`) de uma função.
 
 ```lua
 local avionics = assert(peripheral.find("avionics_computer"), "Avionics Computer não encontrado")

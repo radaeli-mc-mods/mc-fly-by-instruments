@@ -165,11 +165,17 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
         for (String choice : LampIndication.choices(buzzer ? "buzzer" : "lamp")) {
             if (choice.startsWith(LampIndication.FUNCTION) && choice.equals(LampIndication.functions().getFirst())) {
                 panel.section(tr(KEY + "single_function"));
+            } else if (choice.equals(LampIndication.REDSTONE_LINK)) {
+                panel.section(tr(KEY + "external"));
             }
             boolean available = LampIndication.available(choice);
             String note = !available ? tr(KEY + "soon") : buzzer ? "" : colorNote(choice);
             panel.choice(indicationLabel(choice), note, choice.equals(current), available,
                     () -> chooseIndication(choice));
+        }
+        if (!buzzer && current.equals(LampIndication.LUA)) {
+            panel.section(tr(KEY + "indication.lua"));
+            panel.note(tr(KEY + "lua_lamp_note"));
         }
         if (!buzzer && current.equals(LampIndication.REDSTONE_LINK)) {
             panel.section(tr(KEY + "indication.redstone_link"));
@@ -209,7 +215,9 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
 
     private String colorNote(String indication) {
         if (indication.equals(LampIndication.REDSTONE_LINK)) return tr(KEY + "color." + linkColor);
-        if (indication.startsWith(LampIndication.FUNCTION)) return tr(KEY + "color.by_severity");
+        if (indication.startsWith(LampIndication.FUNCTION) || indication.equals(LampIndication.LUA)) {
+            return tr(KEY + "color.by_severity");
+        }
         return tr(KEY + "color." + (LampIndication.color(indication, 0) == LampIndication.Color.RED ? "red" : "amber"));
     }
 

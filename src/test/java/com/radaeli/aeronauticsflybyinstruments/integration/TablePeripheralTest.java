@@ -214,4 +214,138 @@ class TablePeripheralTest {
         peripheral.moduleChanged("removed", module);
         assertEquals(1, events.size());
     }
+
+    @Test
+    void luaLampStateApiValidatesModeArgumentsAndSupportsLongLamps() throws LuaException {
+        var table = table();
+        var peripheral = ComputerCraftIntegration.peripheral(table);
+        assertTrue(table.placeLamp(0, 0));
+        assertTrue(table.placeLamp2x1(1, 0, false));
+        assertTrue(table.placeBuzzer(0, 1));
+
+        // Out of range, empty cell, buzzer, or lamp still in GPWS mode must fail clearly.
+        assertThrows(LuaException.class, () -> peripheral.setLampState(0, 1, true,
+                java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()));
+        assertThrows(LuaException.class, () -> peripheral.setLampState(3, 3, true,
+                java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()));
+        assertThrows(LuaException.class, () -> peripheral.setLampState(1, 2, true,
+                java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()));
+        assertThrows(LuaException.class, () -> peripheral.setLampState(1, 1, true,
+                java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()));
+        assertThrows(LuaException.class, () -> peripheral.clearLampState(1, 1));
+
+        // getLampState works on any installed lamp and reports its indication.
+        assertEquals("caution", peripheral.getLampState(1, 1).get("indication"));
+        assertEquals(false, peripheral.getLampState(1, 1).get("lit"));
+
+        assertTrue(peripheral.setIndication(1, 1, "lua"));
+        assertTrue(peripheral.getIndications("lamp").contains("lua"));
+        assertFalse(peripheral.getIndications("buzzer").contains("lua"));
+
+        assertTrue(peripheral.setLampState(1, 1, true, java.util.Optional.of("red"),
+                java.util.Optional.of("fast"), java.util.Optional.of(11)));
+        assertEquals(Map.of("lit", true, "color", "red", "blink", "fast", "intensity", 11, "indication", "lua"),
+                peripheral.getLampState(1, 1));
+
+        // Turning off without specifying color keeps the red lens glass.
+        assertTrue(peripheral.setLampState(1, 1, false, java.util.Optional.empty(),
+                java.util.Optional.empty(), java.util.Optional.empty()));
+        assertEquals(Map.of("lit", false, "color", "red", "blink", "solid", "intensity", 0, "indication", "lua"),
+                peripheral.getLampState(1, 1));
+
+        // Clear resets back to default unlit amber.
+        assertTrue(peripheral.clearLampState(1, 1));
+        assertEquals(Map.of("lit", false, "color", "amber", "blink", "solid", "intensity", 0, "indication", "lua"),
+                peripheral.getLampState(1, 1));
+
+        // Argument validation: color, blink, intensity bounds.
+        assertThrows(LuaException.class, () -> peripheral.setLampState(1, 1, true,
+                java.util.Optional.of("green"), java.util.Optional.empty(), java.util.Optional.empty()));
+        assertThrows(LuaException.class, () -> peripheral.setLampState(1, 1, true,
+                java.util.Optional.empty(), java.util.Optional.of("strobe"), java.util.Optional.empty()));
+        assertThrows(LuaException.class, () -> peripheral.setLampState(1, 1, true,
+                java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(16)));
+        assertThrows(LuaException.class, () -> peripheral.setLampState(1, 1, true,
+                java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(-1)));
+
+        // 2x1 lamp responds across both cells of its footprint.
+        assertTrue(peripheral.setIndication(3, 1, "lua"));
+        assertTrue(peripheral.setLampState(3, 1, true, java.util.Optional.of("amber"),
+                java.util.Optional.of("slow"), java.util.Optional.of(9)));
+        assertEquals(true, peripheral.getLampState(2, 1).get("lit"));
+        assertEquals("slow", peripheral.getLampState(2, 1).get("blink"));
+        assertEquals(9, peripheral.getLampState(3, 1).get("intensity"));
+    }
+
+    @Test
+    void inputModulesExposeStatesAndFireSingleTransitionEvents() throws LuaException {
+        var table = table();
+        var peripheral = ComputerCraftIntegration.peripheral(table);
+        var events = new ArrayList<Object[]>();
+        var computer = (IComputerAccess) Proxy.newProxyInstance(IComputerAccess.class.getClassLoader(),
+                new Class<?>[]{IComputerAccess.class}, (proxy, method, arguments) -> switch (method.getName()) {
+                    case "getAttachmentName" -> "bottom";
+                    case "queueEvent" -> { events.add(arguments); yield null; }
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == arguments[0];
+                    default -> null;
+                });
+        peripheral.attach(computer);
+
+        assertTrue(table.placeSwitch(0, 0));
+        assertTrue(table.placeButton(1, 0));
+        assertTrue(table.placeDial(2, 0));
+        var dialCfg = new com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData();
+        dialCfg.setDialAction(com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData.DialAction.LUA_INPUT);
+        dialCfg.setDialSteps(3);
+        assertTrue(table.configureInputModule(2, 0, dialCfg));
+        events.clear();
+
+        assertEquals(3, peripheral.getInputs().size());
+        assertEquals(false, peripheral.getInputState(1, 1));
+        assertEquals(false, peripheral.getInputState(2, 1));
+        assertEquals(0, peripheral.getInputState(3, 1));
+        assertThrows(LuaException.class, () -> peripheral.getInputState(1, 2));
+        assertThrows(LuaException.class, () -> peripheral.getInputState(0, 1));
+
+        // Switch toggle -> single modular_table_switch_toggled event
+        assertTrue(table.activateInputModule(0, 0, null));
+        assertEquals(true, peripheral.getInputState(1, 1));
+        assertEquals(1, events.size());
+        assertEquals("modular_table_switch_toggled", events.getFirst()[0]);
+        assertArrayEquals(new Object[]{"bottom", 1, 1, true}, (Object[]) events.getFirst()[1]);
+
+        // Button press -> single modular_table_button_pressed event
+        events.clear();
+        assertTrue(table.activateInputModule(1, 0, null));
+        assertEquals(true, peripheral.getInputState(2, 1));
+        assertEquals(1, events.size());
+        assertEquals("modular_table_button_pressed", events.getFirst()[0]);
+        assertArrayEquals(new Object[]{"bottom", 2, 1}, (Object[]) events.getFirst()[1]);
+
+        // Dial step -> single modular_table_dial_changed event; clamping at bounds emits nothing!
+        events.clear();
+        assertTrue(table.stepDialModule(2, 0, -1), "Clamped at 0");
+        assertTrue(events.isEmpty(), "Clamped dial at minimum must not emit modular_table_dial_changed");
+        assertTrue(table.stepDialModule(2, 0, 1));
+        assertEquals(1, peripheral.getInputState(3, 1));
+        assertEquals(1, events.size());
+        assertEquals("modular_table_dial_changed", events.getFirst()[0]);
+        assertArrayEquals(new Object[]{"bottom", 3, 1, 1, 3}, (Object[]) events.getFirst()[1]);
+
+        assertTrue(table.stepDialModule(2, 0, 1));
+        assertTrue(table.stepDialModule(2, 0, 1));
+        events.clear();
+        assertTrue(table.stepDialModule(2, 0, 1), "Clamped at maxSteps");
+        assertTrue(events.isEmpty(), "Clamped dial at maximum must not emit modular_table_dial_changed");
+    }
+
+    @Test
+    void computerCraftMethodSupplierBindsEveryLuaFunctionOnTablePeripheral() {
+        var peripheral = ComputerCraftIntegration.peripheral(table());
+        var bound = dan200.computercraft.core.asm.PeripheralMethodSupplier.create(java.util.List.of())
+                .getSelfMethods(peripheral).keySet();
+        assertTrue(bound.containsAll(java.util.List.of(
+                "setLampState", "clearLampState", "getLampState", "getInputs", "getInputState")));
+    }
 }
