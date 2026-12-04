@@ -650,7 +650,7 @@
   "item.aeronautics_fly_by_instruments.button_module.tooltip.behaviour2": "Executa a ação configurada: silencia buzzers, inicia _autoteste GPWS_, alterna waypoints do _FMS_ ou envia um pulso de _Redstone Link_.",
   "item.aeronautics_fly_by_instruments.button_module.tooltip.condition3": "Ao clicar agachado",
   "item.aeronautics_fly_by_instruments.button_module.tooltip.behaviour3": "Abre a configuração do botão.",
-  "item.aeronautics_fly_by_instruments.dial_module": "Módulo Seletor (1×1)",
+  "item.aeronautics_fly_by_instruments.dial_module": "Dial Knob (1×1)",
   "item.aeronautics_fly_by_instruments.dial_module.tooltip.summary": "Um seletor rotativo de múltiplas posições para a _Mesa Modular_.",
   "item.aeronautics_fly_by_instruments.dial_module.tooltip.condition1": "Ao clicar numa mesa",
   "item.aeronautics_fly_by_instruments.dial_module.tooltip.behaviour1": "Instala numa célula da grade.",

@@ -651,7 +651,7 @@
   "item.aeronautics_fly_by_instruments.button_module.tooltip.behaviour2": "Runs its action: silences buzzers, runs a _GPWS self-test_, cycles _FMS_ waypoints or sends a _Redstone Link_ pulse.",
   "item.aeronautics_fly_by_instruments.button_module.tooltip.condition3": "When Sneak + R-Clicked",
   "item.aeronautics_fly_by_instruments.button_module.tooltip.behaviour3": "Opens the button settings.",
-  "item.aeronautics_fly_by_instruments.dial_module": "Rotary Dial Module (1×1)",
+  "item.aeronautics_fly_by_instruments.dial_module": "Dial Knob (1×1)",
   "item.aeronautics_fly_by_instruments.dial_module.tooltip.summary": "A multi-step cockpit dial for the _Modular Table_.",
   "item.aeronautics_fly_by_instruments.dial_module.tooltip.condition1": "When R-Clicked on a table",
   "item.aeronautics_fly_by_instruments.dial_module.tooltip.behaviour1": "Installs on one cell of the grid.",

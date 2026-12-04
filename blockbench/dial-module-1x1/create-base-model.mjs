@@ -1,4 +1,4 @@
-// Bootstrap of the v2.2 rotary dial module 1x1. Writes dial_module_1x1.bbmodel.
+// Bootstrap of the v2.2 dial knob module 1x1. Writes dial_module_1x1.bbmodel.
 // Dark-metal housing whose top is a parchment scale ring (12 texels around the knob): grey marks at
 // min (SW corner), mid (north) and max (SE corner), dark-metal gap at south (pilot side), matching
 // the renderer's -135°..+135° sweep. The knob is a cockpit "pointer" selector: a dark-metal 2x2x1
