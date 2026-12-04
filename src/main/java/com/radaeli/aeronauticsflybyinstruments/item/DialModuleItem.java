@@ -5,7 +5,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
-/** Physical 1x1 rotary dial module for the Modular Table. */
+/** Physical 1x1 dial knob module for the Modular Table. */
 public final class DialModuleItem extends Item {
     public DialModuleItem(Properties properties) { super(properties); }
 
