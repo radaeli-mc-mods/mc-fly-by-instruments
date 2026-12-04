@@ -24,8 +24,10 @@ import net.minecraft.world.phys.Vec3;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
 import com.radaeli.aeronauticsflybyinstruments.network.FmsNetwork;
+import com.radaeli.aeronauticsflybyinstruments.network.PanelInputNetwork;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelNetwork;
 import com.radaeli.aeronauticsflybyinstruments.item.BuzzerModuleItem;
 import com.radaeli.aeronauticsflybyinstruments.item.FmsModuleItem;
@@ -133,6 +135,17 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
         // Sneaking opens the general panel, except over a lit lamp or sounding buzzer, whose own
         // configuration it opens.
         var hitModule = target.module();
+        if (hitModule != null && PanelInputData.isInputType(hitModule.module().type())) {
+            if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+                if (player.isShiftKeyDown()) {
+                    PanelInputNetwork.open(serverPlayer, table, TablePanel.of(table).toPanel(table, hitModule));
+                } else {
+                    hitModule.owner().activateInputModule(hitModule.module().column(), hitModule.module().row(),
+                            serverPlayer);
+                }
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean alerting = hitModule != null && (ModularTableBlockEntity.isLampModule(hitModule.module())
                 || hitModule.module().type().equals("buzzer"))
                 && hitModule.owner().isModuleActive(hitModule.module());
@@ -226,6 +239,9 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
             case "fms" -> new ItemStack(ModBlocks.FMS_MODULE.get());
             case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ATTITUDE_INDICATOR ->
                     new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
+            case PanelInputData.SWITCH -> new ItemStack(ModBlocks.SWITCH_MODULE.get());
+            case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
+            case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());
             default -> ItemStack.EMPTY;
         };
     }

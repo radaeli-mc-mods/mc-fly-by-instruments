@@ -16,7 +16,12 @@ import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsDataChannel;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsSignalProvider;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
 import com.radaeli.aeronauticsflybyinstruments.item.FmsModuleItem;
+import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,6 +52,11 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     }
     private final Map<String, Double> testSignals = new HashMap<>();
     private final Map<Integer, Integer> lampTestIntensities = new HashMap<>();
+    private final Map<Integer, LampLinkData> lampLinkData = new HashMap<>();
+    private final Map<Integer, Integer> lampLinkPowers = new HashMap<>();
+    private final Map<Integer, PanelInputData> inputModules = new HashMap<>();
+    private final Map<Integer, Long> buttonPressedUntil = new HashMap<>();
+    private final PanelLinkBridge linkBridge = new PanelLinkBridge(this, this::onLampLinkStrength);
     private final Map<Integer, FmsModuleData> fmsModules = new HashMap<>();
     /** Settings of each Attitude Indicator, by origin cell; created on first use. */
     private final Map<Integer, AttitudeIndicatorData> attitudeModules = new HashMap<>();
@@ -101,8 +111,12 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (!isLampModule(module) && !module.type().equals("buzzer")) return false;
         if (testPanelUntil > (level == null ? 0 : level.getGameTime())) return true;
         if (module.outputSource().equals("test")) return testSignal(module.channel()) >= module.threshold();
-        // Reserved until the Redstone Link mode ships (plan §7): stored, never lit.
-        if (module.outputSource().equals(LampIndication.SOURCE_REDSTONE_LINK)) return false;
+        if (module.outputSource().equals(LampIndication.SOURCE_REDSTONE_LINK)) {
+            if (!isLampModule(module)) return false;
+            var link = lampLinkData.get(cellKey(module.column(), module.row()));
+            return link != null && link.frequencies().enabled()
+                    && lampLinkPowers.getOrDefault(cellKey(module.column(), module.row()), 0) >= link.minPower();
+        }
         if (module.alertChannel().equals(INOP_CHANNEL)) return inopActive();
         return com.radaeli.aeronauticsflybyinstruments.panel.PanelAlertLogic.active(
                 gpwsSeverities.getOrDefault(module.alertChannel(), 0), module.minimumSeverity());
@@ -120,7 +134,11 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
 
     /** Lens colour now (plan §6): fixed by the indication, or by severity for single-function lamps. */
     public LampIndication.Color lampColor(PanelGrid.Module module) {
-        return LampIndication.color(LampIndication.of(module), moduleSeverity(module));
+        String indication = LampIndication.of(module);
+        if (LampIndication.REDSTONE_LINK.equals(indication)) {
+            return lampLinkDataAt(module.column(), module.row()).color();
+        }
+        return LampIndication.color(indication, moduleSeverity(module));
     }
 
     /** Applies one indication from the screen, the wrench scroll or Lua; false when not offered. */
@@ -137,6 +155,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (!isModuleActive(module)) return 0;
         if (testPanelUntil > (level == null ? 0 : level.getGameTime())) return 3;
         if (module.outputSource().equals("test")) return 3;
+        if (module.outputSource().equals(LampIndication.SOURCE_REDSTONE_LINK)) {
+            return lampColor(module) == LampIndication.Color.RED ? 3 : 2;
+        }
         if (module.alertChannel().equals(INOP_CHANNEL)) return 2;
         return gpwsSeverities.getOrDefault(module.alertChannel(), 0);
     }
@@ -202,7 +223,234 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         attitudeSent.clear();
         fmsSignals.clear();
         lampTestIntensities.clear();
+        lampLinkData.clear();
+        lampLinkPowers.clear();
+        inputModules.clear();
+        buttonPressedUntil.clear();
+        linkBridge.unregisterAll(level);
         return stacks;
+    }
+
+    // --- Lamp Redstone Link ----------------------------------------------------------------
+
+    public LampLinkData lampLinkDataAt(int column, int row) {
+        var module = grid.at(column, row).filter(ModularTableBlockEntity::isLampModule);
+        if (module.isEmpty()) return new LampLinkData();
+        var found = module.orElseThrow();
+        var data = lampLinkData.get(cellKey(found.column(), found.row()));
+        return data == null ? new LampLinkData() : data.copy();
+    }
+
+    public int lampLinkPower(int column, int row) {
+        var module = grid.at(column, row).filter(ModularTableBlockEntity::isLampModule);
+        if (module.isEmpty()) return 0;
+        var found = module.orElseThrow();
+        return lampLinkPowers.getOrDefault(cellKey(found.column(), found.row()), 0);
+    }
+
+    public boolean setLampLinkConfig(int column, int row, SensorOutputConfig.FrequencyPair pair, int minPower,
+                                     LampIndication.Color color) {
+        var module = grid.at(column, row).filter(ModularTableBlockEntity::isLampModule);
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        int key = cellKey(found.column(), found.row());
+        LampLinkData updated = new LampLinkData(pair, minPower, color);
+        LampLinkData previous = lampLinkData.get(key);
+        if (updated.equals(previous)) return true;
+        lampLinkData.put(key, updated);
+        if (!updated.frequencies().enabled()) lampLinkPowers.remove(key);
+        refreshLinkBridge();
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            syncClient();
+            peripheral.events().alertOutputsChanged();
+        }
+        return true;
+    }
+
+    void onLampLinkStrength(int cellKey, int power) {
+        int clamped = Math.clamp(power, 0, 15);
+        int previous = lampLinkPowers.getOrDefault(cellKey, 0);
+        if (previous == clamped) return;
+        int col = cellKey % PanelGrid.SIZE;
+        int row = cellKey / PanelGrid.SIZE;
+        var module = grid.at(col, row).filter(ModularTableBlockEntity::isLampModule).orElse(null);
+        boolean wasActive = module != null && isModuleActive(module);
+        if (clamped == 0) lampLinkPowers.remove(cellKey);
+        else lampLinkPowers.put(cellKey, clamped);
+        boolean nowActive = module != null && isModuleActive(module);
+        if (wasActive != nowActive && level != null && !level.isClientSide) {
+            syncClient();
+            peripheral.events().alertOutputsChanged();
+        }
+    }
+
+    // --- Input Modules (switch, button, dial) ----------------------------------------------
+
+    public boolean placeSwitch(int column, int row) {
+        return placeModule(new PanelGrid.Module(PanelInputData.SWITCH, column, row, 1, 1));
+    }
+
+    public boolean placeButton(int column, int row) {
+        return placeModule(new PanelGrid.Module(PanelInputData.BUTTON, column, row, 1, 1));
+    }
+
+    public boolean placeDial(int column, int row) {
+        return placeModule(new PanelGrid.Module(PanelInputData.DIAL, column, row, 1, 1));
+    }
+
+    public java.util.Optional<PanelInputData> inputDataAt(int column, int row) {
+        var module = grid.at(column, row).filter(found -> PanelInputData.isInputType(found.type()));
+        if (module.isEmpty()) return java.util.Optional.empty();
+        var found = module.orElseThrow();
+        return java.util.Optional.of(inputModules.computeIfAbsent(cellKey(found.column(), found.row()),
+                ignored -> new PanelInputData()).copy());
+    }
+
+    public boolean isButtonPressed(PanelGrid.Module module) {
+        if (!PanelInputData.BUTTON.equals(module.type())) return false;
+        long now = level == null ? 0 : level.getGameTime();
+        return buttonPressedUntil.getOrDefault(cellKey(module.column(), module.row()), 0L) > now;
+    }
+
+    public boolean configureInputModule(int column, int row, PanelInputData updated) {
+        if (updated == null) return false;
+        var module = grid.at(column, row).filter(found -> PanelInputData.isInputType(found.type()));
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        int key = cellKey(found.column(), found.row());
+        PanelInputData stored = updated.copy();
+        if (!PanelInputData.BUTTON.equals(found.type()) || stored.buttonAction() != PanelInputData.ButtonAction.REDSTONE_LINK_PULSE) {
+            buttonPressedUntil.remove(key);
+        }
+        inputModules.put(key, stored);
+        refreshLinkBridge();
+        if (level instanceof ServerLevel serverLevel) {
+            if (PanelInputData.SWITCH.equals(found.type())) {
+                PanelInputActions.applySwitch(serverLevel, this, key, stored);
+            } else if (PanelInputData.DIAL.equals(found.type())) {
+                PanelInputActions.applyDial(serverLevel, this, key, stored);
+            }
+        }
+        setChanged();
+        syncClient();
+        return true;
+    }
+
+    public boolean activateInputModule(int column, int row, @Nullable ServerPlayer player) {
+        var module = grid.at(column, row).filter(found -> PanelInputData.isInputType(found.type()));
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        int key = cellKey(found.column(), found.row());
+        PanelInputData data = inputModules.computeIfAbsent(key, ignored -> new PanelInputData());
+        switch (found.type()) {
+            case PanelInputData.SWITCH -> {
+                data.setSwitchOn(!data.switchOn());
+                playInputSound(data.switchOn() ? 0.6f : 0.5f);
+                if (level instanceof ServerLevel serverLevel) {
+                    PanelInputActions.applySwitch(serverLevel, this, key, data);
+                }
+            }
+            case PanelInputData.BUTTON -> {
+                long now = level == null ? 0 : level.getGameTime();
+                int duration = data.buttonAction() == PanelInputData.ButtonAction.REDSTONE_LINK_PULSE
+                        ? data.pulseTicks() : 6;
+                buttonPressedUntil.put(key, now + duration);
+                playInputSound(0.75f);
+                if (level instanceof ServerLevel serverLevel) {
+                    if (data.buttonAction() == PanelInputData.ButtonAction.REDSTONE_LINK_PULSE) {
+                        notifyLinkPowerChanged(key);
+                    } else {
+                        PanelInputActions.applyButton(serverLevel, this, data, player);
+                    }
+                }
+            }
+            case PanelInputData.DIAL -> {
+                int steps = data.effectiveDialSteps();
+                data.setDialValue((data.dialValue() + 1) % (steps + 1));
+                playInputSound(0.6f + 0.35f * (data.dialValue() / (float) Math.max(1, steps)));
+                if (level instanceof ServerLevel serverLevel) {
+                    PanelInputActions.applyDial(serverLevel, this, key, data);
+                }
+            }
+            default -> { return false; }
+        }
+        setChanged();
+        syncClient();
+        return true;
+    }
+
+    public boolean stepDialModule(int column, int row, int delta) {
+        if (delta == 0) return false;
+        var module = grid.at(column, row).filter(found -> PanelInputData.DIAL.equals(found.type()));
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        int key = cellKey(found.column(), found.row());
+        PanelInputData data = inputModules.computeIfAbsent(key, ignored -> new PanelInputData());
+        int steps = data.effectiveDialSteps();
+        int next = Math.clamp(data.dialValue() + (delta > 0 ? 1 : -1), 0, steps);
+        if (next == data.dialValue()) return true;
+        data.setDialValue(next);
+        playInputSound(0.6f + 0.35f * (next / (float) Math.max(1, steps)));
+        if (level instanceof ServerLevel serverLevel) {
+            PanelInputActions.applyDial(serverLevel, this, key, data);
+        }
+        setChanged();
+        syncClient();
+        return true;
+    }
+
+    void notifyLinkPowerChanged(int cellKey) {
+        linkBridge.notifyPowerChanged(level, cellKey);
+    }
+
+    private void playInputSound(float pitch) {
+        if (level != null && !level.isClientSide) {
+            level.playSound(null, worldPosition, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3f, pitch);
+        }
+    }
+
+    private void tickInputModules(long now) {
+        if (buttonPressedUntil.isEmpty()) return;
+        boolean expired = false;
+        var iterator = buttonPressedUntil.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            if (now >= entry.getValue()) {
+                int key = entry.getKey();
+                iterator.remove();
+                notifyLinkPowerChanged(key);
+                expired = true;
+            }
+        }
+        if (expired) syncClient();
+    }
+
+    void refreshLinkBridge() {
+        if (level == null || level.isClientSide) return;
+        Map<Integer, PanelLinkBridge.LinkSpec> desired = new HashMap<>();
+        for (PanelGrid.Module module : grid.modules()) {
+            int key = cellKey(module.column(), module.row());
+            if (isLampModule(module) && LampIndication.SOURCE_REDSTONE_LINK.equals(module.outputSource())) {
+                LampLinkData data = lampLinkData.get(key);
+                if (data != null && data.frequencies().enabled()) {
+                    desired.put(key, new PanelLinkBridge.LinkSpec(true, data.frequencies(), () -> 0));
+                }
+            } else if (PanelInputData.isInputType(module.type())) {
+                PanelInputData data = inputModules.get(key);
+                if (data != null && data.transmitsLink(module.type())) {
+                    String moduleType = module.type();
+                    desired.put(key, new PanelLinkBridge.LinkSpec(false, data.frequencies(), () -> {
+                        PanelInputData live = inputModules.get(key);
+                        if (live == null) return 0;
+                        boolean pressed = PanelInputData.BUTTON.equals(moduleType)
+                                && buttonPressedUntil.getOrDefault(key, 0L) > (level == null ? 0 : level.getGameTime());
+                        return live.transmittedPower(moduleType, pressed);
+                    }));
+                }
+            }
+        }
+        linkBridge.sync(level, desired);
     }
 
     public void setMuted(boolean value) {
@@ -573,6 +821,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             if (table.grid.modules().stream().anyMatch(module -> module.type().equals("fms"))) table.sampleFmsSignals(true);
         }
         table.sampleAttitudeIndicators(level, now);
+        table.tickInputModules(now);
         var panel = TablePanel.of(table);
         panel.tickAlerts(table, now, interval, () -> sampleGpwsAlerts(level, panel),
                 (owner, module, severity) -> PanelAudio.play(level, owner, module, severity, module.buzzerVolume()));
@@ -598,13 +847,13 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     }
 
     /** The cable network a panel is read from: where it was discovered and what it holds. */
-    private record NetworkSource(BlockPos position, com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot topology) {}
+    record NetworkSource(BlockPos position, com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot topology) {}
 
     /**
      * A cable on any joined table feeds the whole panel: the leader's network, or else the first member's that is
      * complete. When none is, the leader's incomplete network stands (its status is what the panel reports).
      */
-    private static NetworkSource connectedSource(ServerLevel serverLevel, TablePanel panel) {
+    static NetworkSource connectedSource(ServerLevel serverLevel, TablePanel panel) {
         var leader = panel.leader();
         BlockPos source = leader.worldPosition;
         var topology = AvionicsNetworkManager.snapshot(serverLevel, source);
@@ -775,12 +1024,21 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 attitudeModules.remove(cellKey(module.column(), module.row()));
                 attitudeSent.remove(cellKey(module.column(), module.row()));
             }
+            if (isLampModule(module)) {
+                lampLinkData.remove(cellKey(module.column(), module.row()));
+                lampLinkPowers.remove(cellKey(module.column(), module.row()));
+            }
+            if (PanelInputData.isInputType(module.type())) {
+                inputModules.remove(cellKey(module.column(), module.row()));
+                buttonPressedUntil.remove(cellKey(module.column(), module.row()));
+            }
             changed("removed", module);
         });
         return removed.isPresent();
     }
 
     private void changed(String action, PanelGrid.Module module) {
+        refreshLinkBridge();
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -824,6 +1082,14 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = attitudeModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AttitudeData", data.save());
             }
+            if (isLampModule(module)) {
+                var link = lampLinkData.get(cellKey(module.column(), module.row()));
+                if (link != null) entry.put("LampLinkData", link.save(registries));
+            }
+            if (PanelInputData.isInputType(module.type())) {
+                var input = inputModules.get(cellKey(module.column(), module.row()));
+                if (input != null) entry.put("InputData", input.save(registries));
+            }
             list.add(entry);
         }
         tag.put("Modules", list);
@@ -839,6 +1105,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         installationTokens.clear();
         fmsModules.clear();
         attitudeModules.clear();
+        lampLinkData.clear();
+        lampLinkPowers.clear();
+        inputModules.clear();
+        buttonPressedUntil.clear();
         fmsSignals.clear();
         var list = tag.getList("Modules", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -853,7 +1123,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             boolean validBuzzer = type.equals("buzzer") && width == 1 && height == 1;
             boolean validFms = type.equals("fms") && width == 2 && (height == 3 || height == 2);
             boolean validAttitude = type.equals(PanelCoordinates.ATTITUDE_INDICATOR) && width == 2 && height == 2;
-            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude) {
+            boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
+            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";
                 double threshold = entry.contains("Threshold", Tag.TAG_DOUBLE) ? entry.getDouble("Threshold") : 0.5;
                 String outputSource = entry.contains("OutputSource", Tag.TAG_STRING)
@@ -883,6 +1154,12 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     } else if (restored && validAttitude && entry.contains("AttitudeData", Tag.TAG_COMPOUND)) {
                         attitudeModules.put(cellKey(column, row),
                                 AttitudeIndicatorData.load(entry.getCompound("AttitudeData")));
+                    } else if (restored && (validLamp || validLamp2x1) && entry.contains("LampLinkData", Tag.TAG_COMPOUND)) {
+                        lampLinkData.put(cellKey(column, row),
+                                LampLinkData.load(entry.getCompound("LampLinkData"), registries));
+                    } else if (restored && validInput) {
+                        inputModules.put(cellKey(column, row), entry.contains("InputData", Tag.TAG_COMPOUND)
+                                ? PanelInputData.load(entry.getCompound("InputData"), registries) : new PanelInputData());
                     }
                 }
             }
@@ -936,6 +1213,35 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (level != null && level.isClientSide && tag.contains("PanelTestRemaining", Tag.TAG_LONG)) {
             testPanelUntil = level.getGameTime() + Math.max(0, tag.getLong("PanelTestRemaining"));
         }
+        if (tag.contains("LampLinkPowers", Tag.TAG_LIST)) {
+            var powers = tag.getList("LampLinkPowers", Tag.TAG_COMPOUND);
+            for (int i = 0; i < powers.size(); i++) {
+                var entry = powers.getCompound(i);
+                int column = entry.getInt("Column");
+                int row = entry.getInt("Row");
+                int power = entry.getInt("Power");
+                if (column >= 0 && column < PanelGrid.SIZE && row >= 0 && row < PanelGrid.SIZE
+                        && power >= 1 && power <= 15
+                        && grid.at(column, row).filter(ModularTableBlockEntity::isLampModule).isPresent()) {
+                    lampLinkPowers.put(cellKey(column, row), power);
+                }
+            }
+        }
+        if (level != null && level.isClientSide && tag.contains("ButtonPressRemaining", Tag.TAG_LIST)) {
+            var pressed = tag.getList("ButtonPressRemaining", Tag.TAG_COMPOUND);
+            for (int i = 0; i < pressed.size(); i++) {
+                var entry = pressed.getCompound(i);
+                int column = entry.getInt("Column");
+                int row = entry.getInt("Row");
+                long remaining = Math.max(0, entry.getLong("Ticks"));
+                if (column >= 0 && column < PanelGrid.SIZE && row >= 0 && row < PanelGrid.SIZE
+                        && remaining > 0
+                        && grid.at(column, row).filter(m -> PanelInputData.BUTTON.equals(m.type())).isPresent()) {
+                    buttonPressedUntil.put(cellKey(column, row), level.getGameTime() + remaining);
+                }
+            }
+        }
+        if (level != null && !level.isClientSide) refreshLinkBridge();
     }
 
     @Override
@@ -950,6 +1256,28 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             overrides.add(entry);
         });
         tag.put("LampTestIntensities", overrides);
+        var linkPowers = new ListTag();
+        lampLinkPowers.forEach((key, power) -> {
+            var entry = new CompoundTag();
+            entry.putInt("Column", key % PanelGrid.SIZE);
+            entry.putInt("Row", key / PanelGrid.SIZE);
+            entry.putInt("Power", power);
+            linkPowers.add(entry);
+        });
+        tag.put("LampLinkPowers", linkPowers);
+        var pressedButtons = new ListTag();
+        long now = level == null ? 0 : level.getGameTime();
+        buttonPressedUntil.forEach((key, until) -> {
+            long remaining = until - now;
+            if (remaining > 0) {
+                var entry = new CompoundTag();
+                entry.putInt("Column", key % PanelGrid.SIZE);
+                entry.putInt("Row", key / PanelGrid.SIZE);
+                entry.putLong("Ticks", remaining);
+                pressedButtons.add(entry);
+            }
+        });
+        tag.put("ButtonPressRemaining", pressedButtons);
         tag.putLong("PanelTestRemaining", level == null ? 0
                 : Math.max(0, testPanelUntil - level.getGameTime()));
         // Lamps are rendered on the client from the GPWS state: send it with every update.
@@ -982,10 +1310,18 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         TablePanel.invalidate(level);
         FmsModuleIndex.register(this);
         sampleFmsSignals(false);
+        refreshLinkBridge();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        linkBridge.unregisterAll(level);
+        super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
+        linkBridge.unregisterAll(level);
         TablePanel.invalidate(level);
         FmsModuleIndex.unregister(this);
         super.setRemoved();

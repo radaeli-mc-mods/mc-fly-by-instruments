@@ -1,8 +1,12 @@
 package com.radaeli.aeronauticsflybyinstruments.network;
 
+import com.radaeli.aeronauticsflybyinstruments.panel.LampIndication;
+import com.radaeli.aeronauticsflybyinstruments.panel.LampLinkData;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
+import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -13,6 +17,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 
 import java.util.List;
+import java.util.Locale;
 
 public final class PanelNetwork {
     private static final String VERTICAL_KEY = "AeronauticsFlyByInstrumentsLamp2x1Vertical";
@@ -20,7 +25,7 @@ public final class PanelNetwork {
     private PanelNetwork() { }
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("2");
+        var registrar = event.registrar("3");
         registrar.playToServer(SetLampOrientationPayload.TYPE, SetLampOrientationPayload.STREAM_CODEC,
                 (payload, context) -> {
                     var player = context.player();
@@ -33,6 +38,10 @@ public final class PanelNetwork {
         registrar.playToServer(PanelActionPayload.TYPE, PanelActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player) handle(payload, player);
+                }));
+        registrar.playToServer(ConfigureLampLinkPayload.TYPE, ConfigureLampLinkPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) handleLampLink(payload, player);
                 }));
         registrar.playToServer(PanelScrollPayload.TYPE, PanelScrollPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
@@ -79,20 +88,23 @@ public final class PanelNetwork {
         String summary = general ? lit.stream().map(m -> m.module().type() + "," + m.column() + "," + m.row() + ","
                 + m.owner().indication(m.module()) + ","
                 + m.owner().lampColor(m.module()).name().toLowerCase(java.util.Locale.ROOT)).collect(java.util.stream.Collectors.joining(";")) : "";
+        LampLinkData link = !general && ModularTableBlockEntity.isLampModule(module)
+                ? placed.owner().lampLinkDataAt(module.column(), module.row())
+                : new LampLinkData();
         PacketDistributor.sendToPlayer(player, new PanelScreenPayload(table.getBlockPos(),
                 general ? -1 : placed.column(), general ? -1 : placed.row(),
                 general ? "" : module.type(), general ? "" : placed.owner().indication(module),
                 general ? 100 : module.buzzerVolume(), table.panelStatusId(), table.muted(),
                 general ? listed.size() : 1,
                 general ? active : placed.owner().isModuleActive(module) ? 1 : 0, summary,
-                general ? table.interactionToken() : placed.owner().moduleToken(module.column(), module.row())));
+                general ? table.interactionToken() : placed.owner().moduleToken(module.column(), module.row()),
+                link.frequencies().first(), link.frequencies().second(), link.minPower(),
+                link.color().name().toLowerCase(Locale.ROOT)));
     }
 
-    /** Wrench scroll: lamps cycle the main indications, buzzers step the volume by 10%. */
+    /** Wrench scroll: lamps/buzzers configure; dial steps with empty hand or wrench. */
     private static void scroll(PanelScrollPayload p, ServerPlayer player) {
         if (p.direction() == 0 || !player.level().hasChunkAt(p.position())
-                || !com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock.isCreateWrench(
-                        player.getMainHandItem())
                 || !(player.level().getBlockEntity(p.position()) instanceof ModularTableBlockEntity table)
                 || !canReach(player, table)) return;
         var placed = com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction
@@ -100,6 +112,13 @@ public final class PanelNetwork {
         if (placed == null) return;
         var module = placed.module();
         var owner = placed.owner();
+        boolean wrench = com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock.isCreateWrench(
+                player.getMainHandItem());
+        if (PanelInputData.DIAL.equals(module.type()) && (player.getMainHandItem().isEmpty() || wrench)) {
+            owner.stepDialModule(module.column(), module.row(), p.direction());
+            return;
+        }
+        if (!wrench) return;
         if (ModularTableBlockEntity.isLampModule(module)) {
             owner.setIndication(module.column(), module.row(), com.radaeli.aeronauticsflybyinstruments.panel
                     .LampIndication.next("lamp", owner.indication(module), p.direction()));
@@ -107,6 +126,25 @@ public final class PanelNetwork {
             owner.setBuzzerVolume(module.column(), module.row(),
                     Math.clamp(module.buzzerVolume() + (p.direction() > 0 ? 10 : -10), 0, 100));
         }
+    }
+
+    private static void handleLampLink(ConfigureLampLinkPayload p, ServerPlayer player) {
+        int limit = PanelGrid.SIZE * TablePanel.MAX_TABLES;
+        if (p.column() < 0 || p.column() >= limit || p.row() < 0 || p.row() >= limit
+                || !player.level().hasChunkAt(p.position())
+                || !(player.level().getBlockEntity(p.position()) instanceof ModularTableBlockEntity clicked)
+                || !canReach(player, clicked)) return;
+        var panel = TablePanel.of(clicked);
+        var placed = panel.at(p.column(), p.row()).orElse(null);
+        if (placed == null || !ModularTableBlockEntity.isLampModule(placed.module())) return;
+        var table = placed.owner();
+        int column = placed.module().column(), row = placed.module().row();
+        var expectedToken = table.moduleToken(column, row);
+        if (expectedToken == null || !expectedToken.equals(p.interactionToken())) return;
+        LampIndication.Color color = "red".equals(p.color()) ? LampIndication.Color.RED : LampIndication.Color.AMBER;
+        table.setLampLinkConfig(column, row, new SensorOutputConfig.FrequencyPair(p.first(), p.second()),
+                p.minPower(), color);
+        open(player, clicked, panel.at(p.column(), p.row()).orElse(null));
     }
 
     private static boolean canReach(ServerPlayer player, ModularTableBlockEntity table) {
@@ -156,6 +194,8 @@ public final class PanelNetwork {
                     open(player, clicked, placed);
                 else if (module.type().equals("fms"))
                     FmsNetwork.open(player, table.getBlockPos(), column, row, table);
+                else if (PanelInputData.isInputType(module.type()))
+                    PanelInputNetwork.open(player, clicked, placed);
             }
             default -> { }
         }

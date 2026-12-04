@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " B ",
+    "SRS",
+    " I "
+  ],
+  "key": {
+    "B": { "item": "minecraft:polished_blackstone_button" },
+    "S": { "item": "create:iron_sheet" },
+    "R": { "item": "create:electron_tube" },
+    "I": { "item": "create:industrial_iron_block" }
+  },
+  "result": {
+    "id": "aeronautics_fly_by_instruments:button_module",
+    "count": 1
+  }
+}

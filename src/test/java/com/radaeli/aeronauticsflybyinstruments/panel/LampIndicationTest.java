@@ -39,11 +39,12 @@ class LampIndicationTest {
     }
 
     @Test
-    void redstoneLinkIsReservedButNotOfferedYet() {
+    void redstoneLinkIsOfferedAndPartOfWrenchScrollCycle() {
         assertTrue(LampIndication.choices("lamp").contains("redstone_link"));
-        assertFalse(LampIndication.available("redstone_link"));
+        assertTrue(LampIndication.available("redstone_link"));
         assertEquals("caution", LampIndication.next("lamp", "warning", 1));
-        assertEquals("warning", LampIndication.next("lamp", "caution", 1));
+        assertEquals("redstone_link", LampIndication.next("lamp", "caution", 1));
+        assertEquals("warning", LampIndication.next("lamp", "redstone_link", 1));
         assertEquals("warning", LampIndication.next("lamp", "caution", -1));
         assertEquals("warning", LampIndication.next("lamp", "function:terrain", 1), "Other indications restart the cycle");
     }

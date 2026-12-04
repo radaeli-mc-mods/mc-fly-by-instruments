@@ -29,7 +29,7 @@ public final class LampIndication {
     public static final String TEST = "test";
     public static final String SOURCE_REDSTONE_LINK = "redstone_link";
     /** Flip when the Redstone Link mode ships: the scroll cycle and the screen start offering it. */
-    public static final boolean REDSTONE_LINK_AVAILABLE = false;
+    public static final boolean REDSTONE_LINK_AVAILABLE = true;
 
     public enum Color { RED, AMBER }
 

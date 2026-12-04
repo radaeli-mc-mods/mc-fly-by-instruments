@@ -49,6 +49,9 @@ public final class TableInteraction {
             boolean vertical = com.radaeli.aeronauticsflybyinstruments.network.PanelNetwork.isVertical(player);
             return java.util.Optional.of(new HeldModule("lamp_2x1", vertical ? 1 : 2, vertical ? 2 : 1));
         }
+        if (stack.getItem() instanceof SwitchModuleItem) return java.util.Optional.of(new HeldModule(PanelInputData.SWITCH, 1, 1));
+        if (stack.getItem() instanceof ButtonModuleItem) return java.util.Optional.of(new HeldModule(PanelInputData.BUTTON, 1, 1));
+        if (stack.getItem() instanceof DialModuleItem) return java.util.Optional.of(new HeldModule(PanelInputData.DIAL, 1, 1));
         return java.util.Optional.of(new HeldModule(stack.getItem() instanceof BuzzerModuleItem ? "buzzer" : "lamp", 1, 1));
     }
 
@@ -56,7 +59,10 @@ public final class TableInteraction {
         return !stack.isEmpty() && (stack.getItem() instanceof LampModuleItem
                 || stack.getItem() instanceof LampModule2x1Item
                 || stack.getItem() instanceof BuzzerModuleItem || stack.getItem() instanceof FmsModuleItem
-                || stack.getItem() instanceof AttitudeIndicatorModuleItem);
+                || stack.getItem() instanceof AttitudeIndicatorModuleItem
+                || stack.getItem() instanceof SwitchModuleItem
+                || stack.getItem() instanceof ButtonModuleItem
+                || stack.getItem() instanceof DialModuleItem);
     }
 
     public static boolean validPlacement(UseOnContext context, String type) {
@@ -70,6 +76,9 @@ public final class TableInteraction {
             case "buzzer" -> stack.getItem() instanceof BuzzerModuleItem;
             case "fms" -> stack.getItem() instanceof FmsModuleItem;
             case PanelCoordinates.ATTITUDE_INDICATOR -> stack.getItem() instanceof AttitudeIndicatorModuleItem;
+            case PanelInputData.SWITCH -> stack.getItem() instanceof SwitchModuleItem;
+            case PanelInputData.BUTTON -> stack.getItem() instanceof ButtonModuleItem;
+            case PanelInputData.DIAL -> stack.getItem() instanceof DialModuleItem;
             default -> false;
         };
     }

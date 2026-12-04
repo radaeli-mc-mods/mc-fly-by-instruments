@@ -1,10 +1,14 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
+import com.radaeli.aeronauticsflybyinstruments.network.ConfigureLampLinkPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelScreenPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,5 +44,24 @@ class PanelScreenTest {
         var screen=new PanelScreen(buzzer(),sent::add,()->{});
         screen.stepVolume(-30); screen.send("test_buzzer");
         assertEquals("test_buzzer",sent.getFirst().action()); assertEquals(50,sent.getFirst().volume());
+    }
+    @Test void redstoneLinkLampSendsLinkConfigOnFrequencyPickMinPowerAndColorChange() {
+        var actions = new ArrayList<PanelActionPayload>();
+        var links = new ArrayList<ConfigureLampLinkPayload>();
+        var payload = new PanelScreenPayload(BlockPos.ZERO, 0, 1, "lamp", "redstone_link", 100, "ok", false, 1, 0,
+                "", UUID.randomUUID(), ItemStack.EMPTY, ItemStack.EMPTY, 1, "amber");
+        var screen = new PanelScreen(payload, actions::add, links::add, () -> {}, List::of);
+        screen.pick(new ItemStack(Items.REDSTONE));
+        screen.pick(new ItemStack(Items.GOLD_INGOT));
+        screen.stepMinPower(4);
+        screen.toggleLinkColor();
+        assertEquals(4, links.size());
+        var last = links.getLast();
+        assertTrue(ItemStack.isSameItem(new ItemStack(Items.REDSTONE), last.first()));
+        assertTrue(ItemStack.isSameItem(new ItemStack(Items.GOLD_INGOT), last.second()));
+        assertEquals(5, last.minPower());
+        assertEquals("red", last.color());
+        assertEquals(payload.interactionToken(), last.interactionToken());
+        assertTrue(actions.isEmpty());
     }
 }

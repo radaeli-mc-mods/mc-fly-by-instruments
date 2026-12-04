@@ -2,29 +2,51 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.radaeli.aeronauticsflybyinstruments.AeronauticsFlyByInstruments;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 public final class ModularTableRenderer implements BlockEntityRenderer<ModularTableBlockEntity> {
+    public static final ModelResourceLocation SWITCH_OFF = standalone("switch_module_1x1_off");
+    public static final ModelResourceLocation SWITCH_ON = standalone("switch_module_1x1_on");
+    public static final ModelResourceLocation SWITCH_LEVER = standalone("switch_module_1x1_lever");
+    public static final ModelResourceLocation SWITCH_INDICATOR = standalone("switch_module_1x1_indicator");
+    public static final ModelResourceLocation BUTTON_HOUSING = standalone("button_module_1x1_housing");
+    public static final ModelResourceLocation BUTTON_CAP_OFF = standalone("button_module_1x1_cap_off");
+    public static final ModelResourceLocation BUTTON_CAP_ON = standalone("button_module_1x1_cap_on");
+    public static final ModelResourceLocation DIAL_HOUSING = standalone("dial_module_1x1_housing");
+    public static final ModelResourceLocation DIAL_KNOB = standalone("dial_module_1x1_knob");
+
     private static final double SURFACE = PanelCoordinates.SURFACE;
     private static final double CELL = 1.0 / PanelGrid.SIZE;
+
+    private static ModelResourceLocation standalone(String name) {
+        return ModelResourceLocation.standalone(
+                ResourceLocation.fromNamespaceAndPath(AeronauticsFlyByInstruments.MOD_ID, "block/" + name));
+    }
     private final BlockRenderDispatcher blocks;
     private final LampModuleRenderer lamps1x1 = new LampModuleRenderer(ModBlocks.LAMP_MODULE.get());
     private final LampModuleRenderer lamps2x1 = new LampModuleRenderer(ModBlocks.LAMP_MODULE_2X1.get());
@@ -71,6 +93,12 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderFms(table, module, partialTick, poses, buffers, light, overlay);
             } else if (module.type().equals(PanelCoordinates.ATTITUDE_INDICATOR)) {
                 renderAttitudeIndicator(table, module, partialTick, facing, poses, buffers, light, overlay);
+            } else if (PanelInputData.SWITCH.equals(module.type())) {
+                renderSwitch(table, module, poses, buffers, light, overlay);
+            } else if (PanelInputData.BUTTON.equals(module.type())) {
+                renderButton(table, module, poses, buffers, light, overlay);
+            } else if (PanelInputData.DIAL.equals(module.type())) {
+                renderDial(table, module, poses, buffers, light, overlay);
             } else {
                 // Keep a fallback for future module types without authored renderers.
                 var lampState = Blocks.REDSTONE_LAMP.defaultBlockState()
@@ -203,6 +231,82 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 AttitudeDisplayClient.state(table.getLevel(), table.getBlockPos(), module.column(), module.row()),
                 AttitudeDisplayRenderer.night(table.getLevel(), partialTick));
         poses.popPose();
+    }
+
+    private void renderSwitch(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
+                              MultiBufferSource buffers, int light, int overlay) {
+        var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
+        poses.pushPose();
+        var offset = PanelCoordinates.modelOffset(module);
+        poses.translate(offset.x, offset.y, offset.z);
+        renderStandalone(data.switchOn() ? SWITCH_ON : SWITCH_OFF, poses, buffers, light, overlay);
+        if (data.switchOn()) {
+            poses.pushPose();
+            poses.translate(0, 0.002f, -0.002f);
+            renderEmissive(SWITCH_INDICATOR, poses, buffers, overlay);
+            poses.popPose();
+        }
+        poses.pushPose();
+        poses.translate(0.5, 2.0 / 16.0, 0.5);
+        poses.mulPose(Axis.XP.rotationDegrees(data.switchOn() ? -28f : 28f));
+        poses.translate(-0.5, -2.0 / 16.0, -0.5);
+        renderStandalone(SWITCH_LEVER, poses, buffers, light, overlay);
+        poses.popPose();
+        poses.popPose();
+    }
+
+    private void renderButton(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
+                              MultiBufferSource buffers, int light, int overlay) {
+        boolean pressed = table.isButtonPressed(module);
+        poses.pushPose();
+        var offset = PanelCoordinates.modelOffset(module);
+        poses.translate(offset.x, offset.y, offset.z);
+        renderStandalone(BUTTON_HOUSING, poses, buffers, light, overlay);
+        poses.pushPose();
+        if (pressed) poses.translate(0, -1.0 / 16.0, 0);
+        renderStandalone(pressed ? BUTTON_CAP_ON : BUTTON_CAP_OFF, poses, buffers, light, overlay);
+        poses.popPose();
+        poses.popPose();
+    }
+
+    private void renderDial(ModularTableBlockEntity table, PanelGrid.Module module, PoseStack poses,
+                            MultiBufferSource buffers, int light, int overlay) {
+        var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
+        poses.pushPose();
+        var offset = PanelCoordinates.modelOffset(module);
+        poses.translate(offset.x, offset.y, offset.z);
+        renderStandalone(DIAL_HOUSING, poses, buffers, light, overlay);
+        float angle = -135f + 270f * (data.dialValue() / (float) Math.max(1, data.effectiveDialSteps()));
+        poses.pushPose();
+        poses.translate(0.5, 0, 0.5);
+        poses.mulPose(Axis.YP.rotationDegrees(-angle));
+        poses.translate(-0.5, 0, -0.5);
+        renderStandalone(DIAL_KNOB, poses, buffers, light, overlay);
+        poses.popPose();
+        poses.popPose();
+    }
+
+    private void renderStandalone(ModelResourceLocation id, PoseStack poses, MultiBufferSource buffers,
+                                  int light, int overlay) {
+        var model = Minecraft.getInstance().getModelManager().getModel(id);
+        blocks.getModelRenderer().renderModel(poses.last(), buffers.getBuffer(Sheets.cutoutBlockSheet()),
+                null, model, 1f, 1f, 1f, light, overlay);
+    }
+
+    private void renderEmissive(ModelResourceLocation id, PoseStack poses, MultiBufferSource buffers, int overlay) {
+        var model = Minecraft.getInstance().getModelManager().getModel(id);
+        var emissive = buffers.getBuffer(LampRenderTypes.EMISSIVE);
+        var random = RandomSource.create(42);
+        for (var direction : Direction.values()) {
+            random.setSeed(42);
+            for (var quad : model.getQuads(null, direction, random, ModelData.EMPTY, null)) {
+                emissive.putBulkData(poses.last(), quad, 1.0f, 1.0f, 1.0f, 1.0f, LightTexture.FULL_BRIGHT, overlay);
+            }
+        }
+        random.setSeed(42);
+        for (var quad : model.getQuads(null, null, random, ModelData.EMPTY, null)) {
+            emissive.putBulkData(poses.last(), quad, 1.0f, 1.0f, 1.0f, 1.0f, LightTexture.FULL_BRIGHT, overlay);
+        }
     }
 
     /** Compass rose on the lens while a waypoint is locked (FmsCompass). */
