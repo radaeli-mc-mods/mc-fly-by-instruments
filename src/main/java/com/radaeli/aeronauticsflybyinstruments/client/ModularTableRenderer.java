@@ -277,7 +277,11 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         renderStandalone(data.switchOn() ? SWITCH_ON : SWITCH_OFF, poses, buffers, light, overlay);
         if (data.switchOn()) {
             poses.pushPose();
-            poses.translate(0, 0.002f, -0.002f);
+            // The glow sits on both the north and south lips (z 6 and z 10): stretch it 0.002 outwards on Z
+            // around the module centre, and lift it 0.002, so both copies float just off the housing faces.
+            poses.translate(0.5f, 0.002f, 0.5f);
+            poses.scale(1, 1, 1 + 0.002f / (2 / 16f));
+            poses.translate(-0.5f, 0, -0.5f);
             renderEmissive(SWITCH_INDICATOR, poses, buffers, overlay);
             poses.popPose();
         }

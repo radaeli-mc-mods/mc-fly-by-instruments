@@ -1,5 +1,5 @@
 // Bootstrap of the v2.1 toggle switch module 1x1. Writes switch_module_1x1.bbmodel.
-// Dark-metal housing with brass rim, north redstone status strip (off/on + emissive overlay),
+// Dark-metal housing with brass rim, north and south redstone status strips (off/on + emissive overlay),
 // industrial-iron pivot stem and a polished brass T-bar toggle paddle (guide §9.2–9.4).
 // Modelled with the table facing up: rests on Y 0, centred on X/Z 8, 4 x 4 footprint.
 import { texture, face, cube, group, writeProject, px, canvas, blit, checkMap } from '../_tools/bbtools.mjs';
@@ -9,9 +9,10 @@ const BASE_MAPS = {
   housingSide: checkMap('housing side', ['zzyx', 'xxxw'], 4, 2),
   housingNorthOff: checkMap('housing north off', ['zrrx', 'xxxw'], 4, 2),
   housingNorthOn: checkMap('housing north on', ['zTUx', 'xxxw'], 4, 2),
-  // Brass rim; 2px dark redstone indicator on north edge (row 0, cols 1..2); 2x2 dark pivot slot in center.
-  housingTopOff: checkMap('housing top off', ['6rr4', '5ww3', '5ww3', '4332'], 4, 4),
-  housingTopOn: checkMap('housing top on', ['6TU4', '5ww3', '5ww3', '4332'], 4, 4),
+  // Brass rim; 2px redstone indicator on the north edge (row 0) and its 180° copy on the south edge
+  // (row 3, mirrored), so the state reads from either side; 2x2 dark pivot slot in center.
+  housingTopOff: checkMap('housing top off', ['6rr4', '5ww3', '5ww3', '4rr2'], 4, 4),
+  housingTopOn: checkMap('housing top on', ['6TU4', '5ww3', '5ww3', '4UT2'], 4, 4),
   housingBottom: checkMap('housing bottom', ['wxxw', 'xyyx', 'xyyx', 'wxxw'], 4, 4),
   // Industrial-iron pivot stem (extends into housing down to Y=1 so tilting leaves no gap).
   stemSide: checkMap('stem side', ['qp', 'po'], 2, 2),
@@ -58,7 +59,8 @@ const uv = region => px(16, UV[region]);
 const housing = [
   cube('housing', [6, 0, 6], [10, 2, 10], {
     north: face(uv('housingNorth'), 0),
-    south: face(uv('housingSide'), 0),
+    // Same strip as north: seen from the south it is the north side turned 180°.
+    south: face(uv('housingNorth'), 0),
     east: face(uv('housingSide'), 0),
     west: face(uv('housingSide'), 0),
     up: face(uv('housingTop'), 0),
@@ -89,12 +91,17 @@ const indicator = [
     up: face(uv('indicatorStrip'), 1),
     north: face(uv('indicatorStrip'), 1),
   }, 4),
+  // South copy of the glow, turned 180° (top strip mirrored to match the housing top).
+  cube('indicator_glow_south', [7, 1, 9], [9, 2, 10], {
+    up: face(px(16, [6, 8, 4, 9]), 1),
+    south: face(uv('indicatorStrip'), 1),
+  }, 4),
 ];
 
 const groups = [
   group('housing', [8, 0, 8], housing, 1),
   group('lever', [8, 2, 8], lever, 3),
-  group('indicator', [8, 1, 6], indicator, 4),
+  group('indicator', [8, 1, 8], indicator, 4),
 ];
 
 writeProject(new URL('switch_module_1x1.bbmodel', import.meta.url), {

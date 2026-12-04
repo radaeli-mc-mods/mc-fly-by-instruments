@@ -149,18 +149,33 @@ class InputModulesAssetsTest {
     }
 
     @Test
-    void switchIndicatorOverlayIsAnchoredOnNorthLipAndUsesLitTexture() throws Exception {
+    void switchIndicatorOverlayIsAnchoredOnNorthAndSouthLipsAndUsesLitTexture() throws Exception {
         var indicator = json("models/block/switch_module_1x1_indicator.json");
         var elements = indicator.getAsJsonArray("elements");
-        assertEquals(1, elements.size());
-        var cube = elements.get(0).getAsJsonObject();
-        assertEquals("indicator_glow", cube.get("name").getAsString());
-        assertEquals(List.of(7, 1, 6), cube.getAsJsonArray("from").asList().stream().map(e -> e.getAsInt()).toList());
-        assertEquals(List.of(9, 2, 7), cube.getAsJsonArray("to").asList().stream().map(e -> e.getAsInt()).toList());
-        var faces = cube.getAsJsonObject("faces");
-        assertEquals(Set.of("north", "up"), faces.keySet());
-        var texKey = faces.getAsJsonObject("up").get("texture").getAsString().substring(1);
-        assertEquals(NS + "switch_module_on", indicator.getAsJsonObject("textures").get(texKey).getAsString());
+        assertEquals(2, elements.size(), "north glow + south copy");
+        Object[][] expected = {
+                {"indicator_glow", List.of(7, 1, 6), List.of(9, 2, 7), "north"},
+                {"indicator_glow_south", List.of(7, 1, 9), List.of(9, 2, 10), "south"},
+        };
+        for (int i = 0; i < expected.length; i++) {
+            var cube = elements.get(i).getAsJsonObject();
+            assertEquals(expected[i][0], cube.get("name").getAsString());
+            assertEquals(expected[i][1], cube.getAsJsonArray("from").asList().stream().map(e -> e.getAsInt()).toList());
+            assertEquals(expected[i][2], cube.getAsJsonArray("to").asList().stream().map(e -> e.getAsInt()).toList());
+            var faces = cube.getAsJsonObject("faces");
+            assertEquals(Set.of(expected[i][3], "up"), faces.keySet());
+            var texKey = faces.getAsJsonObject("up").get("texture").getAsString().substring(1);
+            assertEquals(NS + "switch_module_on", indicator.getAsJsonObject("textures").get(texKey).getAsString());
+        }
+    }
+
+    @Test
+    void switchHousingShowsTheRedstoneStripOnBothNorthAndSouthFaces() throws Exception {
+        for (String name : List.of("switch_module_1x1_off", "switch_module_1x1_on")) {
+            var faces = json("models/block/" + name + ".json").getAsJsonArray("elements").get(0)
+                    .getAsJsonObject().getAsJsonObject("faces");
+            assertEquals(faces.get("north"), faces.get("south"), name + ": south mirrors the north strip");
+        }
     }
 
     @Test
