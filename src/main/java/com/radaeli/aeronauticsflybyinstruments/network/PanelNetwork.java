@@ -126,7 +126,7 @@ public final class PanelNetwork {
                 link.color().name().toLowerCase(Locale.ROOT)));
     }
 
-    /** Wrench scroll: lamps/buzzers configure; dial steps with empty hand or wrench. */
+    /** Wrench scroll: lamps/buzzers configure; dial steps with anything but a module in hand. */
     private static void scroll(PanelScrollPayload p, ServerPlayer player) {
         if (p.direction() == 0 || !player.level().hasChunkAt(p.position())
                 || !(player.level().getBlockEntity(p.position()) instanceof ModularTableBlockEntity table)
@@ -137,7 +137,7 @@ public final class PanelNetwork {
         var owner = placed.owner();
         boolean wrench = com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock.isCreateWrench(
                 player.getMainHandItem());
-        if (PanelInputData.DIAL.equals(module.type()) && (player.getMainHandItem().isEmpty() || wrench)) {
+        if (PanelInputData.DIAL.equals(module.type()) && !TableInteraction.isModule(player.getMainHandItem())) {
             owner.stepDialModule(module.column(), module.row(), p.direction());
             return;
         }

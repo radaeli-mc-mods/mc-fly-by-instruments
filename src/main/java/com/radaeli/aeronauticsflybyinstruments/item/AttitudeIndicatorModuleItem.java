@@ -8,7 +8,7 @@ import net.minecraft.world.item.context.UseOnContext;
 /**
  * 2x2 attitude indicator (artificial horizon): four cells of a table, or across joined tables.
  * The display shows the nearest Attitude Reference Unit and the lowest Radar Altimeter on the table's cable
- * network; an empty hand opens its screen.
+ * network; a right-click opens its screen.
  */
 public final class AttitudeIndicatorModuleItem extends Item {
     public AttitudeIndicatorModuleItem(Properties properties) { super(properties.stacksTo(1)); }

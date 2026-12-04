@@ -211,10 +211,11 @@ A Network Bridge será o gateway CC:Tweaked para consultar a topologia completa 
 O Annunciator Panel será uma mesa modular inspirada nas mesas do Aeroworks.
 
 O contrato físico vigente está em [Mesa modular](docs/modular-table.md): somente
-a mão principal instala/remove módulos e controla preview/rotação. Clique com
-essa mão vazia abre o módulo atingido ou o painel numa célula vazia; Shift +
-clique com a mão principal vazia abre sempre o painel geral na face exposta ou
-num módulo, mesmo com o grid cheio e a secundária ocupada. Laterais do volume de
+a mão principal instala/remove módulos e controla preview/rotação. Clique num
+módulo aciona ou abre o módulo atingido com qualquer item na mão principal, exceto
+a wrench, que o remove; Shift + clique segue a mesma regra, mesmo com o grid cheio
+e a secundária ocupada. Numa célula vazia, só a mão principal vazia abre o painel
+geral; com item, o uso do item é preservado. Laterais do volume de
 seleção dos módulos permitem abertura/remoção; bordas e traseira da base não.
 Falhas de colocação não consomem itens nem abrem telas. Recolhimento com
 Shift + Wrench e quebra/perda do suporte devolvem os módulos uma única vez,

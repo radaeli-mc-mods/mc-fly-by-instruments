@@ -21,11 +21,22 @@ public final class TableInteraction {
                 && (isModule(player.getOffhandItem()) || ModularTableBaseBlock.isCreateWrench(player.getOffhandItem()))) {
             event.setCanceled(true);
             event.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(event.getLevel().isClientSide));
-        } else if (event.getHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
-                && target(table, event.getHitVec().getDirection(), event.getHitVec().getLocation()).interactive()) {
-            // Vanilla sneaking bypass considers BOTH hands; our empty-main shortcut deliberately does not.
+        } else if (event.getHand() == InteractionHand.MAIN_HAND && claimsClick(player.getMainHandItem(),
+                target(table, event.getHitVec().getDirection(), event.getHitVec().getLocation()))) {
+            // Vanilla sneaking bypass considers BOTH hands; the table deliberately does not.
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
+            // The click belongs to the table: the held item must not pre-empt it.
+            event.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
         }
+    }
+
+    /**
+     * Whether a main-hand click works the table instead of using the held item. Any item presses a
+     * module; an empty cell opens the panel to a bare hand only. The wrench keeps its own actions.
+     */
+    public static boolean claimsClick(ItemStack held, Target target) {
+        if (ModularTableBaseBlock.isCreateWrench(held)) return false;
+        return held.isEmpty() ? target.interactive() : target.module() != null;
     }
 
     /**
