@@ -50,6 +50,10 @@
       "sha256": "8b25c3f2946eed71612d586b890d64d0ef036ce027c2435158117b44d0b73ee9"
     },
     {
+      "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/ModularTableRenderer.java",
+      "sha256": "0c05a5b10b0b2eadacd67ae23d3a83e5f2b6bcc0ddafe3ebebb008dac60340f3"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/blockstates/attitude_reference_unit.json",
       "sha256": "c48f39feaaf643e7c7266434cc12942e3c4b2cb191f1ca4242ea544d63d86340"
     },
@@ -78,8 +82,24 @@
       "sha256": "d2897aaff2fffbdb842812b3f380ef94011bac403c68d0c74edacc462111081d"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/button_module_1x1_cap_off.json",
+      "sha256": "12b90330acbfaa266d597b900e86ed9e35ce2bfc551fc9eb5873ef6b336e2371"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/button_module_1x1_housing.json",
+      "sha256": "3c0b5a952eeb740a38e25b7d2f323812f7d114c3fdacbf324768519208b94704"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/buzzer_module_1x1.json",
       "sha256": "61de937a11a9e88d07cfad2211f4d6d2db389c81bf53ea07302f4bdda3cd156b"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/dial_module_1x1_housing.json",
+      "sha256": "5cfb40858841f765f5cc08b9c7be04663b6418f9edc68813e6d97bc211608d9a"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/dial_module_1x1_knob.json",
+      "sha256": "abe52c7412f01a85977560763e36251bbbacdae8b1bef30456f205bd4ab8cd30"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/fms_module_2x3.json",
@@ -102,10 +122,6 @@
       "sha256": "e3cf4cec8aad4d7324cd578358db917cc72f9aab23e18e6b8b9753130f8f3e87"
     },
     {
-      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/lamp_module_2x1_amber_off.json",
-      "sha256": "9fd294535eaa4bc54b4622ab698767eb845dabcfe9cecf891a777ba28417b874"
-    },
-    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/lamp_module_2x1_amber_on.json",
       "sha256": "d41586825ebdf18e48e6fb29ece721d4c7b30234638bd407e73134540ed8d74f"
     },
@@ -116,6 +132,18 @@
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/radar_altimeter.json",
       "sha256": "9b521dbbe243cdc8c147ee66f63bc800baff153a4bb57aa0bf3f76e5c1ad9ebc"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/switch_module_1x1_indicator.json",
+      "sha256": "56f19969e97e8d69bbbf3c9219ff65849ff0121c1f3ff1e2d1c287b6abaeb23f"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/switch_module_1x1_lever.json",
+      "sha256": "438d5b262752c8acb11a5f24d2ef76b23488df02b516fb03e391483f01f51fe5"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/switch_module_1x1_on.json",
+      "sha256": "36fdd3f80f7b9ee609db0990ca42202eab2edd7943c20335ff11b481e63fcfec"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/terrain_scanner.json",
@@ -162,8 +190,16 @@
       "sha256": "ac654f94d97e9fce40ed57cddcaa5194e685b9cdca05315e329c5a670176484e"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/button_module.png",
+      "sha256": "6dbbbc7fd042fc91c850b6447ca7f4ee0b6419d71ff26856f24030cc19ecebb7"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/buzzer_module.png",
       "sha256": "9a5f0ac01f8aa759ec8c12a6e79d25bfbdaacde0c0f09559e2279d7936b9eb65"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/dial_module.png",
+      "sha256": "9e638bf34927a55f5fcb032eacd9d948026abf951e94873c2262181ddfde4448"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/fms_module.png",
@@ -218,6 +254,14 @@
       "sha256": "432b83af75bf74d87832aaa0652932c528dddb546681a913692f8e25ac8255ec"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/switch_module.png",
+      "sha256": "2b0d9dc5009194191fc08895d4cda445bf82a381782096b9053ce45bb1f21dce"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/switch_module_on.png",
+      "sha256": "14564e074aa3b319865408687f0669010f3a8413e819b10b6451e4059ad07536"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/terrain_scanner.png",
       "sha256": "770106d9b3421404f4f5762679cc3f1a611b762cd8664ac561028e04144d6a18"
     },
@@ -251,7 +295,7 @@
     },
     {
       "file": "tools/media-kit/prepare-assets.mjs",
-      "sha256": "ee4496ca4df4c9613fbd8bbee9d892f5cd78b51769cddbdb94bdbf66e56c6d57"
+      "sha256": "0177a3240a7930445f1ccf30014359503dd4a8673c68a9b3c562693b4f765d57"
     }
   ],
   "outputs": [
@@ -316,10 +360,28 @@
       "sha256": "d4bf1ab8683f9453da41e9af78c5cb84d597caeb66fd948d86061ca12b558c0c"
     },
     {
+      "file": "switch.png",
+      "width": 386,
+      "height": 407,
+      "sha256": "bc4867e0776853f4eba1195174e44e5d6a0f64d4b82178936bd7cf63974b36b0"
+    },
+    {
+      "file": "push-button.png",
+      "width": 386,
+      "height": 402,
+      "sha256": "65d0421c57201308b7fd38b122de24613d6b5e6a4242c881c4e6746c63ca8377"
+    },
+    {
+      "file": "dial.png",
+      "width": 386,
+      "height": 429,
+      "sha256": "ce5a1f4d111bb2ddead9ecf15db7751158fc41520cd91a6498180cf1de6ad086"
+    },
+    {
       "file": "cockpit.png",
       "width": 825,
-      "height": 497,
-      "sha256": "56bbfa1cd964637e4c7246dfe5e1d70f99127e3d35f0d4763bb2c184c3589dd4"
+      "height": 481,
+      "sha256": "6d6006bddd224d3b74bea51af211cd195d19a5d9ee4e20a8cb8d1360df6e7202"
     },
     {
       "file": "wire-nodes.png",

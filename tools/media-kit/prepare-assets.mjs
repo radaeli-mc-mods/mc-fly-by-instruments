@@ -323,6 +323,67 @@ await save(
   { scale: 320 },
 );
 
+// Interactive controls, posed the way ModularTableRenderer draws them (lever tilt, knob turn).
+sources.add(`${client}/ModularTableRenderer.java`);
+const spin = (p, axis, degrees, origin) => {
+  const r = (degrees * Math.PI) / 180,
+    c = Math.cos(r),
+    s = Math.sin(r);
+  const [x, y, z] = p.map((v, i) => v - origin[i]);
+  const q =
+    axis === "x"
+      ? [x, y * c - z * s, y * s + z * c]
+      : [x * c + z * s, y, -x * s + z * c];
+  return q.map((v, i) => v + origin[i]);
+};
+const posed = (quads, axis, degrees, origin) =>
+  quads.map((q) => ({
+    ...q,
+    corners: q.corners.map((p) => spin(p, axis, degrees, origin)),
+  }));
+const pivot = (at, offset, y) => [
+  0.5 + at[0] + offset[0],
+  y + at[1] + offset[1],
+  0.5 + at[2] + offset[2],
+];
+function toggleSwitch(at = [0, 0, 0], offset = [0, 0, 0], on = true) {
+  const place = { at, offset };
+  return [
+    ...model({ model: on ? "switch_module_1x1_on" : "switch_module_1x1_off", ...place }),
+    ...(on
+      ? model({ model: "switch_module_1x1_indicator", ...place }).map((q) => ({ ...q, glow: 1 }))
+      : []),
+    ...posed(
+      model({ model: "switch_module_1x1_lever", ...place }),
+      "x",
+      on ? -28 : 28,
+      pivot(at, offset, 2 / 16),
+    ),
+  ];
+}
+function pushButton(at = [0, 0, 0], offset = [0, 0, 0]) {
+  return [
+    ...model({ model: "button_module_1x1_housing", at, offset }),
+    ...model({ model: "button_module_1x1_cap_off", at, offset }),
+  ];
+}
+function dialKnob(at = [0, 0, 0], offset = [0, 0, 0], step = 3, steps = 5) {
+  const angle = -135 + (270 * step) / steps;
+  return [
+    ...model({ model: "dial_module_1x1_housing", at, offset }),
+    ...posed(
+      model({ model: "dial_module_1x1_knob", at, offset }),
+      "y",
+      -angle,
+      pivot(at, offset, 0),
+    ),
+  ];
+}
+const control = { yaw: 205, pitch: 34, scale: 1100 };
+await save("switch", toggleSwitch(), control);
+await save("push-button", pushButton(), control);
+await save("dial", dialKnob(), control);
+
 const table = (at) => model({ model: "modular_table_base", at });
 const module = (name, at, c, r, w = 1, h = 1) =>
   model({ model: name, at, offset: moduleOffset(c, r, w, h) });
@@ -335,13 +396,13 @@ await save(
     ...table(right),
     ...indicator(left, moduleOffset(0, 0, 2, 2)),
     ...fms(right, moduleOffset(0, 0, 2, 3)),
-    ...module("lamp_module_1x1_on", left, 2, 0),
-    ...module("lamp_module_1x1_amber_on", left, 2, 1),
-    ...module("lamp_module_2x1_amber_off", left, 0, 2, 2, 1),
-    ...module("buzzer_module_1x1", left, 2, 2),
-    ...module("lamp_module_1x1_amber_off", right, 2, 0),
-    ...module("lamp_module_1x1_on", right, 2, 1),
-    ...module("buzzer_module_1x1", right, 2, 2),
+    ...module("buzzer_module_1x1", left, 2, 0),
+    ...module("lamp_module_1x1_amber_off", left, 2, 1),
+    ...module("lamp_module_2x1_amber_on", left, 0, 2, 2, 1),
+    ...module("lamp_module_1x1_on", left, 2, 2),
+    ...toggleSwitch(right, moduleOffset(2, 0)),
+    ...pushButton(right, moduleOffset(2, 1)),
+    ...dialKnob(right, moduleOffset(2, 2)),
   ],
   { yaw: 205, pitch: 32, scale: 360 },
 );

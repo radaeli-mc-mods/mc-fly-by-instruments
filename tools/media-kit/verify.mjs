@@ -15,7 +15,14 @@ const output = path.resolve(localRoot, "../../docs/gallery/media-kit");
 const manifest = JSON.parse(
   await fs.readFile(path.join(localRoot, "manifests/mod.json"), "utf8"),
 );
-const ids = ["logo", "sensors", "modules", "blocks", "computer-craft"];
+const ids = [
+  "logo",
+  "sensors",
+  "instruments",
+  "controls",
+  "system",
+  "computer-craft",
+];
 assert.deepEqual(Object.keys(manifest.sections), ids);
 await fs.mkdir(cache, { recursive: true });
 
@@ -82,9 +89,11 @@ try {
     await document.fonts.ready;
     await Promise.all([...document.images].map((i) => i.decode()));
   });
-  assert.equal(await page.locator("section.card").count(), 5);
-  assert.equal(await page.locator("article").count(), 11);
-  assert.ok(await page.evaluate(() => document.fonts.check("31px Shantell")));
+  assert.equal(await page.locator("section.card").count(), ids.length);
+  assert.equal(await page.locator("article").count(), 14);
+  assert.ok(
+    await page.evaluate(() => document.fonts.check("800 60px Montserrat")),
+  );
   assert.equal(
     await page
       .locator("section")
