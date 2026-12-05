@@ -170,6 +170,9 @@ dependencies {
         compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-common-api:${computercraft_api_version}")
         compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-core-api:${computercraft_api_version}")
         compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${computercraft_api_version}")
+        // Tests exercise CC:Tweaked's real Lua method binder, which only ships in the full mod JAR.
+        // Main sources stay limited to the public API above.
+        testCompileOnly("maven.modrinth:cc-tweaked:${computercraft_runtime_version}")
         if (!withoutComputerCraft) {
             localRuntime("maven.modrinth:cc-tweaked:${computercraft_runtime_version}")
         }
