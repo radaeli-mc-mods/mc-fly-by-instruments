@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
+import com.radaeli.aeronauticsflybyinstruments.fms.FmsMountedPose;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -70,31 +71,19 @@ final class FmsCompass {
 
     private FmsCompass() {}
 
-    /**
-     * Heading in radians, clockwise from north (Minecraft: north is -Z, east is +X).
-     * @param screenUp     world direction of the top of the FMS screen
-     * @param screenNormal world direction the screen faces
-     * Uses the top of the screen when the panel lies flat; on a wall or a steep tilt the top of the
-     * screen points up, so the heading is the way into the panel, where a pilot facing it looks.
-     */
+    /** See {@link FmsMountedPose#heading}. */
     static double heading(Vec3 screenUp, Vec3 screenNormal) {
-        double x = screenUp.x, z = screenUp.z;
-        if (x * x + z * z < 0.25) {
-            x = -screenNormal.x;
-            z = -screenNormal.z;
-        }
-        return Math.atan2(x, -z);
+        return FmsMountedPose.heading(screenUp, screenNormal);
     }
 
-    /** Bearing in radians from one world point to another, clockwise from north. */
+    /** See {@link FmsMountedPose#bearing}. */
     static double bearing(double fromX, double fromZ, double toX, double toZ) {
-        return Math.atan2(toX - fromX, -(toZ - fromZ));
+        return FmsMountedPose.bearing(fromX, fromZ, toX, toZ);
     }
 
-    /** Turn from a heading to a bearing in whole degrees, -179..180, positive to the right. */
+    /** See {@link FmsMountedPose#relativeDegrees}. */
     static int relativeDegrees(double bearing, double heading) {
-        int degrees = (int) Math.floorMod(Math.round(Math.toDegrees(bearing - heading)), 360L);
-        return degrees > 180 ? degrees - 360 : degrees;
+        return FmsMountedPose.relativeDegrees(bearing, heading);
     }
 
     /** Boot-in progress 0..1 with an ease-out, from the moment the waypoint was locked. */

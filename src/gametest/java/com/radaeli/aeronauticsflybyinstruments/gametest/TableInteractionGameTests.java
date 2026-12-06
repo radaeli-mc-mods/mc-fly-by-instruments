@@ -82,6 +82,24 @@ public final class TableInteractionGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void displayLinkIsPlacedOnAModuleInsteadOfPressingIt(GameTestHelper h) {
+        var f = setup(h, Direction.UP, GameType.SURVIVAL);
+        h.assertTrue(f.table.placeSwitch(1, 1), "switch fixture");
+        BlockPos sign = h.absolutePos(new BlockPos(3, 3, 6));
+        h.getLevel().setBlockAndUpdate(sign.below(), Blocks.STONE.defaultBlockState());
+        h.getLevel().setBlockAndUpdate(sign, Blocks.OAK_SIGN.defaultBlockState());
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, com.simibubi.create.AllBlocks.DISPLAY_LINK.asStack(2));
+        // First click selects the target, the second places the link against the table.
+        f.player.gameMode.useItemOn(f.player, h.getLevel(), f.player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(sign), Direction.UP, sign, false));
+        f.click(InteractionHand.MAIN_HAND, 1, 1);
+        h.assertTrue(h.getLevel().getBlockState(f.pos.above())
+                .is(com.simibubi.create.AllBlocks.DISPLAY_LINK.get()), "the link is placed against the table");
+        h.assertTrue(!f.table.inputDataAt(1, 1).orElseThrow().switchOn(), "the switch under the link stays off");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void offhandAndStaleContextCannotPlace(GameTestHelper h) {
         var f = setup(h, Direction.UP, GameType.SURVIVAL);
         var buzzer = new ItemStack(ModBlocks.BUZZER_MODULE.get(), 2);

@@ -225,6 +225,13 @@ mesas por painel (`TablePanel.MAX_TABLES`).
   (módulos ancorados nela). `setMuted`, `testPanel`, `applyBasicSetup` e
   `setTestSignal` agem sobre o painel inteiro.
 
+## Create Display Link
+
+Um **Display Link** encostado na mesa escreve a navegação do **FMS** do painel
+(destino, distância e rumo) em placas, Display Boards e Nixie Tubes. Com o link na
+mão, o clique na mesa coloca o bloco em vez de acionar o módulo embaixo. Textos,
+opções e estados em [display-link.md](display-link.md).
+
 ## CC:Tweaked
 
 Conecte um computador ou modem cabeado diretamente à mesa. O tipo de peripheral

@@ -81,6 +81,14 @@ for _, signal in ipairs(bridge.getSignals()) do
 end
 ```
 
+## Create Display Link
+
+Players without CC:Tweaked can show instrument readings with Create's Display Link:
+Avionics Computer (GPWS status and sensor health), Radar Altimeter, Terrain
+Scanners, Attitude Reference Unit and the FMS of a Modular Table. A link reads the
+block it is attached to, not the cable network, so it needs no wire of its own. See
+[display-link.md](display-link.md) (Portuguese).
+
 ## Endpoints from other mods
 
 Some blocks come from other mods and cannot implement our interfaces. `AvionicsEndpoints` adapts them, one class at a

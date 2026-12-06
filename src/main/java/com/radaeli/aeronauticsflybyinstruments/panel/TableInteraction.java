@@ -32,10 +32,14 @@ public final class TableInteraction {
 
     /**
      * Whether a main-hand click works the table instead of using the held item. Any item presses a
-     * module; an empty cell opens the panel to a bare hand only. The wrench keeps its own actions.
+     * module; an empty cell opens the panel to a bare hand only. The wrench keeps its own actions, and
+     * so do Create's linking items: a Display Link must be placeable against a table.
      */
     public static boolean claimsClick(ItemStack held, Target target) {
-        if (ModularTableBaseBlock.isCreateWrench(held)) return false;
+        if (ModularTableBaseBlock.isCreateWrench(held)
+                || held.getItem() instanceof com.simibubi.create.content.redstone.displayLink.ClickToLinkBlockItem) {
+            return false;
+        }
         return held.isEmpty() ? target.interactive() : target.module() != null;
     }
 
