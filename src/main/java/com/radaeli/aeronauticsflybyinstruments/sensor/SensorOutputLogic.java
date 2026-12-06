@@ -28,6 +28,24 @@ public final class SensorOutputLogic {
             SensorOutputConfig config, boolean advanced, int openingAngle) {
         EnumMap<SensorOutputConfig.Channel, Integer> outputs = zero(config);
         if (reading.status() != ReadingStatus.VALID) return Map.copyOf(outputs);
+        Sectors sectors = sectors(reading, advanced);
+        double front = sectors.front(), left = sectors.left(), right = sectors.right();
+        var frontChannel = SensorOutputConfig.Channel.FRONT;
+        outputs.put(frontChannel, power(front, config.range(frontChannel), config, frontChannel));
+        if (advanced && openingAngle > SIDE_SECTORS_MIN_ANGLE) {
+            var leftChannel = SensorOutputConfig.Channel.LEFT;
+            var rightChannel = SensorOutputConfig.Channel.RIGHT;
+            outputs.put(leftChannel, power(left, config.range(leftChannel), config, leftChannel));
+            outputs.put(rightChannel, power(right, config.range(rightChannel), config, rightChannel));
+        }
+        return Map.copyOf(outputs);
+    }
+
+    /**
+     * Nearest contact of each sector, or positive infinity where there is none. The basic scanner
+     * has a single sector, reported as front.
+     */
+    public static Sectors sectors(TerrainScanSnapshot reading, boolean advanced) {
         double front = Double.POSITIVE_INFINITY;
         double left = Double.POSITIVE_INFINITY;
         double right = Double.POSITIVE_INFINITY;
@@ -41,16 +59,10 @@ public final class SensorOutputLogic {
             else if (azimuth < -25.0) left = Math.min(left, contact.distance());
             else right = Math.min(right, contact.distance());
         }
-        var frontChannel = SensorOutputConfig.Channel.FRONT;
-        outputs.put(frontChannel, power(front, config.range(frontChannel), config, frontChannel));
-        if (advanced && openingAngle > SIDE_SECTORS_MIN_ANGLE) {
-            var leftChannel = SensorOutputConfig.Channel.LEFT;
-            var rightChannel = SensorOutputConfig.Channel.RIGHT;
-            outputs.put(leftChannel, power(left, config.range(leftChannel), config, leftChannel));
-            outputs.put(rightChannel, power(right, config.range(rightChannel), config, rightChannel));
-        }
-        return Map.copyOf(outputs);
+        return new Sectors(left, front, right);
     }
+
+    public record Sectors(double left, double front, double right) {}
 
     private static int power(double distance, SensorOutputConfig.Range range, SensorOutputConfig config,
                              SensorOutputConfig.Channel channel) {

@@ -5,6 +5,12 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0-beta.3] - 2026-12-05
+
+### Added
+
+- Added native Create **Display Link** support: the **Radar Altimeter**, both **Terrain Scanners**, the **Attitude Reference Unit**, the **Avionics Computer** and the **FMS** of a Modular Table can write their readings to signs, **Display Boards** and **Nixie Tubes**, with a compact format for Nixie Tubes, `---` or `INOP` when there is no reading, and a Ponder scene. Holding a Display Link over a table module places the link instead of operating the module.
+
 ## [0.5.0-beta.2] - 2026-12-05
 
 ### Added

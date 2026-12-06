@@ -42,6 +42,10 @@ import net.createmod.ponder.foundation.instruction.TickingInstruction;
 import net.createmod.ponder.foundation.PonderScene;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import com.simibubi.create.content.redstone.link.RedstoneLinkBlock;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
+import com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 
 /** Storyboards registered through PonderJS. All demonstration state lives in the Ponder level. */
 public final class FbiPonderScenes {
@@ -73,6 +77,9 @@ public final class FbiPonderScenes {
                 "attitude_indicator_module", "attitude_reference_unit", "modular_table_base");
         entry(event, "attitude_sources", FbiPonderScenes::attitudeSources,
                 "attitude_indicator_module", "attitude_reference_unit", "radar_altimeter");
+        // Create Display Links reading the instruments.
+        entry(event, "display_link", FbiPonderScenes::displayLink, "radar_altimeter", "terrain_scanner",
+                "terrain_scanner_advanced", "avionics_computer", "attitude_reference_unit", "modular_table_base");
     }
 
     public static void tags(PonderItemTagEventJS event) {
@@ -582,6 +589,91 @@ public final class FbiPonderScenes {
         say(s, "attitude_sources.missing", DESK, PonderPalette.RED);
         say(s, "attitude_sources.vessel", DESK, PonderPalette.RED);
         end(s);
+    }
+
+    private static void displayLink(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        BlockPos source = p(2, 2, 5), link = source.north(), sign = p(5, 2, 4);
+        BlockPos nixie = p(7, 2, 4), nixieSecond = p(6, 2, 4);
+        put(s, u, source.below(), Blocks.POLISHED_ANDESITE);
+        put(s, u, source, ModBlocks.RADAR_ALTIMETER.get());
+        say(s, "display_link.intro", source);
+        put(s, u, sign.below(), Blocks.POLISHED_ANDESITE);
+        put(s, u, sign, signState());
+        click(s, sign, "create:display_link", false);
+        say(s, "display_link.target", sign);
+        click(s, source, "create:display_link", false);
+        s.idle(20);
+        put(s, u, link, displayLinkState(Direction.NORTH));
+        line(s, link, sign, PonderPalette.OUTPUT);
+        say(s, "display_link.place", link);
+        click(s, link, null, false);
+        write(s, sign, shown("altimeter.value", "48"));
+        say(s, "display_link.configure", sign, PonderPalette.OUTPUT);
+        s.world().hideSection(u.select().position(sign), Direction.UP);
+        s.idle(15);
+        put(s, u, nixie.below(), Blocks.POLISHED_ANDESITE);
+        put(s, u, nixieSecond.below(), Blocks.POLISHED_ANDESITE);
+        put(s, u, nixie, nixieState());
+        put(s, u, nixieSecond, nixieState());
+        nixies(s, u, "48", nixie, nixieSecond);
+        line(s, link, nixie, PonderPalette.OUTPUT);
+        say(s, "display_link.compact", nixie, PonderPalette.OUTPUT);
+        nixies(s, u, "---", nixie, nixieSecond);
+        say(s, "display_link.states", nixie, PonderPalette.RED);
+        s.world().hideSection(u.select().fromTo(nixieSecond.below(), nixie), Direction.UP);
+        s.idle(15);
+        s.world().showSection(u.select().position(sign.below()), Direction.DOWN);
+        s.world().setBlock(sign, signState(), false);
+        s.world().showSection(u.select().position(sign), Direction.DOWN);
+        s.world().setBlock(source, scannerState(true), false);
+        write(s, sign, shown("scanner.sectors.tight", "--", "22", "45"));
+        say(s, "display_link.scanners", source);
+        s.world().setBlock(source, ModBlocks.ATTITUDE_REFERENCE_UNIT.get().defaultBlockState(), false);
+        write(s, sign, shown("attitude.heading", "045"), shown("attitude.pitch_roll", "+04°", "-12°"));
+        say(s, "display_link.attitude", source);
+        s.world().setBlock(source, ModBlocks.AVIONICS_COMPUTER.get().defaultBlockState(), false);
+        write(s, sign, shown("gpws.normal"), shown("gpws.sensors.ok", 2));
+        say(s, "display_link.gpws", source);
+        s.world().setBlock(source, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState(), false);
+        s.world().modifyBlockEntity(source, ModularTableBlockEntity.class, table -> table.placeFmsModule(0, 0, new FmsModuleData()));
+        write(s, sign, shown("fms.destination", tr("fms.destination")), Component.literal("312 m · 045°"));
+        say(s, "display_link.fms", source);
+        say(s, "display_link.table", link, PonderPalette.WHITE);
+        end(s);
+    }
+    private static BlockState displayLinkState(Direction facing) {
+        return AllBlocks.DISPLAY_LINK.getDefaultState().setValue(DisplayLinkBlock.FACING, facing);
+    }
+    private static BlockState signState() {
+        return Blocks.OAK_SIGN.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, 6);
+    }
+    /** Tubes in a row from east to west, so the text reads left to right from the default camera. */
+    private static BlockState nixieState() {
+        return AllBlocks.ORANGE_NIXIE_TUBE.getDefaultState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST);
+    }
+    private static Component shown(String key, Object... args) {
+        return Component.translatable(MOD + ".display." + key, args);
+    }
+    /** Shows what a configured link would write; the Ponder level runs no Display Source. */
+    private static void write(SceneBuilder s, BlockPos pos, Component... lines) {
+        s.world().modifyBlockEntity(pos, SignBlockEntity.class, sign -> sign.updateText(text -> {
+            for (int i = 0; i < 4; i++) text = text.setMessage(i, i < lines.length ? lines[i] : Component.empty());
+            return text;
+        }, true));
+    }
+    /** Create parses Nixie text only on a server, so the Ponder level receives the parsed form. */
+    private static void nixies(SceneBuilder s, SceneBuildingUtil u, String value, BlockPos... tubes) {
+        String json = "{\"text\":\"" + String.format("%-4s", value) + "\"}";
+        for (int i = 0; i < tubes.length; i++) {
+            int index = i;
+            s.world().modifyBlockEntityNBT(u.select().position(tubes[i]), NixieTubeBlockEntity.class, tag -> {
+                tag.putString("RawCustomText", json);
+                tag.putString("CustomText", json);
+                tag.putInt("CustomTextIndex", index);
+            });
+            s.world().modifyBlockEntity(tubes[i], NixieTubeBlockEntity.class, NixieTubeBlockEntity::updateDisplayedStrings);
+        }
     }
 
     private static void fmsTarget(SceneBuilder s, boolean selected) {

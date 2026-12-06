@@ -40,6 +40,7 @@ public final class AeronauticsFlyByInstruments {
         ModBlocks.DATA_COMPONENTS.register(modEventBus);
         ModBlocks.registerAliases();
         ModCreativeTabs.TABS.register(modEventBus);
+        com.radaeli.aeronauticsflybyinstruments.integration.display.ModDisplaySources.register(modEventBus);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, ModConfig.SPEC);
         modEventBus.addListener(PanelNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.PanelInputNetwork::registerPayloads);
