@@ -162,9 +162,15 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
         if (current.equals(LampIndication.TEST)) {
             panel.choice(tr(KEY + "indication.test"), tr(KEY + "lua"), true, true, null);
         }
-        for (String choice : LampIndication.choices(buzzer ? "buzzer" : "lamp")) {
+        for (String choice : choices(buzzer, current, payload.probeLabels())) {
             if (choice.startsWith(LampIndication.FUNCTION) && choice.equals(LampIndication.functions().getFirst())) {
                 panel.section(tr(KEY + "single_function"));
+            } else if (choice.equals(LampIndication.SYSTEM_WARNING)
+                    || buzzer && choice.equals(LampIndication.SYSTEM_CAUTION)) {
+                panel.section(tr(KEY + "systems"));
+            } else if (choice.equals(LampIndication.ALL_WARNING)
+                    || buzzer && choice.equals(LampIndication.ALL_CAUTION)) {
+                panel.section(tr(KEY + "all_alerts"));
             } else if (choice.equals(LampIndication.REDSTONE_LINK)) {
                 panel.section(tr(KEY + "external"));
             }
@@ -213,9 +219,22 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
         return key.endsWith("link_unset") ? palette.mutedText() : palette.warning();
     }
 
+    /**
+     * The choices in screen order: the systems ones come right after the GPWS ones for a buzzer, and a lamp following
+     * a probe label no longer on the network still shows it.
+     */
+    static List<String> choices(boolean buzzer, String current, List<String> probeLabels) {
+        if (buzzer) return LampIndication.choices("buzzer");
+        List<String> labels = new java.util.ArrayList<>(probeLabels);
+        String currentLabel = LampIndication.probeLabel(current);
+        if (currentLabel != null && labels.stream().noneMatch(currentLabel::equalsIgnoreCase)) labels.add(currentLabel);
+        return LampIndication.choices("lamp", labels);
+    }
+
     private String colorNote(String indication) {
         if (indication.equals(LampIndication.REDSTONE_LINK)) return tr(KEY + "color." + linkColor);
-        if (indication.startsWith(LampIndication.FUNCTION) || indication.equals(LampIndication.LUA)) {
+        if (indication.startsWith(LampIndication.FUNCTION) || indication.startsWith(LampIndication.SYSTEM)
+                || indication.startsWith(LampIndication.PROBE) || indication.equals(LampIndication.LUA)) {
             return tr(KEY + "color.by_severity");
         }
         return tr(KEY + "color." + (LampIndication.color(indication, 0) == LampIndication.Color.RED ? "red" : "amber"));
@@ -230,6 +249,11 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
     }
 
     static String indicationLabel(String indication) {
+        String probe = LampIndication.probeLabel(indication);
+        if (probe != null) return tr(KEY + "indication.probe", probe);
+        if (indication.startsWith(LampIndication.SYSTEM)) {
+            return tr(KEY + "indication.system." + indication.substring(LampIndication.SYSTEM.length()));
+        }
         if (indication.startsWith(LampIndication.FUNCTION)) {
             return tr("gui.aeronautics_fly_by_instruments.avionics_computer.function."
                     + indication.substring(LampIndication.FUNCTION.length()));

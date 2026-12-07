@@ -15,6 +15,10 @@ import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanContact;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanGeometry;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanSnapshot;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScannerBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlerts;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemSource;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemSources;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorBlockEntity;
@@ -32,6 +36,8 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -63,6 +69,10 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     private boolean loggedEvaluationFailure;
     /** Where the bank angle of the last sample came from: an Attitude Reference Unit or the computer's own pose. */
     private String bankSource = "computer";
+    /** Systems alerts the player switched off; kept apart from the GPWS inhibits. */
+    private final EnumSet<SystemAlertChannel> systemInhibited = EnumSet.noneOf(SystemAlertChannel.class);
+    private List<SystemSource> systemSources = List.of();
+    private SystemAlerts.Evaluation systemEvaluation = SystemAlerts.Evaluation.EMPTY;
 
     public AvionicsComputerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.AVIONICS_COMPUTER_ENTITY.get(), pos, state);
@@ -74,6 +84,11 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     public GpwsEngine.Evaluation evaluation() { return latestEvaluation; }
     public GpwsSample latestSample() { return latestSample; }
     public List<AvionicsSensor> sensors() { return sensors; }
+    /** Every systems source on the network, as of the last evaluation (coordinates relative to this computer). */
+    public List<SystemSource> systemSources() { return systemSources; }
+    public SystemAlerts.Evaluation systemEvaluation() { return systemEvaluation; }
+    public boolean systemInhibited(SystemAlertChannel channel) { return systemInhibited.contains(channel); }
+    public Set<SystemAlertChannel> systemInhibitedChannels() { return Set.copyOf(systemInhibited); }
 
     static boolean isScanner(String type) {
         return type.equals("terrain_scanner") || type.equals("terrain_scanner_advanced");
@@ -106,7 +121,29 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         result.add(new AvionicsDataChannel<>("gpws.any", anyUsable
                 ? SensorReading.valid(maximum, "severity", latestSample.gameTime())
                 : SensorReading.unavailable("severity", latestSample.gameTime())));
+        result.addAll(systemSignals(systemEvaluation, latestSample.gameTime()));
         return List.copyOf(result);
+    }
+
+    /**
+     * Systems alerts on the cable, beside the GPWS ones: {@code system.<id>} per alert group, {@code system.any}, and
+     * {@code system.probe:<label>} per System Probe label. Severity 0, 2 or 3; a group without sources is unavailable.
+     */
+    static List<AvionicsDataChannel<?>> systemSignals(SystemAlerts.Evaluation evaluation, long gameTime) {
+        List<AvionicsDataChannel<?>> result = new ArrayList<>();
+        for (SystemAlertChannel channel : SystemAlertChannel.values()) {
+            SystemAlerts.ChannelState state = evaluation.channel(channel);
+            result.add(new AvionicsDataChannel<>(channel.channel(), state.usable()
+                    ? SensorReading.valid(state.severity(), "severity", gameTime)
+                    : SensorReading.<Integer>unavailable("severity", gameTime)));
+        }
+        result.add(new AvionicsDataChannel<>(SystemAlertChannel.ANY, evaluation.anyUsable()
+                ? SensorReading.valid(evaluation.maximum(), "severity", gameTime)
+                : SensorReading.<Integer>unavailable("severity", gameTime)));
+        evaluation.labels().forEach((label, severity) -> result.add(new AvionicsDataChannel<>(
+                SystemAlertChannel.probeChannel(label), SensorReading.valid(severity, "severity", gameTime),
+                Map.of("label", label))));
+        return result;
     }
 
     public Map<String, Object> statusSnapshot() {
@@ -129,6 +166,7 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         result.put("bankAngle", readingSnapshot(latestSample.bankAngleDegrees(), false,
                 latestSample.gameTime(), "degrees"));
         result.put("bankSource", bankSource);
+        result.put("systems", systemEvaluation.level());
         return Map.copyOf(result);
     }
 
@@ -174,15 +212,59 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         try {
             List<AvionicsSensor> gathered = new ArrayList<>();
             GpwsSample sample = gatherSample(gathered);
+            List<SystemSource> systems = gatherSystems();
             loggedEvaluationFailure = false;
             applySample(sample, List.copyOf(gathered), testingNow, interval);
+            applySystems(systems);
         } catch (RuntimeException exception) {
             if (!loggedEvaluationFailure) {
                 LOGGER.warn("Avionics Computer evaluation failed at {}", worldPosition, exception);
                 loggedEvaluationFailure = true;
             }
             applySample(emptySample(level.getGameTime(), NetworkStatus.INCOMPLETE), List.of(), testingNow, interval);
+            applySystems(List.of());
         }
+    }
+
+    private List<SystemSource> gatherSystems() {
+        NetworkSnapshot network = AvionicsNetworkManager.snapshot(level, worldPosition);
+        if (network.status() != NetworkStatus.CONNECTED) return List.of();
+        return SystemSources.gather(level, worldPosition, network.devices(), this);
+    }
+
+    /** Takes the systems sources just gathered and tells Lua which alerts changed. */
+    void applySystems(List<SystemSource> sources) {
+        SystemAlerts.Evaluation previous = systemEvaluation;
+        systemSources = List.copyOf(sources);
+        systemEvaluation = SystemAlerts.evaluate(systemSources, systemInhibited);
+        publishSystemChanges(previous, systemEvaluation);
+    }
+
+    private void publishSystemChanges(SystemAlerts.Evaluation previous, SystemAlerts.Evaluation updated) {
+        for (SystemAlertChannel channel : SystemAlertChannel.values()) {
+            String before = SystemAlerts.severityId(previous.channel(channel).severity());
+            String after = SystemAlerts.severityId(updated.channel(channel).severity());
+            if (!before.equals(after)) peripheral.events().publishSystemAlertChanged(channel.id(), before, after);
+        }
+        java.util.Set<String> labels = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        labels.addAll(previous.labels().keySet());
+        labels.addAll(updated.labels().keySet());
+        for (String label : labels) {
+            String before = SystemAlerts.severityId(previous.labels().getOrDefault(label, 0));
+            String after = SystemAlerts.severityId(updated.labels().getOrDefault(label, 0));
+            if (!before.equals(after)) peripheral.events().publishSystemAlertChanged("probe:" + label, before, after);
+        }
+    }
+
+    /** Switches one systems alert group off or on; false when nothing changed. */
+    public boolean setSystemInhibited(SystemAlertChannel channel, boolean inhibited) {
+        if (channel == null || (inhibited ? !systemInhibited.add(channel) : !systemInhibited.remove(channel))) {
+            return false;
+        }
+        configurationChanged();
+        if (level != null && !level.isClientSide) evaluate();
+        else applySystems(systemSources);
+        return true;
     }
 
     void applySample(GpwsSample sample, List<AvionicsSensor> gathered, boolean testingNow, int interval) {
@@ -568,12 +650,20 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         configuration.save(tag);
+        net.minecraft.nbt.ListTag systems = new net.minecraft.nbt.ListTag();
+        systemInhibited.forEach(channel -> systems.add(net.minecraft.nbt.StringTag.valueOf(channel.id())));
+        tag.put("SystemInhibited", systems);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         configuration = GpwsConfiguration.load(tag);
+        systemInhibited.clear();
+        var systems = tag.getList("SystemInhibited", net.minecraft.nbt.Tag.TAG_STRING);
+        for (int index = 0; index < systems.size(); index++) {
+            SystemAlertChannel.byId(systems.getString(index)).ifPresent(systemInhibited::add);
+        }
     }
 
     static String lower(Enum<?> value) { return value.name().toLowerCase(Locale.ROOT); }

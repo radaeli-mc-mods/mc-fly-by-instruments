@@ -29,6 +29,7 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
     public static final String CONFIGURATION_EVENT = "avionics_configuration_changed";
     public static final String GPWS_STATE_EVENT = "gpws_state_changed";
     public static final String GPWS_ALERT_EVENT = "gpws_alert_changed";
+    public static final String SYSTEM_ALERT_EVENT = "system_alert_changed";
 
     private final AvionicsComputerBlockEntity computer;
     private final Set<IComputerAccess> computers = ConcurrentHashMap.newKeySet();
@@ -99,6 +100,85 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
         return computer.configuration().inhibited(channel);
     }
 
+    /**
+     * Aircraft systems: {@code state} ({@code none}, {@code normal}, {@code caution}, {@code warning}), the alert
+     * groups with their state and severity, the active alerts by name, and every source with its reading.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getSystems() { return describeSystems(computer); }
+
+    /** Switches a systems alert group ({@code overstress}, {@code low_fluid}, {@code low_energy} or {@code all}). */
+    @LuaFunction(mainThread = true)
+    public boolean setSystemInhibited(String alert, boolean inhibited) throws LuaException {
+        if (alert != null && "all".equalsIgnoreCase(alert)) {
+            boolean changed = false;
+            for (var channel : com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.values()) {
+                changed |= computer.setSystemInhibited(channel, inhibited);
+            }
+            return changed;
+        }
+        var channel = com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.byId(alert)
+                .orElseThrow(() -> new LuaException("Unknown systems alert: " + alert));
+        return computer.setSystemInhibited(channel, inhibited);
+    }
+
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getSystemInhibited() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (var channel : com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.values()) {
+            result.put(channel.id(), computer.systemInhibited(channel));
+        }
+        return Map.copyOf(result);
+    }
+
+    @Override
+    public void publishSystemAlertChanged(String alertId, String previousSeverity, String currentSeverity) {
+        for (IComputerAccess attached : computers) {
+            attached.queueEvent(SYSTEM_ALERT_EVENT, attached.getAttachmentName(), alertId, previousSeverity,
+                    currentSeverity);
+        }
+    }
+
+    public static Map<String, Object> describeSystems(AvionicsComputerBlockEntity computer) {
+        var evaluation = computer.systemEvaluation();
+        Map<String, Object> result = new HashMap<>();
+        result.put("state", evaluation.level());
+        Map<String, Object> groups = new HashMap<>();
+        for (var channel : com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.values()) {
+            var state = evaluation.channel(channel);
+            groups.put(channel.id(), Map.of("state", state.state().id(),
+                    "severity", com.radaeli.aeronauticsflybyinstruments.systems.SystemAlerts.severityId(state.severity())));
+        }
+        result.put("groups", Map.copyOf(groups));
+        List<Map<String, Object>> alerts = new ArrayList<>();
+        for (var alert : evaluation.alerts()) {
+            alerts.add(Map.of("id", alert.id(), "label", alert.label(), "group", alert.channel().id(),
+                    "severity", com.radaeli.aeronauticsflybyinstruments.systems.SystemAlerts.severityId(alert.severity())));
+        }
+        result.put("alerts", List.copyOf(alerts));
+        List<Map<String, Object>> sources = new ArrayList<>();
+        for (var source : computer.systemSources()) sources.add(describeSource(source));
+        result.put("sources", List.copyOf(sources));
+        return Map.copyOf(result);
+    }
+
+    public static Map<String, Object> describeSource(com.radaeli.aeronauticsflybyinstruments.systems.SystemSource source) {
+        Map<String, Object> entry = new HashMap<>();
+        entry.put("type", source.type());
+        if (!source.label().isEmpty()) entry.put("label", source.label());
+        entry.put("x", source.x());
+        entry.put("y", source.y());
+        entry.put("z", source.z());
+        entry.put("status", source.status());
+        entry.put("kind", source.kind());
+        entry.put("unit", source.unit());
+        if (Double.isFinite(source.ratio())) entry.put("ratio", source.ratio());
+        if (Double.isFinite(source.value())) entry.put("value", source.value());
+        if (Double.isFinite(source.capacity())) entry.put("capacity", source.capacity());
+        entry.put("severity", com.radaeli.aeronauticsflybyinstruments.systems.SystemAlerts.severityId(source.severity()));
+        return Map.copyOf(entry);
+    }
+
     @Override
     public void publishAlertsChanged(Map<AlertChannel, AlertReading> changed, Map<AlertChannel, String> reasons) {
         publish(ALERT_EVENT, describeAlerts(changed, reasons));
@@ -137,7 +217,10 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
     public Map<String, Object> configurationSnapshot() {
         List<String> inhibited = computer.configuration().inhibitedChannels().stream()
                 .map(AlertChannel::id).sorted().toList();
-        return Map.of("sensitivity", lower(computer.configuration().sensitivity()), "inhibited", inhibited);
+        List<String> systems = computer.systemInhibitedChannels().stream()
+                .map(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel::id).sorted().toList();
+        return Map.of("sensitivity", lower(computer.configuration().sensitivity()), "inhibited", inhibited,
+                "systemInhibited", systems);
     }
 
     private void publish(String event, Object snapshot) {

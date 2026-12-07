@@ -22,6 +22,7 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.TERRAIN_SCANNER_ITEM);
                         output.accept(ModBlocks.TERRAIN_SCANNER_ADVANCED_ITEM);
                         output.accept(ModBlocks.ATTITUDE_REFERENCE_UNIT_ITEM);
+                        output.accept(ModBlocks.SYSTEM_PROBE_ITEM);
                         // The avionics suite is craftable; the Network Bridge is Experimental and creative-only.
                         output.accept(ModBlocks.MODULAR_TABLE_BASE_ITEM);
                         output.accept(ModBlocks.AVIONICS_WIRE);
@@ -38,6 +39,7 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.SWITCH_MODULE);
                         output.accept(ModBlocks.BUTTON_MODULE);
                         output.accept(ModBlocks.DIAL_MODULE);
+                        output.accept(ModBlocks.GAUGE_MODULE);
                     })
                     .build());
 

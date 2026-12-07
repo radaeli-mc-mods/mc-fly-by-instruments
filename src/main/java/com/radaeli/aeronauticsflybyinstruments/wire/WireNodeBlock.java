@@ -79,11 +79,38 @@ public abstract class WireNodeBlock extends Block implements EntityBlock, Simple
         return pos.relative(state.getValue(FACING).getOpposite());
     }
 
+    /** Whether wires end here: a connector (or a device that is its own connector); false for supports. */
+    public boolean endsWires() {
+        return false;
+    }
+
+    public static boolean isConnector(BlockState state) {
+        return state.getBlock() instanceof WireNodeBlock node && node.endsWires();
+    }
+
+    /** The device a connector joins to the network: the block behind it, or itself for a device-connector. */
+    public BlockPos wireHost(BlockState state, BlockPos pos) {
+        return host(state, pos);
+    }
+
+    /**
+     * Shift of the wire mouth from the standard connector mouth, for a block that is its own connector; null for the
+     * standard socket logic (connectors seated on device sockets and table edges, supports unshifted).
+     */
+    @Nullable
+    protected Vec3 ownWireOffset(BlockState state) {
+        return null;
+    }
+
     /**
      * Shift that seats a connector on its device's cable socket, or mid-thickness on a modular table edge; zero
      * on ordinary blocks and for supports.
      */
     public static Vec3 socketOffset(BlockGetter level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof WireNodeBlock node) {
+            Vec3 own = node.ownWireOffset(state);
+            if (own != null) return own;
+        }
         if (!(state.getBlock() instanceof WireConnectorBlock)) return Vec3.ZERO;
         Direction facing = state.getValue(FACING);
         BlockState hostState = level.getBlockState(host(state, pos));

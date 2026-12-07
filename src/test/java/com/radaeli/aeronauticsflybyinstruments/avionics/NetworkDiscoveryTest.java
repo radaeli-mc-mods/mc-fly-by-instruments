@@ -225,6 +225,24 @@ class NetworkDiscoveryTest {
                 "reaching the computer reaches the table docked on it");
     }
 
+    @Test
+    void aDeviceThatIsItsOwnConnectorCarriesItsWires() {
+        var world = new FakeAccess();
+        BlockPos probe = new BlockPos(0, 0, 0), computer = new BlockPos(6, 0, 0), connector = new BlockPos(5, 0, 0);
+        // The System Probe: a connector whose host is itself.
+        world.connector(probe, probe, connector);
+        world.connector(connector, computer, probe);
+        world.endpoint(probe, "system_probe");
+        world.endpoint(computer, "avionics_computer");
+
+        var fromProbe = NetworkDiscovery.discover(probe, world, 64);
+        assertEquals(NetworkStatus.CONNECTED, fromProbe.status());
+        assertEquals("avionics_computer", fromProbe.devices().getFirst().type());
+        var fromComputer = NetworkDiscovery.discover(computer, world, 64);
+        assertEquals(1, fromComputer.endpointCount());
+        assertEquals("system_probe", fromComputer.devices().getFirst().type());
+    }
+
     private static final class FakeAccess implements NetworkAccess {
         private final Map<BlockPos, WireConnectorView> connectors = new HashMap<>();
         private final Set<BlockPos> unloaded = new HashSet<>();

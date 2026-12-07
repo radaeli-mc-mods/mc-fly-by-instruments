@@ -154,7 +154,7 @@ public final class AvionicsWireItem extends Item {
     }
 
     private static boolean connectorAt(Level level, BlockPos pos) {
-        return level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof WireConnectorBlock;
+        return level.isLoaded(pos) && WireNodeBlock.isConnector(level.getBlockState(pos));
     }
 
     private static int countWire(Player player) {

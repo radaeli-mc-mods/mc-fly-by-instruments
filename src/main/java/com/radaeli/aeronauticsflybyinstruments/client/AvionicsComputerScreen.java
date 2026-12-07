@@ -67,9 +67,55 @@ public final class AvionicsComputerScreen extends HudScreen {
             panel.row(tr(KEY + "function." + function.id()), functionValue(function), functionColor(function),
                     inop ? null : () -> send("inhibit", function.id()));
         }
+        buildSystems(panel);
         panel.buttons(List.of(tr(KEY + "sensitivity_button"), tr(KEY + "test")),
                 List.of(() -> send("sensitivity", ""), () -> send("test", "")));
         return panel;
+    }
+
+    /** Systems sources by name, then the systems alerts; clicking an alert group inhibits it. */
+    private void buildSystems(HudPanel panel) {
+        panel.section(tr(KEY + "systems"), tr(KEY + "info_systems"));
+        if (payload.systems().isEmpty()) panel.note(tr(KEY + "no_systems"));
+        for (var source : payload.systems()) {
+            panel.row(systemLabel(source), systemValue(source), systemColor(source), null);
+        }
+        for (var alert : payload.systemAlerts()) {
+            panel.row(tr(KEY + "system_alert." + alert.id()), systemAlertValue(alert), functionColor(alert),
+                    () -> send("system_inhibit", alert.id()));
+            panel.tooltip(tr(KEY + "system_alert_tooltip"));
+        }
+    }
+
+    static String systemLabel(AvionicsComputerScreenPayload.SystemLine source) {
+        if (!source.label().isEmpty()) return source.label();
+        return tr(KEY + "system_source." + source.type());
+    }
+
+    static String systemValue(AvionicsComputerScreenPayload.SystemLine source) {
+        if (!source.status().equals("ok")) return tr(KEY + "system_status." + source.status());
+        return switch (source.kind()) {
+            case "speed" -> String.format(Locale.ROOT, "%.0f rpm", source.value());
+            case "stress" -> String.format(Locale.ROOT, "%.0f%% · %s / %s su", source.ratio() * 100,
+                    SystemProbeScreen.amount(Math.round(source.value())),
+                    SystemProbeScreen.amount(Math.round(source.capacity())));
+            default -> String.format(Locale.ROOT, "%.0f%%", source.ratio() * 100);
+        };
+    }
+
+    static int systemColor(AvionicsComputerScreenPayload.SystemLine source) {
+        var palette = HudPanel.palette();
+        if (!source.status().equals("ok")) return palette.warning();
+        return source.severity() >= 3 ? palette.error() : source.severity() >= 2 ? palette.warning() : palette.text();
+    }
+
+    private String systemAlertValue(AvionicsComputerScreenPayload.FunctionLine alert) {
+        return switch (alert.state()) {
+            case "active" -> tr(KEY + "severity." + alert.severity());
+            case "inhibited" -> tr(KEY + "inhibited");
+            case "unavailable" -> tr(KEY + "no_source");
+            default -> tr(KEY + "armed");
+        };
     }
 
     private String headline() {

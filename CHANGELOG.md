@@ -5,6 +5,16 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0-beta.4] - 2026-12-06
+
+### Added
+
+- Added the craftable **System Probe**, mounted on any face of a tank or battery: it reads fluid or FE through NeoForge capabilities (Create Fluid Tanks and addon tanks and accumulators), raises caution and warning alerts at configurable levels (optionally when full), outputs redstone and has a `system_probe` CC:Tweaked peripheral. It is its own wire connector: an Avionics Wire plugs straight into its cap. Each probe's alert name is editable, defaulting to **Fuel** or **Battery**. A Ponder scene shows how to install and configure it.
+- Added aircraft **Systems** alerts to the **Avionics Computer**, apart from the GPWS: **Overstress** from Create Stressometers and one alert per System Probe name, with independent inhibition, a Systems section on its screen, `getSystems`/`setSystemInhibited`/`getSystemInhibited` and the `system_alert_changed` event. Create **Speedometers** and **Stressometers** join the avionics network through a Wire Connector, as the wire installation Ponder scene now shows.
+- Added Systems indications to table lamps and buzzers: Systems warning/caution, each alert group, each probe name, and GPWS plus Systems together.
+- Added the craftable **Gauge Module**, a lit 2×1 bar for Modular Tables that shows a System Probe, Stressometer or Speedometer on the network, coloured by alert level, mountable on every table face and rotation, with its own Ponder scene (both systems scenes open from the probe and the gauge).
+- Added **Display Link** sources for the System Probe and for the Avionics Computer's Systems status.
+
 ## [0.5.0-beta.3] - 2026-12-05
 
 ### Added

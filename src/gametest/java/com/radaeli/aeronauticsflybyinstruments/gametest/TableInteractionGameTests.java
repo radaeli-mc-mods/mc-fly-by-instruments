@@ -456,4 +456,64 @@ public final class TableInteractionGameTests {
         }
         h.succeed();
     }
+
+    /** The Gauge Module mounts across and along the rows on floor, wall and ceiling tables, at every origin. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void gaugePlacesOpensAndRemovesInAllOrientationsAndCells(GameTestHelper h) {
+        for (Direction facing : Direction.values()) for (int rotation = 0; rotation < 4; rotation++) {
+            boolean sideways = rotation % 2 == 1;
+            int width = sideways ? 1 : 2, height = sideways ? 2 : 1;
+            for (int row = 0; row + height <= 3; row++) for (int col = 0; col + width <= 3; col++) {
+                var f = setup(h, facing, GameType.SURVIVAL);
+                var persisted = f.player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+                var rotations = persisted.getCompound("AeronauticsFlyByInstrumentsModuleRotation");
+                rotations.putInt("gauge", rotation);
+                persisted.put("AeronauticsFlyByInstrumentsModuleRotation", rotations);
+                f.player.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, persisted);
+                f.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.GAUGE_MODULE.get()));
+                var held = TableInteraction.heldModule(f.player).orElseThrow();
+                h.assertTrue(held.width() == width && held.height() == height, "held footprint " + rotation);
+                f.click(InteractionHand.MAIN_HAND, col, row);
+                String where = facing + " r" + rotation + " @" + col + "," + row;
+                h.assertTrue(f.table.grid().modules().size() == 1, "placed " + where);
+                var installed = f.table.grid().modules().getFirst();
+                h.assertTrue(installed.type().equals("gauge") && installed.column() == col && installed.row() == row
+                        && installed.width() == width && installed.height() == height
+                        && installed.rotation() == rotation, "footprint " + where);
+                h.assertTrue(f.player.getMainHandItem().isEmpty(), "consumed " + where);
+                // Every covered cell answers for the gauge and opens its screen.
+                for (int y = row; y < row + height; y++) for (int x = col; x < col + width; x++) {
+                    var target = TableInteraction.target(f.table, facing, f.hit(x, y).getLocation());
+                    h.assertTrue(target.module() != null && target.module().module().type().equals("gauge"),
+                            "covered cell " + x + "," + y + " " + where);
+                    int before = sent.get(f.player.getUUID()).size();
+                    f.click(InteractionHand.MAIN_HAND, x, y);
+                    h.assertTrue(sent.get(f.player.getUUID()).size() == before + 1
+                            && sent.get(f.player.getUUID()).getLast() instanceof GaugeScreenPayload p
+                            && p.column() == col && p.row() == row, "opens the gauge screen " + where);
+                }
+                f.player.setItemInHand(InteractionHand.MAIN_HAND, wrench());
+                f.click(InteractionHand.MAIN_HAND, col + width - 1, row + height - 1);
+                int returned = java.util.stream.IntStream.range(0, 36).map(i -> {
+                    var stack = f.player.getInventory().getItem(i);
+                    return stack.is(ModBlocks.GAUGE_MODULE.get()) ? stack.getCount() : 0;
+                }).sum();
+                h.assertTrue(f.table.grid().modules().isEmpty() && returned == 1, "wrench returns it " + where);
+                h.getLevel().destroyBlock(f.pos, false);
+            }
+        }
+        h.succeed();
+    }
+
+    /** A gauge follows a System Probe on the cable and a lamp lights on its named alert. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void gaugeChoosesASourceAndKeepsIt(GameTestHelper h) {
+        var f = setup(h, Direction.UP, GameType.SURVIVAL);
+        h.assertTrue(f.table.placeGauge(0, 0, false), "gauge fixture");
+        h.assertTrue(f.table.setGaugeSource(1, 0, "probe:Left tank"), "any covered cell picks the source");
+        h.assertTrue(f.table.gaugeSourceAt(0, 0).orElseThrow().equals("probe:Left tank"), "source kept");
+        h.assertTrue(!f.table.setGaugeSource(0, 0, "probe:bad;name"), "invalid key refused");
+        h.assertTrue(f.table.gaugeDisplayAt(0, 0).status().equals("no_source"), "no cable, no source");
+        h.succeed();
+    }
 }

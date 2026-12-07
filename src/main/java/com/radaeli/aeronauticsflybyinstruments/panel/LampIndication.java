@@ -1,6 +1,8 @@
 package com.radaeli.aeronauticsflybyinstruments.panel;
 
 import com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeConfig;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,8 +20,13 @@ import java.util.Optional;
  *   <li>{@code redstone_link}: receives a Create Redstone Link signal pair.</li>
  *   <li>{@code lua}: controlled directly from CC:Tweaked ({@code setLampState}).</li>
  *   <li>{@code test}: local test signal driven from Lua ({@code setTestSignal}).</li>
+ *   <li>{@code system_warning} / {@code system_caution}: any systems alert (Overstress, a System Probe) at WARNING,
+ *       or at CAUTION or above.</li>
+ *   <li>{@code all_warning} / {@code all_caution}: the same over GPWS and systems together.</li>
+ *   <li>{@code system:<id>}: one systems group (overstress, low_fluid, low_energy); red at WARNING.</li>
+ *   <li>{@code probe:<label>}: the System Probes with that label; red at WARNING.</li>
  * </ul>
- * Buzzers use only {@code caution} ("todos os alertas") and {@code warning} ("só vermelhos").
+ * Buzzers choose GPWS, systems or all, each for every alert or only red ones.
  */
 public final class LampIndication {
     public static final String WARNING = "warning";
@@ -29,6 +36,14 @@ public final class LampIndication {
     public static final String REDSTONE_LINK = "redstone_link";
     public static final String LUA = "lua";
     public static final String TEST = "test";
+    public static final String SYSTEM_WARNING = "system_warning";
+    public static final String SYSTEM_CAUTION = "system_caution";
+    public static final String ALL_WARNING = "all_warning";
+    public static final String ALL_CAUTION = "all_caution";
+    public static final String SYSTEM = "system:";
+    public static final String PROBE = "probe:";
+    /** Alert channel the table derives from GPWS and systems together. */
+    public static final String ALL_CHANNEL = "alert.any";
     public static final String SOURCE_REDSTONE_LINK = "redstone_link";
     public static final String SOURCE_LUA = "lua";
     /** Flip when the Redstone Link mode ships: the scroll cycle and the screen start offering it. */
@@ -45,7 +60,16 @@ public final class LampIndication {
             case SOURCE_LUA -> LUA;
             default -> {
                 String channel = module.alertChannel();
-                if (channel.equals("gpws.any")) yield module.minimumSeverity() >= 3 ? WARNING : CAUTION;
+                boolean red = module.minimumSeverity() >= 3;
+                if (channel.equals("gpws.any")) yield red ? WARNING : CAUTION;
+                if (channel.equals(SystemAlertChannel.ANY)) yield red ? SYSTEM_WARNING : SYSTEM_CAUTION;
+                if (channel.equals(ALL_CHANNEL)) yield red ? ALL_WARNING : ALL_CAUTION;
+                if (channel.startsWith(SystemAlertChannel.PROBE_PREFIX)) {
+                    yield PROBE + channel.substring(SystemAlertChannel.PROBE_PREFIX.length());
+                }
+                if (channel.startsWith(SystemAlertChannel.PREFIX)) {
+                    yield SYSTEM + channel.substring(SystemAlertChannel.PREFIX.length());
+                }
                 if (channel.equals("gpws." + AlertChannel.SENSOR_FAIL.id())) yield INOP;
                 yield FUNCTION + channel.substring("gpws.".length());
             }
@@ -61,14 +85,60 @@ public final class LampIndication {
         return List.copyOf(result);
     }
 
+    /** Systems groups a lamp can follow one by one. */
+    public static List<String> systemFunctions() {
+        List<String> result = new ArrayList<>();
+        for (SystemAlertChannel channel : SystemAlertChannel.values()) result.add(SYSTEM + channel.id());
+        return List.copyOf(result);
+    }
+
+    /** Buzzer choices: GPWS, systems and all, each for every alert or for red ones only. */
+    public static final List<String> BUZZER_CHOICES = List.of(CAUTION, WARNING, SYSTEM_CAUTION, SYSTEM_WARNING,
+            ALL_CAUTION, ALL_WARNING);
+
     /** Every indication a player may pick for this module type, in screen order. */
     public static List<String> choices(String moduleType) {
-        if (moduleType.equals("buzzer")) return List.of(CAUTION, WARNING);
+        return choices(moduleType, List.of());
+    }
+
+    /**
+     * Every indication a player may pick, with one {@code probe:<label>} per System Probe label on the network
+     * (labels come from the player, so the list is not fixed).
+     */
+    public static List<String> choices(String moduleType, List<String> probeLabels) {
+        if (moduleType.equals("buzzer")) return BUZZER_CHOICES;
         List<String> result = new ArrayList<>(List.of(WARNING, CAUTION, INOP));
         result.addAll(functions());
+        result.add(SYSTEM_WARNING);
+        result.add(SYSTEM_CAUTION);
+        result.addAll(systemFunctions());
+        for (String label : probeLabels) {
+            if (validProbe(PROBE + label) && !result.contains(PROBE + label)) result.add(PROBE + label);
+        }
+        result.add(ALL_WARNING);
+        result.add(ALL_CAUTION);
         result.add(REDSTONE_LINK);
         result.add(LUA);
         return List.copyOf(result);
+    }
+
+    /** Whether a player may pick this one for the module type, whatever labels are on the network now. */
+    public static boolean offered(String moduleType, String indication) {
+        if (indication == null) return false;
+        if (!moduleType.equals("buzzer") && validProbe(indication)) return true;
+        return choices(moduleType).contains(indication);
+    }
+
+    /** A {@code probe:<label>} whose label a System Probe could carry. */
+    public static boolean validProbe(String indication) {
+        if (indication == null || !indication.startsWith(PROBE)) return false;
+        String label = indication.substring(PROBE.length());
+        return !label.isEmpty() && SystemProbeConfig.sanitizeLabel(label).equals(label);
+    }
+
+    /** The label of a {@code probe:<label>} indication, or null. */
+    public static String probeLabel(String indication) {
+        return validProbe(indication) ? indication.substring(PROBE.length()) : null;
     }
 
     public static boolean available(String indication) {
@@ -77,8 +147,8 @@ public final class LampIndication {
 
     /** The wrench scroll cycle: the main indications only; anything else restarts at Alerta GPWS. */
     public static String next(String moduleType, String current, int direction) {
-        List<String> cycle = new ArrayList<>(moduleType.equals("buzzer") ? List.of(CAUTION, WARNING)
-                : List.of(WARNING, CAUTION));
+        List<String> cycle = new ArrayList<>(moduleType.equals("buzzer") ? BUZZER_CHOICES
+                : List.of(WARNING, CAUTION, SYSTEM_WARNING, SYSTEM_CAUTION));
         if (!moduleType.equals("buzzer")) {
             if (REDSTONE_LINK_AVAILABLE) cycle.add(REDSTONE_LINK);
             cycle.add(LUA);
@@ -105,6 +175,16 @@ public final class LampIndication {
         if (indication.startsWith(FUNCTION) && functions().contains(indication)) {
             return Optional.of(new Fields("gpws", "gpws." + indication.substring(FUNCTION.length()), 2));
         }
+        if (indication.equals(SYSTEM_WARNING)) return Optional.of(new Fields("gpws", SystemAlertChannel.ANY, 3));
+        if (indication.equals(SYSTEM_CAUTION)) return Optional.of(new Fields("gpws", SystemAlertChannel.ANY, 2));
+        if (indication.equals(ALL_WARNING)) return Optional.of(new Fields("gpws", ALL_CHANNEL, 3));
+        if (indication.equals(ALL_CAUTION)) return Optional.of(new Fields("gpws", ALL_CHANNEL, 2));
+        if (indication.startsWith(SYSTEM) && systemFunctions().contains(indication)) {
+            return Optional.of(new Fields("gpws", SystemAlertChannel.PREFIX + indication.substring(SYSTEM.length()), 2));
+        }
+        if (validProbe(indication)) {
+            return Optional.of(new Fields("gpws", SystemAlertChannel.probeChannel(probeLabel(indication)), 2));
+        }
         return Optional.empty();
     }
 
@@ -113,8 +193,10 @@ public final class LampIndication {
      * while cautioning, red while warning. {@code severity} is the module's current severity (0-3).
      */
     public static Color color(String indication, int severity) {
-        if (indication.equals(WARNING) || indication.equals(TEST)) return Color.RED;
-        if (indication.startsWith(FUNCTION) && severity >= 3) return Color.RED;
+        if (indication.equals(WARNING) || indication.equals(TEST) || indication.equals(SYSTEM_WARNING)
+                || indication.equals(ALL_WARNING)) return Color.RED;
+        if ((indication.startsWith(FUNCTION) || indication.startsWith(SYSTEM) || indication.startsWith(PROBE))
+                && severity >= 3) return Color.RED;
         return Color.AMBER;
     }
 }

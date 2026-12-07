@@ -15,6 +15,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.ChatFormatting;
 import org.jetbrains.annotations.Nullable;
@@ -27,18 +28,30 @@ import java.util.UUID;
  * Wire connector or support. Holds a copy of every route passing through it, relative to itself; the first
  * connector of a route draws it. No ticker: validation after loads is queued in {@link WireMaintenance}.
  */
-public final class WireNodeBlockEntity extends BlockEntity implements TransformableBlockEntity, IHaveGoggleInformation {
+public class WireNodeBlockEntity extends BlockEntity implements TransformableBlockEntity, IHaveGoggleInformation {
     private static final Codec<List<WireRoute>> ROUTES = WireRoute.CODEC.listOf();
     private List<WireRoute> routes = List.of();
     /** Client-only cache owned by the renderer, dropped whenever routes change. */
     @Nullable public Object renderCache;
 
     public WireNodeBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlocks.WIRE_NODE_ENTITY.get(), pos, state);
+        this(ModBlocks.WIRE_NODE_ENTITY.get(), pos, state);
+    }
+
+    /** For a device that is its own connector (the System Probe). */
+    protected WireNodeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     public boolean isConnector() {
-        return getBlockState().getBlock() instanceof WireConnectorBlock;
+        return WireNodeBlock.isConnector(getBlockState());
+    }
+
+    /** The device this connector joins to the network. */
+    public BlockPos wireHost() {
+        BlockState state = getBlockState();
+        return state.getBlock() instanceof WireNodeBlock node ? node.wireHost(state, worldPosition)
+                : WireNodeBlock.host(state, worldPosition);
     }
 
     public List<WireRoute> routes() {

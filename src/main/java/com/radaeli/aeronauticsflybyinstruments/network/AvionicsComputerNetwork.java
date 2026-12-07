@@ -7,6 +7,9 @@ import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsComputerStatus;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsSensor;
 import com.radaeli.aeronauticsflybyinstruments.avionics.GpwsSensitivity;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelSpatial;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlerts;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.api.distmarker.Dist;
@@ -61,9 +64,22 @@ public final class AvionicsComputerNetwork {
             functions.add(new AvionicsComputerScreenPayload.FunctionLine(channel.id(), lower(reading.state()),
                     lower(reading.severity()), evaluation.reasons().getOrDefault(channel, "")));
         }
+        List<AvionicsComputerScreenPayload.SystemLine> systems = new ArrayList<>();
+        for (SystemSource source : computer.systemSources()) {
+            systems.add(new AvionicsComputerScreenPayload.SystemLine(source.type(), source.label(), source.status(),
+                    source.kind(), source.ratio(), source.value(), source.capacity(), source.unit(),
+                    source.severity()));
+        }
+        List<AvionicsComputerScreenPayload.FunctionLine> systemAlerts = new ArrayList<>();
+        var systemEvaluation = computer.systemEvaluation();
+        for (SystemAlertChannel channel : SystemAlertChannel.values()) {
+            SystemAlerts.ChannelState state = systemEvaluation.channel(channel);
+            systemAlerts.add(new AvionicsComputerScreenPayload.FunctionLine(channel.id(), state.state().id(),
+                    SystemAlerts.severityId(state.severity()), ""));
+        }
         return new AvionicsComputerScreenPayload(position.immutable(), status.level().id(), status.channelId(),
                 lower(computer.configuration().sensitivity()), lower(evaluation.phase()),
-                lower(computer.latestSample().networkStatus()), sensors, functions);
+                lower(computer.latestSample().networkStatus()), sensors, functions, systems, systemAlerts);
     }
 
     private static void apply(AvionicsComputerBlockEntity computer, String action, String value) {
@@ -80,6 +96,10 @@ public final class AvionicsComputerNetwork {
                         computer.setInhibited(channel, !computer.configuration().inhibited(channel));
                     }
                 }
+            }
+            case "system_inhibit" -> {
+                SystemAlertChannel.byId(value).ifPresent(channel ->
+                        computer.setSystemInhibited(channel, !computer.systemInhibited(channel)));
             }
             default -> { } // "refresh" only resends the snapshot.
         }

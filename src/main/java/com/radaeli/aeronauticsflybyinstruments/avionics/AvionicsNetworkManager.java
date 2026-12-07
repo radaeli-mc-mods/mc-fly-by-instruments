@@ -6,7 +6,6 @@ import com.radaeli.aeronauticsflybyinstruments.config.ModConfig;
 import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
-import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -178,7 +177,7 @@ public final class AvionicsNetworkManager {
             if (!isLoaded(pos) || !(level.getBlockEntity(pos) instanceof WireNodeBlockEntity node) || !node.isConnector()) {
                 return null;
             }
-            return new WireConnectorView(WireNodeBlock.host(node.getBlockState(), pos), node.farEnds());
+            return new WireConnectorView(node.wireHost(), node.farEnds());
         }
         @Override public List<BlockPos> docked(BlockPos pos) {
             if (!isLoaded(pos)) return List.of();

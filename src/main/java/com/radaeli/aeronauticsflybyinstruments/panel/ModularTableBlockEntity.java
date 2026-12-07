@@ -39,6 +39,9 @@ import java.util.UUID;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkStatus;
 import com.radaeli.aeronauticsflybyinstruments.avionics.ReadingStatus;
 import com.radaeli.aeronauticsflybyinstruments.sound.PanelAudio;
+import com.radaeli.aeronauticsflybyinstruments.systems.GaugeModuleLogic;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemSource;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemSources;
 
 public final class ModularTableBlockEntity extends BlockEntity implements AvionicsEndpoint, AvionicsSignalProvider {
     private PanelGrid grid = new PanelGrid();
@@ -67,7 +70,16 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private long lastFmsSignalUpdate = Long.MIN_VALUE;
     /** Nose of the connected Reference Unit, for the FMS. Derived on the server and synced, never saved. */
     private Direction aircraftNose;
+    /** Alert severities read from the cable: {@code gpws.*}, {@code system.*} and the derived {@code alert.any}. */
     private Map<String, Integer> gpwsSeverities = Map.of();
+    private java.util.List<String> probeLabels = java.util.List.of();
+    /** What each Gauge Module follows, by origin cell ({@link GaugeModuleLogic} keys); absent means auto. */
+    private final Map<Integer, String> gaugeSources = new HashMap<>();
+    /** What each Gauge Module shows, by origin cell: sampled on the server, synced to the clients. */
+    private final Map<Integer, GaugeModuleLogic.Display> gaugeDisplays = new HashMap<>();
+    /** Sources the gauges could follow, relative to this table (server, refreshed at each sample). */
+    private java.util.List<GaugeModuleLogic.Option> gaugeOptions = java.util.List.of();
+    private long lastGaugeSample = Long.MIN_VALUE;
     private NetworkStatus alertNetworkStatus = NetworkStatus.DISCONNECTED;
     private boolean gpwsAvailable;
     private boolean muted;
@@ -128,8 +140,22 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         }
         if (module.alertChannel().equals(INOP_CHANNEL)) return inopActive();
         return com.radaeli.aeronauticsflybyinstruments.panel.PanelAlertLogic.active(
-                gpwsSeverities.getOrDefault(module.alertChannel(), 0), module.minimumSeverity());
+                alertSeverity(module.alertChannel()), module.minimumSeverity());
     }
+
+    /** Severity of an alert channel on the panel now; probe labels match whatever their case. */
+    public int alertSeverity(String channel) {
+        return gpwsSeverities.getOrDefault(alertKey(channel), 0);
+    }
+
+    /** Key of an alert channel in {@link #gpwsSeverities}: System Probe labels are case-insensitive. */
+    static String alertKey(String channel) {
+        return channel.startsWith(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PROBE_PREFIX)
+                ? channel.toLowerCase(java.util.Locale.ROOT) : channel;
+    }
+
+    /** System Probe labels on the panel's network, as their probes spell them (server side). */
+    public java.util.List<String> probeLabels() { return probeLabels; }
 
     private static final String INOP_CHANNEL = "gpws.sensor_fail";
 
@@ -158,7 +184,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         var target = grid.at(column, row);
         if (target.isEmpty() || !(isLampModule(target.get()) || target.get().type().equals("buzzer"))) return false;
         String type = isLampModule(target.get()) ? "lamp" : "buzzer";
-        if (!LampIndication.choices(type).contains(indication) || !LampIndication.available(indication)) return false;
+        if (!LampIndication.offered(type, indication) || !LampIndication.available(indication)) return false;
         var fields = LampIndication.fields(indication).orElseThrow();
         return configureAlertModule(column, row, fields.source(), fields.alertChannel(), fields.minimumSeverity());
     }
@@ -172,7 +198,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             return lampColor(module) == LampIndication.Color.RED ? 3 : 2;
         }
         if (module.alertChannel().equals(INOP_CHANNEL)) return 2;
-        return gpwsSeverities.getOrDefault(module.alertChannel(), 0);
+        return alertSeverity(module.alertChannel());
     }
 
     public NetworkStatus alertNetworkStatus() { return alertNetworkStatus; }
@@ -721,6 +747,93 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         return true;
     }
 
+    // --- Gauge Module -------------------------------------------------------------------------
+
+    public static final String GAUGE = "gauge";
+
+    public boolean placeGauge(int column, int row, boolean vertical) {
+        return placeModule(new PanelGrid.Module(GAUGE, column, row, vertical ? 1 : 2, vertical ? 2 : 1, "test", 0.5,
+                "gpws", "gpws.any", 2, 100, Direction.NORTH, vertical ? 1 : 0), true);
+    }
+
+    private java.util.Optional<PanelGrid.Module> gaugeModule(int column, int row) {
+        return grid.at(column, row).filter(found -> found.type().equals(GAUGE));
+    }
+
+    /** The source key of the Gauge Module covering this cell ({@code ""} for auto), or empty without one. */
+    public java.util.Optional<String> gaugeSourceAt(int column, int row) {
+        return gaugeModule(column, row).map(module -> gaugeSources.getOrDefault(cellKey(module.column(), module.row()),
+                GaugeModuleLogic.AUTO));
+    }
+
+    /** What the Gauge Module covering this cell shows now (the synced state on clients). */
+    public GaugeModuleLogic.Display gaugeDisplayAt(int column, int row) {
+        return gaugeModule(column, row).map(module -> gaugeDisplays.getOrDefault(cellKey(module.column(), module.row()),
+                GaugeModuleLogic.Display.NO_SOURCE)).orElse(GaugeModuleLogic.Display.NO_SOURCE);
+    }
+
+    /** Sources the gauges of this table may follow, keys relative to it (server side). */
+    public java.util.List<GaugeModuleLogic.Option> gaugeOptions() { return gaugeOptions; }
+
+    public boolean setGaugeSource(int column, int row, String key) {
+        if (!GaugeModuleLogic.validKey(key)) return false;
+        var module = gaugeModule(column, row).orElse(null);
+        if (module == null) return false;
+        int cell = cellKey(module.column(), module.row());
+        String previous = gaugeSources.getOrDefault(cell, GaugeModuleLogic.AUTO);
+        if (previous.equals(key)) return true;
+        if (key.isEmpty()) gaugeSources.remove(cell); else gaugeSources.put(cell, key);
+        lastGaugeSample = Long.MIN_VALUE;
+        if (level instanceof ServerLevel serverLevel) sampleGauges(serverLevel, serverLevel.getGameTime(), true);
+        changed("configured", module);
+        return true;
+    }
+
+    /** Reads the gauges' sources now (a player opened a gauge screen). */
+    public void refreshGauges() {
+        if (level instanceof ServerLevel serverLevel) sampleGauges(serverLevel, serverLevel.getGameTime(), true);
+    }
+
+    /** Reads the network for every gauge at the scan interval; clients hear only of visible changes. */
+    private void sampleGauges(ServerLevel serverLevel, long now, boolean force) {
+        var gauges = grid.modules().stream().filter(module -> module.type().equals(GAUGE)).toList();
+        if (gauges.isEmpty()) {
+            gaugeOptions = java.util.List.of();
+            if (!gaugeDisplays.isEmpty()) gaugeDisplays.clear();
+            return;
+        }
+        int interval = ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get();
+        if (!force && lastGaugeSample != Long.MIN_VALUE && now - lastGaugeSample < interval) return;
+        lastGaugeSample = now;
+        java.util.List<SystemSource> sources = gaugeSources(serverLevel);
+        gaugeOptions = GaugeModuleLogic.options(sources);
+        boolean changed = false;
+        Map<Integer, GaugeModuleLogic.Display> updated = new HashMap<>();
+        for (var module : gauges) {
+            int cell = cellKey(module.column(), module.row());
+            var display = GaugeModuleLogic.display(gaugeSources.getOrDefault(cell, GaugeModuleLogic.AUTO), sources);
+            var previous = gaugeDisplays.get(cell);
+            // Keep what the clients have while the change is too small to see.
+            updated.put(cell, display.differsVisibly(previous) ? display : previous);
+            if (display.differsVisibly(previous)) changed = true;
+        }
+        if (!updated.keySet().equals(gaugeDisplays.keySet())) changed = true;
+        gaugeDisplays.clear();
+        gaugeDisplays.putAll(updated);
+        if (changed) syncClient();
+    }
+
+    /** Systems sources on the panel's cable network, coordinates relative to this table. */
+    private java.util.List<SystemSource> gaugeSources(ServerLevel serverLevel) {
+        var network = connectedSource(serverLevel, TablePanel.of(this));
+        if (network.topology().status() != NetworkStatus.CONNECTED) return java.util.List.of();
+        BlockPos origin = network.position();
+        int dx = origin.getX() - worldPosition.getX(), dy = origin.getY() - worldPosition.getY(),
+                dz = origin.getZ() - worldPosition.getZ();
+        return SystemSources.gather(serverLevel, origin, network.topology().devices(), this).stream()
+                .map(source -> source.offset(dx, dy, dz)).toList();
+    }
+
     // --- Attitude Indicator ----------------------------------------------------------------
 
     /** Ticks between samples of the attitude feed (10 Hz): the clients smooth between them. */
@@ -963,6 +1076,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             }
         }
         table.sampleAttitudeIndicators(level, now);
+        table.sampleGauges(level, now, false);
         table.tickInputModules(now);
         var panel = TablePanel.of(table);
         panel.tickAlerts(table, now, interval, () -> sampleGpwsAlerts(level, panel),
@@ -1024,21 +1138,30 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         BlockPos source = network.position();
         var topology = network.topology();
         Map<String, Integer> updated = new HashMap<>();
+        java.util.TreeSet<String> labels = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         boolean foundGpws = false;
         if (topology.status() == NetworkStatus.CONNECTED) {
             for (AvionicsNetworkManager.ConnectedSignal signal :
                     AvionicsNetworkManager.connectedSignals(serverLevel, source)) {
                 String channel = signal.channel().name();
-                if (!channel.startsWith("gpws.")) continue;
-                foundGpws = true;
+                boolean gpws = channel.startsWith("gpws.");
+                boolean system = channel.startsWith(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PREFIX);
+                if (!gpws && !system) continue;
+                if (gpws) foundGpws = true;
+                String probePrefix = com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PROBE_PREFIX;
+                if (channel.startsWith(probePrefix)) labels.add(channel.substring(probePrefix.length()));
                 var reading = signal.channel().reading();
                 if (reading.status() != ReadingStatus.VALID || reading.value().isEmpty()) continue;
                 int severity = reading.value().filter(Integer.class::isInstance).map(Integer.class::cast).orElse(0);
-                updated.merge(channel, severity, Math::max);
+                updated.merge(alertKey(channel), severity, Math::max);
             }
         }
+        updated.put(LampIndication.ALL_CHANNEL, Math.max(updated.getOrDefault("gpws.any", 0),
+                updated.getOrDefault(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.ANY, 0)));
+        var probeLabels = java.util.List.copyOf(labels);
         Map<String, Integer> nowActive = new HashMap<>();
         for (var member : members) {
+            member.probeLabels = probeLabels;
             member.applyGpws(Map.copyOf(updated), topology.status(), foundGpws, nowActive);
         }
         boolean newOrEscalated = PanelAlertLogic.hasNewOrEscalated(nowActive, leader.activeSoundAlerts);
@@ -1060,13 +1183,15 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             if (module.outputSource().equals("gpws") && module.type().equals("buzzer")
                     && isModuleActive(module)) {
                 String moduleKey = worldPosition.asLong() + ":" + module.column() + "," + module.row() + "|";
-                if (module.alertChannel().equals("gpws.any")) {
+                if (isAggregate(module.alertChannel())) {
+                    // Each alert behind an "any" counts on its own, so a new one sounds even while another holds.
                     gpwsSeverities.forEach((channel, severity) -> {
-                        if (!channel.equals("gpws.any") && severity >= module.minimumSeverity())
+                        if (!isAggregate(channel) && covers(module.alertChannel(), channel)
+                                && severity >= module.minimumSeverity())
                             nowActive.put(moduleKey + channel, severity);
                     });
                 } else {
-                    nowActive.put(moduleKey + module.alertChannel(), moduleSeverity(module));
+                    nowActive.put(moduleKey + alertKey(module.alertChannel()), moduleSeverity(module));
                 }
             }
         }
@@ -1074,6 +1199,28 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             syncClient();
             peripheral.events().alertOutputsChanged();
         }
+    }
+
+    /** An "any" channel: GPWS, systems or both. */
+    static boolean isAggregate(String channel) {
+        return channel.equals("gpws.any") || channel.equals(LampIndication.ALL_CHANNEL)
+                || channel.equals(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.ANY);
+    }
+
+    /**
+     * Whether an aggregate takes in one alert channel. Probe labels are left out of the systems groups: they are
+     * already in Low Fluid or Low Energy, and counting both would sound one tank twice.
+     */
+    static boolean covers(String aggregate, String channel) {
+        String system = com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PREFIX;
+        boolean probe = channel.startsWith(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PROBE_PREFIX);
+        boolean gpws = channel.startsWith("gpws.");
+        boolean systems = channel.startsWith(system) && !probe;
+        return switch (aggregate) {
+            case "gpws.any" -> gpws;
+            case LampIndication.ALL_CHANNEL -> gpws || systems;
+            default -> systems;
+        };
     }
 
     /** Pops modules whose footprint lost a table under it (a safety net behind onRemove). */
@@ -1166,6 +1313,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 attitudeModules.remove(cellKey(module.column(), module.row()));
                 attitudeSent.remove(cellKey(module.column(), module.row()));
             }
+            if (module.type().equals(GAUGE)) {
+                gaugeSources.remove(cellKey(module.column(), module.row()));
+                gaugeDisplays.remove(cellKey(module.column(), module.row()));
+            }
             if (isLampModule(module)) {
                 lampLinkData.remove(cellKey(module.column(), module.row()));
                 lampLinkPowers.remove(cellKey(module.column(), module.row()));
@@ -1226,6 +1377,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = attitudeModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AttitudeData", data.save());
             }
+            if (module.type().equals(GAUGE)) {
+                String source = gaugeSources.get(cellKey(module.column(), module.row()));
+                if (source != null) entry.putString("GaugeSource", source);
+            }
             if (isLampModule(module)) {
                 var link = lampLinkData.get(cellKey(module.column(), module.row()));
                 if (link != null) entry.put("LampLinkData", link.save(registries));
@@ -1251,6 +1406,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         installationTokens.clear();
         fmsModules.clear();
         attitudeModules.clear();
+        gaugeSources.clear();
         lampLinkData.clear();
         lampLinkPowers.clear();
         luaLampStates.clear();
@@ -1273,7 +1429,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     && (width == 2 && (height == 3 || height == 2) || width == 3 && height == 2);
             boolean validAttitude = type.equals(PanelCoordinates.ATTITUDE_INDICATOR) && width == 2 && height == 2;
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
-            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput) {
+            boolean validGauge = type.equals(GAUGE) && (width == 2 && height == 1 || width == 1 && height == 2);
+            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput || validGauge) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";
                 double threshold = entry.contains("Threshold", Tag.TAG_DOUBLE) ? entry.getDouble("Threshold") : 0.5;
                 String outputSource = entry.contains("OutputSource", Tag.TAG_STRING)
@@ -1317,6 +1474,11 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                         if (entry.contains("LuaLampData", Tag.TAG_COMPOUND)) {
                             luaLampStates.put(cellKey(column, row),
                                     LuaLampState.load(entry.getCompound("LuaLampData")));
+                        }
+                    } else if (restored && validGauge) {
+                        String source = entry.getString("GaugeSource");
+                        if (!source.isEmpty() && GaugeModuleLogic.validKey(source)) {
+                            gaugeSources.put(cellKey(column, row), source);
                         }
                     } else if (restored && validInput) {
                         inputModules.put(cellKey(column, row), entry.contains("InputData", Tag.TAG_COMPOUND)
@@ -1402,6 +1564,19 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 }
             }
         }
+        if (tag.contains("GaugeDisplays", Tag.TAG_LIST)) {
+            gaugeDisplays.clear();
+            var gauges = tag.getList("GaugeDisplays", Tag.TAG_COMPOUND);
+            for (int i = 0; i < gauges.size(); i++) {
+                var entry = gauges.getCompound(i);
+                int column = entry.getInt("Column"), row = entry.getInt("Row");
+                if (column < 0 || column >= PanelGrid.SIZE || row < 0 || row >= PanelGrid.SIZE
+                        || gaugeModule(column, row).isEmpty()) continue;
+                gaugeDisplays.put(cellKey(column, row), new GaugeModuleLogic.Display(entry.getString("Status"),
+                        entry.getString("Kind"), entry.getString("Label"), entry.getFloat("Ratio"),
+                        entry.getInt("Severity")));
+            }
+        }
         if (level != null && !level.isClientSide) refreshLinkBridge();
     }
 
@@ -1446,6 +1621,19 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         var alerts = new CompoundTag();
         gpwsSeverities.forEach(alerts::putInt);
         tag.put("AlertSeverities", alerts);
+        var gauges = new ListTag();
+        gaugeDisplays.forEach((key, display) -> {
+            var entry = new CompoundTag();
+            entry.putInt("Column", key % PanelGrid.SIZE);
+            entry.putInt("Row", key / PanelGrid.SIZE);
+            entry.putString("Status", display.status());
+            entry.putString("Kind", display.kind());
+            entry.putString("Label", display.label());
+            entry.putFloat("Ratio", display.ratio());
+            entry.putInt("Severity", display.severity());
+            gauges.add(entry);
+        });
+        tag.put("GaugeDisplays", gauges);
         tag.putString("AlertNetwork", alertNetworkStatus.name());
         tag.putBoolean("AlertAvailable", gpwsAvailable);
         tag.putBoolean("AlertMuted", muted);

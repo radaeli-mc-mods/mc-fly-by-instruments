@@ -30,6 +30,7 @@ public final class PanelClient {
         event.register(ModularTableRenderer.BUTTON_CAP_ON);
         event.register(ModularTableRenderer.DIAL_HOUSING);
         event.register(ModularTableRenderer.DIAL_KNOB);
+        event.register(ModularTableRenderer.GAUGE_HOUSING);
     }
     private static void registerRenderBuffers(RegisterRenderBuffersEvent event) {
         event.registerRenderBuffer(LampModuleRenderer.EMISSIVE);

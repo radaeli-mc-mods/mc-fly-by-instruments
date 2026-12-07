@@ -35,8 +35,38 @@ class LampIndicationTest {
     }
 
     @Test
-    void buzzersOnlyChooseBetweenAllAlertsAndRedOnly() {
-        assertEquals(java.util.List.of("caution", "warning"), LampIndication.choices("buzzer"));
+    void buzzersChooseGpwsSystemsOrAllEachForEveryAlertOrRedOnly() {
+        assertEquals(java.util.List.of("caution", "warning", "system_caution", "system_warning", "all_caution",
+                "all_warning"), LampIndication.choices("buzzer"));
+        assertEquals("warning", LampIndication.next("buzzer", "caution", 1));
+        assertEquals("system_caution", LampIndication.next("buzzer", "warning", 1));
+        assertEquals("caution", LampIndication.next("buzzer", "all_warning", 1));
+    }
+
+    @Test
+    void systemsIndicationsMapOntoTheSystemChannels() {
+        assertEquals("system_warning", LampIndication.of(module("lamp", "gpws", "system.any", 3)));
+        assertEquals("system_caution", LampIndication.of(module("lamp", "gpws", "system.any", 2)));
+        assertEquals("all_warning", LampIndication.of(module("buzzer", "gpws", "alert.any", 3)));
+        assertEquals("system:overstress", LampIndication.of(module("lamp", "gpws", "system.overstress", 2)));
+        assertEquals("probe:Fuel", LampIndication.of(module("lamp", "gpws", "system.probe:Fuel", 2)));
+        assertEquals("system.probe:Left tank", LampIndication.fields("probe:Left tank").orElseThrow().alertChannel());
+        assertTrue(LampIndication.choices("lamp").containsAll(java.util.List.of("system:overstress",
+                "system:low_fluid", "system:low_energy", "system_warning", "all_caution")));
+    }
+
+    @Test
+    void probeLabelsAreOfferedFromTheNetworkAndAcceptedWhenValid() {
+        var choices = LampIndication.choices("lamp", java.util.List.of("Fuel", "Battery", "Left tank"));
+        assertTrue(choices.containsAll(java.util.List.of("probe:Fuel", "probe:Battery", "probe:Left tank")));
+        assertTrue(LampIndication.offered("lamp", "probe:Aux"), "a probe may be off the network for a moment");
+        assertFalse(LampIndication.offered("buzzer", "probe:Fuel"));
+        assertFalse(LampIndication.offered("lamp", "probe:"));
+        assertFalse(LampIndication.offered("lamp", "probe:bad;label"));
+        assertEquals(LampIndication.Color.RED, LampIndication.color("probe:Fuel", 3));
+        assertEquals(LampIndication.Color.AMBER, LampIndication.color("probe:Fuel", 2));
+        assertEquals(LampIndication.Color.RED, LampIndication.color("system_warning", 0));
+        assertEquals(LampIndication.Color.AMBER, LampIndication.color("all_caution", 3));
     }
 
     @Test
@@ -46,7 +76,9 @@ class LampIndicationTest {
         assertTrue(LampIndication.available("redstone_link"));
         assertTrue(LampIndication.available("lua"));
         assertEquals("caution", LampIndication.next("lamp", "warning", 1));
-        assertEquals("redstone_link", LampIndication.next("lamp", "caution", 1));
+        assertEquals("system_warning", LampIndication.next("lamp", "caution", 1));
+        assertEquals("system_caution", LampIndication.next("lamp", "system_warning", 1));
+        assertEquals("redstone_link", LampIndication.next("lamp", "system_caution", 1));
         assertEquals("lua", LampIndication.next("lamp", "redstone_link", 1));
         assertEquals("warning", LampIndication.next("lamp", "lua", 1));
         assertEquals("redstone_link", LampIndication.next("lamp", "lua", -1));

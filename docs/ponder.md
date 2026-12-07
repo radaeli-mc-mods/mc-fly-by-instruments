@@ -12,7 +12,7 @@ Hover a supported item in your inventory and hold the **Ponder** key shown by Cr
 | Detecting obstacles ahead | Terrain Scanner |
 | Separating front, left and right | Advanced Terrain Scanner |
 | Bringing readings into the cockpit | Any of the three sensors |
-| Installing the avionics network | Avionics Wire, Wire Connector, Wire Support |
+| Installing the avionics network | Avionics Wire, Wire Connector, Wire Support, Create Speedometer, Create Stressometer |
 | Inspecting and repairing wires | Avionics Wire, Wire Connector, Wire Support |
 | Building your first GPWS protection | Avionics Computer, Modular Table |
 | Expanding protection with scanners | Avionics Computer, either Terrain Scanner |
@@ -23,10 +23,14 @@ Hover a supported item in your inventory and hold the **Ponder** key shown by Cr
 | Reading the artificial horizon | Attitude Indicator, Attitude Reference Unit, Modular Table |
 | Sources, tapes and ATT flags | Attitude Indicator, Attitude Reference Unit, Radar Altimeter |
 | Showing readings on Create displays | Radar Altimeter, either Terrain Scanner, Avionics Computer, Attitude Reference Unit, Modular Table |
+| Monitoring tanks and batteries | System Probe, Gauge Module |
+| Reading levels on the Gauge Module | System Probe, Gauge Module |
 
 For a first cockpit, watch the wire installation scene, then **Building your first GPWS protection**. Add the scanner expansion and panel tutorials as your cockpit grows. For navigation, follow the FMS tutorial through linking the compass and inserting it into an Aeronautics Navigation Table.
 
 For an artificial horizon, follow the three attitude scenes in order: **Setting the aircraft frame** (the Attitude Reference Unit: Nose, Up, level calibration, damping), **Reading the artificial horizon** (installing the Attitude Indicator on a table and reading pitch and bank) and **Sources, tapes and ATT flags** (the Radar Altimeter altitude tape and what each flag means). The scenes wire the unit straight to the table with a single wire between two Wire Connectors: the table is itself an endpoint of the avionics network, so an Avionics Computer is not needed for an artificial horizon.
+
+For fuel and batteries, watch **Monitoring tanks and batteries** (the System Probe, its own wire connector, names, limits and Systems alerts) and then **Reading levels on the Gauge Module**. The wire installation scene also shows Create Speedometers and Stressometers joining the network with a connector. See [aircraft-systems.md](aircraft-systems.md).
 
 To read instruments without redstone or a computer, watch **Showing readings on Create displays** ([display-link.md](display-link.md)). The text on the diorama's signs and Nixie Tubes is written by the scene.
 
@@ -52,7 +56,7 @@ Passe o mouse sobre um item compatível no inventário e segure a tecla **Ponder
 | Detectando obstáculos à frente | Terrain Scanner |
 | Separando frente, esquerda e direita | Advanced Terrain Scanner |
 | Levando leituras até o cockpit | Qualquer um dos três sensores |
-| Instalando a rede de aviônicos | Avionics Wire, Wire Connector, Wire Support |
+| Instalando a rede de aviônicos | Avionics Wire, Wire Connector, Wire Support, Speedometer e Stressometer do Create |
 | Inspecionando e corrigindo fios | Avionics Wire, Wire Connector, Wire Support |
 | Montando sua primeira proteção GPWS | Avionics Computer, Modular Table |
 | Ampliando a proteção com scanners | Avionics Computer, qualquer Terrain Scanner |
@@ -63,10 +67,14 @@ Passe o mouse sobre um item compatível no inventário e segure a tecla **Ponder
 | Lendo o horizonte artificial | Indicador de Atitude, Unidade de Referência de Atitude, Modular Table |
 | Fontes, fitas e bandeiras ATT | Indicador de Atitude, Unidade de Referência de Atitude, Radar Altimeter |
 | Mostrando leituras em telas do Create | Radar Altimeter, qualquer Terrain Scanner, Avionics Computer, Unidade de Referência de Atitude, Modular Table |
+| Monitorando tanques e baterias | System Probe, Gauge Module |
+| Lendo níveis no Gauge Module | System Probe, Gauge Module |
 
 Para a primeira cabine, assista à instalação dos fios e depois a **Montando sua primeira proteção GPWS**. Acrescente os tutoriais de scanners e painel conforme a cabine crescer. Para navegação, siga o tutorial do FMS até vincular a bússola e inseri-la numa Navigation Table do Aeronautics.
 
 Para um horizonte artificial, siga as três cenas de atitude em ordem: **Definindo o referencial da aeronave** (a Unidade de Referência de Atitude: Nariz, Acima, calibração de nível, amortecimento), **Lendo o horizonte artificial** (instalar o Indicador de Atitude numa mesa e ler pitch e bank) e **Fontes, fitas e bandeiras ATT** (a fita de altitude do Radar Altimeter e o que cada bandeira significa). As cenas ligam a unidade direto à mesa, com um único fio entre dois Wire Connectors: a mesa já é um ponto da rede de aviônicos, então um horizonte artificial não precisa de Avionics Computer.
+
+Para combustível e baterias, assista a **Monitorando tanques e baterias** (o System Probe, que é o próprio conector, nomes, limites e alertas Systems) e depois a **Lendo níveis no Gauge Module**. A cena de instalação dos fios também mostra Speedometers e Stressometers do Create entrando na rede com um conector. Veja [aircraft-systems.md](aircraft-systems.md).
 
 Para ler os instrumentos sem redstone nem computador, assista a **Mostrando leituras em telas do Create** ([display-link.md](display-link.md)). O texto das placas e dos Nixie Tubes do diorama é escrito pela cena.
 

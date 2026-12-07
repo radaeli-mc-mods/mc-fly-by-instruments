@@ -85,7 +85,7 @@ end
 
 Players without CC:Tweaked can show instrument readings with Create's Display Link:
 Avionics Computer (GPWS status and sensor health), Radar Altimeter, Terrain
-Scanners, Attitude Reference Unit and the FMS of a Modular Table. A link reads the
+Scanners, Attitude Reference Unit, System Probe, Systems status and the FMS of a Modular Table. A link reads the
 block it is attached to, not the cable network, so it needs no wire of its own. See
 [display-link.md](display-link.md) (Portuguese).
 
@@ -93,8 +93,14 @@ block it is attached to, not the cable network, so it needs no wire of its own. 
 
 Some blocks come from other mods and cannot implement our interfaces. `AvionicsEndpoints` adapts them, one class at a
 time, without changing the other mod: today the Simulated **Velocity Sensor** (`velocity_sensor`, channel
-`velocity.axial`, see [velocity-sensor-plan.md](velocity-sensor-plan.md)). A wire connector mounts on any face, so such
+`velocity.axial`, see [velocity-sensor-plan.md](velocity-sensor-plan.md)) and the Create **Speedometer**
+(`create_speedometer`, `kinetic.rpm`) and **Stressometer** (`create_stressometer`, `kinetic.stress_used`,
+`kinetic.stress_capacity`, `kinetic.stress_ratio`, `kinetic.overstressed`). A wire connector mounts on any face, so such
 a block joins the network the same way as ours.
+
+The **System Probe** (`system_probe`) reads fluid and energy through NeoForge capabilities and publishes `system.*`
+channels. It is its own wire connector (a `WireNodeBlock` whose wire host is itself), so wires end on its cap. These sources feed the Avionics Computer's Systems alerts and the Gauge Module; see
+[aircraft-systems.md](aircraft-systems.md) (Portuguese).
 
 ## Limits and persistence
 

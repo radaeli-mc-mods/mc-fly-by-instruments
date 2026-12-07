@@ -123,7 +123,7 @@ public final class PanelNetwork {
                 general ? active : placed.owner().isModuleActive(module) ? 1 : 0, summary,
                 general ? table.interactionToken() : placed.owner().moduleToken(module.column(), module.row()),
                 link.frequencies().first(), link.frequencies().second(), link.minPower(),
-                link.color().name().toLowerCase(Locale.ROOT)));
+                link.color().name().toLowerCase(Locale.ROOT), table.probeLabels()));
     }
 
     /** Wrench scroll: lamps/buzzers configure; dial steps with anything but a module in hand. */

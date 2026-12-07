@@ -14,13 +14,14 @@ import java.util.Objects;
 /**
  * Table screen state. General panel: {@code column == -1}, {@code litSummary} lists the lit lamps as
  * {@code type,column,row,indication,color} joined by {@code ;}. Module screen: its type, indication, volume,
- * and optional Lamp Redstone Link receiver settings.
+ * and optional Lamp Redstone Link receiver settings. {@code probeLabels} are the System Probe labels on the panel's
+ * network, offered as lamp indications.
  */
 public record PanelScreenPayload(BlockPos position, int column, int row, String moduleType, String indication,
                                  int volume, String status, boolean muted, int moduleCount, int activeCount,
                                  String litSummary, java.util.UUID interactionToken,
                                  ItemStack linkFirst, ItemStack linkSecond, int linkMinPower,
-                                 String linkColor) implements CustomPacketPayload {
+                                 String linkColor, java.util.List<String> probeLabels) implements CustomPacketPayload {
     public static final Type<PanelScreenPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             AeronauticsFlyByInstruments.MOD_ID, "panel_screen"));
     public static final StreamCodec<ByteBuf, PanelScreenPayload> STREAM_CODEC = StreamCodec.of(
@@ -33,12 +34,21 @@ public record PanelScreenPayload(BlockPos position, int column, int row, String 
                 litSummary, interactionToken, ItemStack.EMPTY, ItemStack.EMPTY, 1, "amber");
     }
 
+    public PanelScreenPayload(BlockPos position, int column, int row, String moduleType, String indication,
+                              int volume, String status, boolean muted, int moduleCount, int activeCount,
+                              String litSummary, java.util.UUID interactionToken,
+                              ItemStack linkFirst, ItemStack linkSecond, int linkMinPower, String linkColor) {
+        this(position, column, row, moduleType, indication, volume, status, muted, moduleCount, activeCount,
+                litSummary, interactionToken, linkFirst, linkSecond, linkMinPower, linkColor, java.util.List.of());
+    }
+
     public PanelScreenPayload {
         position = position.immutable();
         linkFirst = linkFirst == null ? ItemStack.EMPTY : linkFirst.copyWithCount(1);
         linkSecond = linkSecond == null ? ItemStack.EMPTY : linkSecond.copyWithCount(1);
         linkMinPower = Math.clamp(linkMinPower, 1, 15);
         linkColor = "red".equals(linkColor) ? "red" : "amber";
+        probeLabels = probeLabels == null ? java.util.List.of() : java.util.List.copyOf(probeLabels);
     }
 
     @Override
@@ -59,13 +69,14 @@ public record PanelScreenPayload(BlockPos position, int column, int row, String 
                 && ItemStack.isSameItemSameComponents(linkFirst, p.linkFirst)
                 && ItemStack.isSameItemSameComponents(linkSecond, p.linkSecond)
                 && linkMinPower == p.linkMinPower
-                && linkColor.equals(p.linkColor);
+                && linkColor.equals(p.linkColor)
+                && probeLabels.equals(p.probeLabels);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(position, column, row, moduleType, indication, volume, status, muted,
-                moduleCount, activeCount, litSummary, interactionToken, linkMinPower, linkColor);
+                moduleCount, activeCount, litSummary, interactionToken, linkMinPower, linkColor, probeLabels);
     }
 
     private static void encode(ByteBuf buf, PanelScreenPayload p) {
@@ -81,6 +92,8 @@ public record PanelScreenPayload(BlockPos position, int column, int row, String 
         FrequencyWire.writeStackIdentity(buf, p.linkSecond);
         ByteBufCodecs.VAR_INT.encode(buf, p.linkMinPower);
         ByteBufCodecs.STRING_UTF8.encode(buf, p.linkColor);
+        ByteBufCodecs.VAR_INT.encode(buf, p.probeLabels.size());
+        for (String label : p.probeLabels) ByteBufCodecs.STRING_UTF8.encode(buf, label);
     }
 
     private static PanelScreenPayload decode(ByteBuf buf) {
@@ -93,7 +106,14 @@ public record PanelScreenPayload(BlockPos position, int column, int row, String 
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.STRING_UTF8.decode(buf), token,
                 FrequencyWire.readStackIdentity(buf), FrequencyWire.readStackIdentity(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf));
+                ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), readLabels(buf));
+    }
+
+    private static java.util.List<String> readLabels(ByteBuf buf) {
+        int count = Math.min(ByteBufCodecs.VAR_INT.decode(buf), 256);
+        java.util.List<String> labels = new java.util.ArrayList<>(count);
+        for (int index = 0; index < count; index++) labels.add(ByteBufCodecs.STRING_UTF8.decode(buf));
+        return labels;
     }
 
     @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }

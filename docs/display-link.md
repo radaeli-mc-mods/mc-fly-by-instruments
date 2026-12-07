@@ -26,6 +26,8 @@ O texto é atualizado a cada 10 ticks.
 | Attitude Reference Unit | Aircraft Attitude | Reading, Format |
 | Avionics Computer | GPWS Status | Format |
 | Modular Table (com FMS) | FMS Navigation | Content, Format |
+| Avionics Computer | Systems Status | Format |
+| System Probe | System Probe | Format |
 
 **Format** tem duas opções: texto completo ou **compacto** (somente o valor), pensado
 para Nixie Tubes. Cada bloco de Nixie Tube mostra dois caracteres.
@@ -92,6 +94,18 @@ Um computador sem atualização recente aparece como INOP.
 Sem waypoint selecionado aparece `NO DEST`; sem FMS no painel, `NO FMS` (`---` no
 compacto). Um waypoint em outra dimensão mostra `---`. O link considera os FMS de
 todo o painel: prefere um com destino e, entre eles, o da mesa onde está encostado.
+
+### System Probe
+
+Completo: `Fuel: 42%` (o nome configurado no probe); compacto: `42`. Sem tanque ou
+bateria atrás, `Fuel: ---`; probe sem atualização recente, `Fuel: INOP`.
+
+### Systems Status (Avionics Computer)
+
+A primeira linha é o alerta Systems mais urgente (`WARNING: Fuel`,
+`CAUTION: OVERSTRESS`), as seguintes os demais, com `+N MORE` no que não couber.
+Sem alerta: `SYSTEMS: NORMAL`. Detalhes dos alertas em
+[aircraft-systems.md](aircraft-systems.md).
 
 ## Estados e idioma
 

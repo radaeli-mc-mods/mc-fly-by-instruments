@@ -13,7 +13,7 @@ public final class ModuleRotation {
     public static final int TURNS = 4;
     /** Every module type a player can mount. */
     public static final List<String> TYPES = List.of("lamp", "lamp_2x1", "buzzer", "fms",
-            PanelCoordinates.ATTITUDE_INDICATOR, PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL);
+            PanelCoordinates.ATTITUDE_INDICATOR, PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL, "gauge");
 
     /** Cells covered by a module. */
     public record Size(int width, int height) {}
@@ -29,7 +29,7 @@ public final class ModuleRotation {
     /** Footprint of an unturned module: the one its model is authored for. */
     public static Size baseSize(String type) {
         return switch (type) {
-            case "lamp_2x1" -> new Size(2, 1);
+            case "lamp_2x1", "gauge" -> new Size(2, 1);
             case "fms" -> new Size(2, 3);
             case PanelCoordinates.ATTITUDE_INDICATOR -> new Size(2, 2);
             default -> new Size(1, 1);
@@ -43,10 +43,10 @@ public final class ModuleRotation {
 
     /**
      * Rotation implied by a footprint alone, for modules saved or built without one: only the vertical
-     * long lamp and the sideways FMS are turned. A legacy 2 x 2 FMS counts as unturned.
+     * long lamp or gauge and the sideways FMS are turned. A legacy 2 x 2 FMS counts as unturned.
      */
     public static int implied(String type, int width, int height) {
-        boolean turned = "lamp_2x1".equals(type) && width == 1 && height == 2
+        boolean turned = ("lamp_2x1".equals(type) || "gauge".equals(type)) && width == 1 && height == 2
                 || "fms".equals(type) && width == 3 && height == 2;
         return turned ? 1 : 0;
     }

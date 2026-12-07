@@ -101,6 +101,13 @@ public final class ModBlocks {
             ITEMS.register("button_module", () -> new ButtonModuleItem(new Item.Properties()));
     public static final DeferredItem<DialModuleItem> DIAL_MODULE =
             ITEMS.register("dial_module", () -> new DialModuleItem(new Item.Properties()));
+    public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.GaugeModuleItem> GAUGE_MODULE =
+            ITEMS.register("gauge_module", () -> new com.radaeli.aeronauticsflybyinstruments.item.GaugeModuleItem(
+                    new Item.Properties()));
+    public static final DeferredBlock<com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlock> SYSTEM_PROBE =
+            BLOCKS.register("system_probe", () -> new com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK).strength(1.5f).noOcclusion()));
+    public static final DeferredItem<BlockItem> SYSTEM_PROBE_ITEM = ITEMS.registerSimpleBlockItem(SYSTEM_PROBE);
     public static final DeferredItem<FmsNavigatorItem> FMS_NAVIGATOR = ITEMS.register("fms_navigator",
             () -> new FmsNavigatorItem(new Item.Properties()
                     .component(SimDataComponents.TARGET, FmsRegistries.NAVIGATOR_TARGET)));
@@ -150,6 +157,10 @@ public final class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TerrainScannerBlockEntity>> TERRAIN_SCANNER_ENTITY =
             BLOCK_ENTITIES.register("terrain_scanner", () -> BlockEntityType.Builder.of(
                     TerrainScannerBlockEntity::new, TERRAIN_SCANNER.get(), TERRAIN_SCANNER_ADVANCED.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlockEntity>> SYSTEM_PROBE_ENTITY =
+            BLOCK_ENTITIES.register("system_probe", () -> BlockEntityType.Builder.of(
+                    com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlockEntity::new, SYSTEM_PROBE.get()).build(null));
 
     private ModBlocks() {}
 }

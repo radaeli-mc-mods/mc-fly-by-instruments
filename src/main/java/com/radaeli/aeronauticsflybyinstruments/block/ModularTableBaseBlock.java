@@ -170,13 +170,19 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
             com.radaeli.aeronauticsflybyinstruments.network.AttitudeIndicatorNetwork.open(serverPlayer, owner,
                     module.get().column(), module.get().row());
         }
+        boolean gauge = module.filter(value -> value.type().equals("gauge")).isPresent();
+        if (gauge && !level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            var owner = placed.get().owner();
+            com.radaeli.aeronauticsflybyinstruments.network.GaugeNetwork.open(serverPlayer, owner,
+                    module.get().column(), module.get().row());
+        }
         boolean controlPanel = module.isEmpty() || module.filter(value -> value.type().equals("lamp")
                 || value.type().equals("lamp_2x1") || value.type().equals("buzzer")).isPresent();
         if (controlPanel && !level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             PanelNetwork.open(serverPlayer, table, placed.map(found -> TablePanel.of(table).toPanel(table, found))
                     .orElse(null));
         }
-        return module.filter(value -> value.type().equals("fms")).isPresent() || attitude || controlPanel
+        return module.filter(value -> value.type().equals("fms")).isPresent() || attitude || gauge || controlPanel
                 ? net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide)
                 : net.minecraft.world.InteractionResult.PASS;
     }
@@ -246,6 +252,7 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
             case PanelInputData.SWITCH -> new ItemStack(ModBlocks.SWITCH_MODULE.get());
             case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
             case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());
+            case "gauge" -> new ItemStack(ModBlocks.GAUGE_MODULE.get());
             default -> ItemStack.EMPTY;
         };
     }
