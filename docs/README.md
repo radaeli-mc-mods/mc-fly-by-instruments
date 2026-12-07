@@ -8,6 +8,7 @@
 - [Mesa modular: revisão das interações e evidências de validação](modular-table-interaction-validation.md)
 - [Módulos de lâmpada 1×1 e 2×1: emissão visual e teste](lamp-emission.md)
 - [Rede de aviônicos: topologia e API CC:Tweaked](avionics-network.md)
+- [Sistemas da aeronave: System Probe, Speedometer/Stressometer, alertas Systems e Gauge Module](aircraft-systems.md)
 - [Create Display Link: leituras dos instrumentos em placas, Display Boards e Nixie Tubes](display-link.md)
 - [FMS: plano, waypoints, Navigator e canais](fms-plan.md)
 - [Avionics Wire: fios físicos, conectores, suportes e Wiring View](avionics-wire.md) ([plano](avionics-wire-plan.md))
@@ -21,6 +22,6 @@
 - [Fase 4 — GPWS Computer e motor de alertas (arquivado)](gpws-phase-4-plan.md)
 - [PRD e roadmap](../PRD.md)
 
-- [Ponder: tutoriais (15 cenas, 3 de atitude) e requisitos opcionais](ponder.md)
+- [Ponder: tutoriais (17 cenas, 3 de atitude, 2 de sistemas) e requisitos opcionais](ponder.md)
 - [Ponder: integração e validação de desenvolvimento](ponder-development.md)
 - [Configurações de servidor / Server configuration](configuration.md)

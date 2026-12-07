@@ -58,12 +58,12 @@ public final class PonderValidation {
                     done = true; LogUtils.getLogger().info("FBI_PONDER_OPTIONAL_ABSENCE_PASSED kubejs={}",
                             net.neoforged.fml.ModList.get().isLoaded("kubejs")); mc.stop(); return;
                 }
-                if (entries.size() != 41) throw new IllegalStateException("Expected 41 item/scene associations, got " + entries.size());
+                if (entries.size() != 45) throw new IllegalStateException("Expected 45 item/scene associations, got " + entries.size());
                 // Entries for multiple items reuse a board but PonderJS wraps it per registration call.
                 scenes = PonderIndex.getSceneAccess().compile(entries).stream()
                         .collect(java.util.stream.Collectors.toMap(PonderScene::getId, s -> s, (a,b) -> a, LinkedHashMap::new))
                         .values().stream().toList();
-                if (scenes.size() != 15) throw new IllegalStateException("Expected 15 scenes, got " + scenes.size());
+                if (scenes.size() != 17) throw new IllegalStateException("Expected 17 scenes, got " + scenes.size());
                 for (PonderScene scene : scenes) {
                     for (int replay = 0; replay < 2; replay++) {
                         scene.begin();

@@ -24,6 +24,8 @@ class ModDisplaySourcesTest {
         assertBound(ModBlocks.ATTITUDE_REFERENCE_UNIT_ENTITY.get(), ModDisplaySources.ATTITUDE.get());
         assertBound(ModBlocks.TERRAIN_SCANNER_ENTITY.get(), ModDisplaySources.TERRAIN_SCANNER.get());
         assertBound(ModBlocks.MODULAR_TABLE_ENTITY.get(), ModDisplaySources.FMS.get());
+        assertBound(ModBlocks.AVIONICS_COMPUTER_ENTITY.get(), ModDisplaySources.SYSTEMS_STATUS.get());
+        assertBound(ModBlocks.SYSTEM_PROBE_ENTITY.get(), ModDisplaySources.SYSTEM_PROBE.get());
     }
 
     @Test
@@ -33,7 +35,7 @@ class ModDisplaySourcesTest {
                 assertFalse(RenderedText.of(language).text(holder.get().getName()).isBlank(), holder.getId().toString());
             }
         }
-        assertEquals(5, ModDisplaySources.SOURCES.getEntries().size());
+        assertEquals(7, ModDisplaySources.SOURCES.getEntries().size());
     }
 
     @Test

@@ -46,6 +46,12 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
 import com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.systems.GaugeModuleLogic;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemSource;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /** Storyboards registered through PonderJS. All demonstration state lives in the Ponder level. */
 public final class FbiPonderScenes {
@@ -53,6 +59,10 @@ public final class FbiPonderScenes {
     private static final BlockPos COMPUTER = p(5, 2, 4), TABLE = p(5, 3, 4), SENSOR = p(2, 3, 4);
     private static final String[] SENSORS = {"radar_altimeter", "terrain_scanner", "terrain_scanner_advanced"};
     private static final String[] WIRES = {"avionics_wire", "wire_connector", "wire_support"};
+    /** The install scene also opens from the Create gauges it wires up. */
+    private static final String[] WIRE_INSTALL = {"avionics_wire", "wire_connector", "wire_support",
+            "create:speedometer", "create:stressometer"};
+    private static final String[] SYSTEMS = {"system_probe", "gauge_module"};
     private static final String[] CABIN = {"avionics_computer", "modular_table_base", "lamp_module",
             "lamp_module_2x1", "buzzer_module", "fms_module", "fms_navigator", "attitude_reference_unit",
             "attitude_indicator_module"};
@@ -64,7 +74,7 @@ public final class FbiPonderScenes {
         entry(event, "scanner", FbiPonderScenes::scanner, "terrain_scanner");
         entry(event, "advanced", FbiPonderScenes::advanced, "terrain_scanner_advanced");
         entry(event, "outputs", FbiPonderScenes::outputs, SENSORS);
-        entry(event, "wire_install", FbiPonderScenes::wireInstall, WIRES);
+        entry(event, "wire_install", FbiPonderScenes::wireInstall, WIRE_INSTALL);
         entry(event, "wire_inspect", FbiPonderScenes::wireInspect, WIRES);
         entry(event, "first_gpws", FbiPonderScenes::firstGpws, "avionics_computer", "modular_table_base");
         entry(event, "expand_gpws", FbiPonderScenes::expandGpws, "avionics_computer", "terrain_scanner", "terrain_scanner_advanced");
@@ -80,12 +90,16 @@ public final class FbiPonderScenes {
         // Create Display Links reading the instruments.
         entry(event, "display_link", FbiPonderScenes::displayLink, "radar_altimeter", "terrain_scanner",
                 "terrain_scanner_advanced", "avionics_computer", "attitude_reference_unit", "modular_table_base");
+        // Aircraft systems: both scenes open from the System Probe and from the Gauge Module.
+        entry(event, "system_probe", FbiPonderScenes::systemProbe, SYSTEMS);
+        entry(event, "gauge", FbiPonderScenes::gauge, SYSTEMS);
     }
 
     public static void tags(PonderItemTagEventJS event) {
         tag(event, "sensors", "radar_altimeter", SENSORS);
         tag(event, "network", "avionics_wire", WIRES);
         tag(event, "cockpit", "avionics_computer", CABIN);
+        tag(event, "systems", "system_probe", SYSTEMS);
     }
 
     private static Ingredient items(String... names) {
@@ -276,10 +290,20 @@ public final class FbiPonderScenes {
         put(s, u, branch.east(), ModBlocks.RADAR_ALTIMETER.get());
         node(s, u, branch, true, Direction.WEST); route(s, b, branch);
         say(s, "wire_install.branch", b);
+        BlockPos speed = p(2, 2, 7), speedNode = p(2, 2, 6), stress = p(4, 2, 7), stressNode = p(4, 2, 6);
+        put(s, u, speed, createGauge(AllBlocks.SPEEDOMETER.getDefaultState()));
+        put(s, u, stress, createGauge(AllBlocks.STRESSOMETER.getDefaultState()));
+        node(s, u, speedNode, true, Direction.NORTH); node(s, u, stressNode, true, Direction.NORTH);
+        route(s, a, speedNode); route(s, stressNode, branch);
+        say(s, "wire_install.create_gauges", stress, PonderPalette.OUTPUT);
         click(s, support.above(), "avionics_wire", true);
         say(s, "wire_install.undo", support);
         say(s, "wire_install.structure", b, PonderPalette.RED);
         end(s);
+    }
+    /** Create gauge standing on its side: dials on the top and the east and west faces, shaft along Z. */
+    private static BlockState createGauge(BlockState state) {
+        return state.setValue(BlockStateProperties.FACING, Direction.UP);
     }
     private static void wireInspect(SceneBuilder s, SceneBuildingUtil u) {
         begin(s);
@@ -588,6 +612,121 @@ public final class FbiPonderScenes {
         horizon(s, Status.NO_DATA, 0, 0, Double.NaN, false);
         say(s, "attitude_sources.missing", DESK, PonderPalette.RED);
         say(s, "attitude_sources.vessel", DESK, PonderPalette.RED);
+        end(s);
+    }
+
+    // --- Aircraft systems: System Probe and Gauge Module --------------------------------------------------------
+    /** A Create Fluid Tank with a System Probe on top; the probe is its own wire connector. */
+    private static final BlockPos TANK = p(2, 1, 4), PROBE = p(2, 2, 4);
+    private static BlockState probeState(Direction facing) {
+        return ModBlocks.SYSTEM_PROBE.get().defaultBlockState().setValue(BlockStateProperties.FACING, facing);
+    }
+    /** Sets the tank's lava to a share of its capacity; the tank eases its fluid level toward it. */
+    private static void tankLevel(SceneBuilder s, double ratio) {
+        s.world().modifyBlockEntity(TANK, FluidTankBlockEntity.class, tank -> {
+            var inventory = tank.getTankInventory();
+            int amount = (int) Math.round(inventory.getCapacity() * ratio);
+            inventory.setFluid(amount <= 0 ? FluidStack.EMPTY : new FluidStack(Fluids.LAVA, amount));
+        });
+    }
+    private static void probeTank(SceneBuilder s, SceneBuildingUtil u, double ratio) {
+        put(s, u, TANK, AllBlocks.FLUID_TANK.getDefaultState());
+        tankLevel(s, ratio);
+        put(s, u, PROBE, probeState(Direction.UP));
+    }
+    /**
+     * What the computer would publish for one probe named Fuel; the Ponder level runs no network, so the table
+     * receives the alert state directly, as {@link #indication} does for GPWS.
+     */
+    private static void fuelAlert(SceneBuilder s, BlockPos table, int severity) {
+        s.world().modifyBlockEntityNBT(s.getScene().getSceneBuildingUtil().select().position(table),
+                ModularTableBlockEntity.class, tag -> {
+                    CompoundTag alerts = new CompoundTag();
+                    for (String key : new String[]{"system.probe:fuel", "system.low_fluid", "system.any", "alert.any"}) {
+                        alerts.putInt(key, severity);
+                    }
+                    tag.put("AlertSeverities", alerts); tag.putString("AlertNetwork", "CONNECTED");
+                    tag.putBoolean("AlertAvailable", true); tag.putBoolean("AlertMuted", false);
+                });
+    }
+    /** What the Gauge Module at the table's first cell shows; the scene writes it, as the server would sync it. */
+    private static void gaugeShows(SceneBuilder s, GaugeModuleLogic.Display display) {
+        s.world().modifyBlockEntityNBT(s.getScene().getSceneBuildingUtil().select().position(DESK),
+                ModularTableBlockEntity.class, tag -> {
+                    CompoundTag entry = new CompoundTag();
+                    entry.putInt("Column", 0); entry.putInt("Row", 0);
+                    entry.putString("Status", display.status()); entry.putString("Kind", display.kind());
+                    entry.putString("Label", display.label()); entry.putFloat("Ratio", display.ratio());
+                    entry.putInt("Severity", display.severity());
+                    ListTag gauges = new ListTag(); gauges.add(entry);
+                    tag.put("GaugeDisplays", gauges);
+                });
+    }
+    private static GaugeModuleLogic.Display fuel(float ratio, int severity) {
+        return new GaugeModuleLogic.Display(SystemSource.OK, SystemSource.FLUID, "Fuel", ratio, severity);
+    }
+    private static void systemProbe(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        probeTank(s, u, .8);
+        say(s, "system_probe.mount", PROBE);
+        cabin(s, u);
+        s.world().modifyBlockEntity(TABLE, ModularTableBlockEntity.class, table -> {
+            table.setIndication(0, 0, "probe:Fuel"); table.setIndication(1, 0, "system_warning");
+        });
+        fuelAlert(s, TABLE, 0);
+        BlockPos node = COMPUTER.west();
+        node(s, u, node, true, Direction.WEST);
+        click(s, PROBE, "avionics_wire", false); s.idle(35);
+        click(s, node, "avionics_wire", false);
+        route(s, PROBE, node);
+        say(s, "system_probe.connector", PROBE);
+        click(s, PROBE, null, false);
+        say(s, "system_probe.configure", PROBE);
+        say(s, "system_probe.limits", PROBE);
+        lamp(s, u, PROBE.south(), true);
+        say(s, "system_probe.redstone", PROBE.south(), PonderPalette.OUTPUT);
+        tankLevel(s, .15);
+        fuelAlert(s, TABLE, 2);
+        say(s, "system_probe.caution", TABLE, PonderPalette.OUTPUT);
+        tankLevel(s, .03);
+        fuelAlert(s, TABLE, 3);
+        beeps(s, 10, 100);
+        say(s, "system_probe.warning", TABLE, PonderPalette.RED);
+        say(s, "system_probe.names", PROBE);
+        end(s);
+    }
+    private static void gauge(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        probeTank(s, u, .8);
+        indicatorTable(s, u, false);
+        node(s, u, DESK_NODE, true, Direction.WEST);
+        route(s, PROBE, DESK_NODE);
+        say(s, "gauge.network", DESK);
+        click(s, DESK, "gauge_module", false);
+        s.world().modifyBlockEntity(DESK, ModularTableBlockEntity.class, table -> table.placeGauge(0, 0, false));
+        gaugeShows(s, fuel(.8f, 0));
+        say(s, "gauge.install", DESK);
+        s.overlay().showControls(v(DESK), Pointing.DOWN, 80).scroll().withItem(item("gauge_module"));
+        say(s, "gauge.rotate", DESK);
+        say(s, "gauge.auto", DESK);
+        click(s, DESK, null, false);
+        say(s, "gauge.source", DESK);
+        tankLevel(s, .15);
+        gaugeShows(s, fuel(.15f, 2));
+        say(s, "gauge.caution", DESK, PonderPalette.OUTPUT);
+        tankLevel(s, .03);
+        gaugeShows(s, fuel(.03f, 3));
+        say(s, "gauge.warning", DESK, PonderPalette.RED);
+        BlockPos stress = p(4, 2, 7), stressNode = p(4, 2, 6);
+        put(s, u, stress, createGauge(AllBlocks.STRESSOMETER.getDefaultState()));
+        node(s, u, stressNode, true, Direction.NORTH);
+        route(s, stressNode, DESK_NODE);
+        gaugeShows(s, new GaugeModuleLogic.Display(SystemSource.OK, SystemSource.STRESS, "", .6f, 0));
+        say(s, "gauge.kinetic", stress);
+        s.world().destroyBlock(stress); clearRoutes(s, stressNode); s.world().destroyBlock(stressNode);
+        s.world().destroyBlock(PROBE); clearRoutes(s, DESK_NODE);
+        gaugeShows(s, GaugeModuleLogic.Display.NO_SOURCE);
+        say(s, "gauge.no_data", DESK, PonderPalette.RED);
         end(s);
     }
 

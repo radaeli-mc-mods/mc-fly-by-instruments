@@ -10,8 +10,11 @@ public final class WireClient {
     private WireClient() {}
 
     public static void register(IEventBus modBus) {
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-                event.registerBlockEntityRenderer(ModBlocks.WIRE_NODE_ENTITY.get(), WireRenderer::new));
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
+            event.registerBlockEntityRenderer(ModBlocks.WIRE_NODE_ENTITY.get(), WireRenderer::new);
+            // The System Probe is its own connector: it draws the wires that start on it.
+            event.registerBlockEntityRenderer(ModBlocks.SYSTEM_PROBE_ENTITY.get(), WireRenderer::new);
+        });
         modBus.addListener(WireConnectorModels::wrapModels);
         modBus.addListener(WiringView::registerKeyMapping);
         NeoForge.EVENT_BUS.addListener(WiringView::onClientTick);

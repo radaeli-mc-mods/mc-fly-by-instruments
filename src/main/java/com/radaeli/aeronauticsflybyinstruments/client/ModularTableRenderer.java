@@ -47,6 +47,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
     public static final ModelResourceLocation BUTTON_CAP_ON = standalone("button_module_1x1_cap_on");
     public static final ModelResourceLocation DIAL_HOUSING = standalone("dial_module_1x1_housing");
     public static final ModelResourceLocation DIAL_KNOB = standalone("dial_module_1x1_knob");
+    public static final ModelResourceLocation GAUGE_HOUSING = standalone("gauge_module_2x1");
 
     private static final double SURFACE = PanelCoordinates.SURFACE;
     private static final double CELL = 1.0 / PanelGrid.SIZE;
@@ -109,6 +110,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderButton(table, module, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.DIAL.equals(module.type())) {
                 renderDial(table, module, facing, poses, buffers, light, overlay);
+            } else if (module.type().equals(ModularTableBlockEntity.GAUGE)) {
+                renderGauge(table, module, facing, poses, buffers, light, overlay);
             } else {
                 // Keep a fallback for future module types without authored renderers.
                 var lampState = Blocks.REDSTONE_LAMP.defaultBlockState()
@@ -318,6 +321,16 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
+    /** Gauge Module: the housing model and the fill bar the server last sent for it. */
+    private void renderGauge(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
+                             PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
+        poses.pushPose();
+        mount(poses, module, facing);
+        renderStandalone(GAUGE_HOUSING, poses, buffers, light, overlay);
+        GaugeModuleRenderer.render(poses, buffers, table.gaugeDisplayAt(module.column(), module.row()));
+        poses.popPose();
+    }
+
     // --- Placement preview -----------------------------------------------------------------
 
     /** The held module drawn translucent over the table, tinted by whether it fits. */
@@ -354,6 +367,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 ghost.standalone(BUTTON_HOUSING);
                 ghost.standalone(BUTTON_CAP_OFF);
             }
+            case ModularTableBlockEntity.GAUGE -> ghost.standalone(GAUGE_HOUSING);
             case PanelInputData.DIAL -> {
                 ghost.standalone(DIAL_HOUSING);
                 poses.pushPose();

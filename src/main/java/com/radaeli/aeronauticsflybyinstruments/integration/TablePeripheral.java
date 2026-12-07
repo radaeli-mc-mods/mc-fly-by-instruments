@@ -243,7 +243,10 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         return table.configureAlertModule(column - 1, row - 1, source, channel, rank);
     }
 
-    /** What a lamp or buzzer indicates (plan §5.3): warning, caution, inop or function:&lt;id&gt;. */
+    /**
+     * What a lamp or buzzer indicates (plan §5.3): warning, caution, inop, function:&lt;id&gt;, system_warning,
+     * system_caution, system:&lt;id&gt;, probe:&lt;label&gt;, all_warning or all_caution.
+     */
     @LuaFunction(mainThread = true)
     public boolean setIndication(int column, int row, String indication) throws LuaException {
         validateCell(column, row);
@@ -253,8 +256,8 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     @LuaFunction(mainThread = true)
     public List<String> getIndications(String moduleType) {
         String type = moduleType == null ? "lamp" : moduleType;
-        return com.radaeli.aeronauticsflybyinstruments.panel.LampIndication.choices(type.equals("buzzer") ? "buzzer" : "lamp")
-                .stream().filter(com.radaeli.aeronauticsflybyinstruments.panel.LampIndication::available).toList();
+        return com.radaeli.aeronauticsflybyinstruments.panel.LampIndication.choices(type.equals("buzzer") ? "buzzer" : "lamp",
+                        table.probeLabels()).stream().filter(com.radaeli.aeronauticsflybyinstruments.panel.LampIndication::available).toList();
     }
 
     @LuaFunction(mainThread = true)

@@ -151,6 +151,7 @@ class AvionicsComputerPeripheralTest {
         var peripheral = ComputerCraftIntegration.peripheral(computer());
         var bound = PeripheralMethodSupplier.create(List.of()).getSelfMethods(peripheral).keySet();
         assertEquals(Set.of("getStatus", "getSensors", "getAlerts", "getConfiguration", "test",
-                "setSensitivity", "setInhibited", "getInhibited"), bound);
+                "setSensitivity", "setInhibited", "getInhibited", "getSystems", "setSystemInhibited",
+                "getSystemInhibited"), bound);
     }
 }

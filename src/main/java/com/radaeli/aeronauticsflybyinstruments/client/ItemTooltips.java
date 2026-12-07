@@ -40,6 +40,8 @@ public final class ItemTooltips {
             guide(ModBlocks.SWITCH_MODULE.get());
             guide(ModBlocks.BUTTON_MODULE.get());
             guide(ModBlocks.DIAL_MODULE.get());
+            guide(ModBlocks.GAUGE_MODULE.get());
+            guide(ModBlocks.SYSTEM_PROBE.get());
         });
     }
 

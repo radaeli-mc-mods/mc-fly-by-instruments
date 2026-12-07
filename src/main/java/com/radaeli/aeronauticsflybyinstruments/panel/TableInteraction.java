@@ -75,6 +75,7 @@ public final class TableInteraction {
                 : item instanceof SwitchModuleItem ? PanelInputData.SWITCH
                 : item instanceof ButtonModuleItem ? PanelInputData.BUTTON
                 : item instanceof DialModuleItem ? PanelInputData.DIAL
+                : item instanceof com.radaeli.aeronauticsflybyinstruments.item.GaugeModuleItem ? "gauge"
                 : null;
         return java.util.Optional.ofNullable(type);
     }

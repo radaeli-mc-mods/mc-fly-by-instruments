@@ -93,6 +93,9 @@ public final class NetworkDiscovery {
         }
 
         private void seedAround(BlockPos device) {
+            // A device that is its own connector (the System Probe) carries its wires itself.
+            var own = world.wireConnector(device);
+            if (own != null && own.host().equals(device)) visit(connectors, device);
             for (Direction direction : Direction.values()) {
                 BlockPos adjacent = device.relative(direction);
                 if (!world.isLoaded(adjacent)) {

@@ -29,6 +29,11 @@ public final class WireConnectorBlock extends WireNodeBlock {
     }
 
     @Override
+    public boolean endsWires() {
+        return true;
+    }
+
+    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(SLIM);

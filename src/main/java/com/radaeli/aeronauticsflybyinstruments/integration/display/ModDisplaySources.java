@@ -24,6 +24,10 @@ public final class ModDisplaySources {
             SOURCES.register("terrain_scanner", TerrainScannerDisplaySource::new);
     public static final DeferredHolder<DisplaySource, FmsDisplaySource> FMS =
             SOURCES.register("fms", FmsDisplaySource::new);
+    public static final DeferredHolder<DisplaySource, SystemsStatusDisplaySource> SYSTEMS_STATUS =
+            SOURCES.register("systems_status", SystemsStatusDisplaySource::new);
+    public static final DeferredHolder<DisplaySource, SystemProbeDisplaySource> SYSTEM_PROBE =
+            SOURCES.register("system_probe", SystemProbeDisplaySource::new);
 
     private ModDisplaySources() {}
 
@@ -36,6 +40,8 @@ public final class ModDisplaySources {
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.AVIONICS_COMPUTER_ENTITY.get(), GPWS_STATUS.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.AVIONICS_COMPUTER_ENTITY.get(), SYSTEMS_STATUS.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.SYSTEM_PROBE_ENTITY.get(), SYSTEM_PROBE.get());
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.RADAR_ALTIMETER_ENTITY.get(), RADAR_ALTIMETER.get());
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.ATTITUDE_REFERENCE_UNIT_ENTITY.get(), ATTITUDE.get());
             // Both scanners share one block entity type.

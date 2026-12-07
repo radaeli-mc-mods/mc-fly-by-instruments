@@ -36,6 +36,7 @@ public final class PeripheralEvents {
         default void publishConfigurationChanged() {}
         default void publishGpwsStateChanged(String previousState, String currentState) {}
         default void publishGpwsAlertChanged(String functionId, String previousSeverity, String currentSeverity) {}
+        default void publishSystemAlertChanged(String alertId, String previousSeverity, String currentSeverity) {}
     }
 
     public interface Bridge {
@@ -48,6 +49,11 @@ public final class PeripheralEvents {
         default void publishReading(SensorReading<Double> reading) {}
         default void publishOutputConfiguration() {}
         default void publishOutputs() {}
+    }
+
+    public interface Probe {
+        default void publishReading() {}
+        default void publishConfiguration() {}
     }
 
     public interface Attitude {

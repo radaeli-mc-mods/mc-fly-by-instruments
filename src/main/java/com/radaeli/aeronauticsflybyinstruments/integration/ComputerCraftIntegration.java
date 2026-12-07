@@ -38,6 +38,14 @@ public final class ComputerCraftIntegration {
                 (unit, side) -> peripheral(unit));
         event.registerBlockEntity(PeripheralCapability.get(), ModBlocks.TERRAIN_SCANNER_ENTITY.get(),
                 (scanner, side) -> peripheral(scanner));
+        event.registerBlockEntity(PeripheralCapability.get(), ModBlocks.SYSTEM_PROBE_ENTITY.get(),
+                (probe, side) -> peripheral(probe));
+    }
+
+    public static com.radaeli.aeronauticsflybyinstruments.systems.SystemProbePeripheral peripheral(
+            com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlockEntity probe) {
+        return (com.radaeli.aeronauticsflybyinstruments.systems.SystemProbePeripheral) probe.peripheral().getOrCreate(
+                () -> new com.radaeli.aeronauticsflybyinstruments.systems.SystemProbePeripheral(probe));
     }
 
     public static TablePeripheral peripheral(ModularTableBlockEntity table) {

@@ -74,6 +74,14 @@ public final class ModuleConfigLabel {
             drawPanel(graphics, minecraft, panel);
             return;
         }
+        if (module.type().equals(ModularTableBlockEntity.GAUGE)) {
+            var display = owner.gaugeDisplayAt(module.column(), module.row());
+            HudPanel panel = new HudPanel(WIDTH);
+            panel.header(Component.translatable(KEY + "module.gauge").getString(), GaugeScreen.reading(display));
+            panel.row(Component.translatable(GaugeScreen.KEY + "source").getString(), GaugeScreen.sourceName(display));
+            drawPanel(graphics, minecraft, panel);
+            return;
+        }
         if (!PanelInputHandler.configurable(placed)) return;
         boolean buzzer = module.type().equals("buzzer");
         String current = owner.indication(module);

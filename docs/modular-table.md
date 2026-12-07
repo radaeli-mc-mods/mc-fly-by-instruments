@@ -24,10 +24,14 @@ mantém a cor mesmo apagada.
 | GPWS INOP | O computador reporta INOP, ou nenhum computador responde numa rede completa | Âmbar |
 | Função específica | Uma função (Terrain ahead, Pull up, Sink rate, Don't sink, Too low, Bank angle) | Âmbar apagada e em atenção; vermelho em alerta |
 | Redstone Link | Par de frequências do Create Redstone Link com força ≥ limiar mínimo | Escolhida pelo jogador (vermelho ou âmbar) |
+| Systems warning / caution | Algum alerta Systems (Overstress, probes) em warning / caution ou acima | Vermelho / Âmbar |
+| Grupo ou probe Systems | `system:overstress`, `system:low_fluid`, `system:low_energy` ou o nome de um System Probe da rede | Âmbar; vermelho em warning |
+| GPWS e Systems | Qualquer alerta dos dois (`all_warning`, `all_caution`) | Vermelho / Âmbar |
 | Lua | Estado comandado por `setLampState` via CC:Tweaked (sólido, pisca lento ou rápido, brilho 0–15) | Definida via Lua (vermelho ou âmbar) |
 
-O buzzer escolhe entre **Atenção GPWS** (padrão, toca em todo alerta) e **Alerta
-GPWS** (só alertas vermelhos), mais o volume. O bip é rápido em alerta e lento em
+O buzzer escolhe a quem responde: GPWS (padrão), Systems ou ambos, em atenção
+(todo alerta) ou só alerta (vermelhos), mais o volume. Os alertas Systems estão em
+[aircraft-systems.md](aircraft-systems.md). O bip é rápido em alerta e lento em
 atenção.
 
 - **Clique direito numa lâmpada apagada** ou num buzzer em silêncio: abre a
@@ -36,7 +40,7 @@ atenção.
   como uma Master Warning: silencia os buzzers do painel. Alerta novo ou
   escalada reativa o som.
 - **Wrench + scroll sobre o módulo:** troca a indicação no mundo (Alerta GPWS ↔
-  Atenção GPWS ↔ Redstone Link ↔ Lua) ou, no buzzer, o volume em passos de 10%. Um rótulo ao lado da
+  Atenção GPWS ↔ Systems warning ↔ Systems caution ↔ Redstone Link ↔ Lua) ou, no buzzer, o volume em passos de 10%. Um rótulo ao lado da
   mira mostra a indicação atual e a próxima. Função específica e GPWS INOP ficam
   só na tela.
 - **Célula vazia:** painel geral com o estado do computador, módulos acesos, a
@@ -64,6 +68,7 @@ A secundária não instala nem remove módulos, mesmo quando a principal está v
 | Qualquer, exceto Wrench, clique direito | Lâmpada apagada ou buzzer em silêncio | Configuração individual |
 | Qualquer, exceto Wrench, clique direito | Lâmpada acesa ou buzzer tocando | Reconhecer o alerta (silenciar buzzers) |
 | Qualquer, exceto Wrench, clique direito | Switch, Button ou Dial | Acionar o controle |
+| Qualquer, exceto Wrench, clique direito | Gauge Module | Escolher a fonte da barra |
 | Qualquer, exceto Wrench, clique direito | Qualquer célula coberta pelo FMS | Interface do mesmo FMS |
 | Qualquer, exceto Wrench, clique direito | Attitude Indicator | Tela do instrumento |
 | Qualquer, exceto Wrench, Shift + clique direito | Lâmpada acesa ou buzzer tocando | Configuração individual |
@@ -225,6 +230,15 @@ mesas por painel (`TablePanel.MAX_TABLES`).
   (módulos ancorados nela). `setMuted`, `testPanel`, `applyBasicSetup` e
   `setTestSignal` agem sobre o painel inteiro.
 
+## Gauge Module
+
+O módulo `gauge` é uma barra iluminada 2×1 (ou 1×2 girado) que mostra uma fonte
+de sistemas da rede da mesa: um nome de System Probe (soma os probes com esse
+nome), um Stressometer ou um Speedometer do Create, ou `Auto`. Cor latão, âmbar
+em caution e vermelha em warning; traços sem dados. Clique direito abre a escolha
+da fonte, salva no módulo. Monta em qualquer face, rotação e célula onde caiba,
+como os outros módulos. Detalhes em [aircraft-systems.md](aircraft-systems.md).
+
 ## Create Display Link
 
 Um **Display Link** encostado na mesa escreve a navegação do **FMS** do painel
@@ -254,7 +268,7 @@ consistente com o grid e a orientação da base.
 | `configureModule(column, row, channel, threshold)` | Configura uma lâmpada para sinais de teste locais (compatibilidade Lua) |
 | `getAvailableChannels()` | Lista `gpws.any` e os sete canais do GPWS |
 | `setIndication(column, row, indication)` | Escolhe a indicação: `warning`, `caution`, `inop`, `redstone_link`, `lua` ou `function:<canal>` (buzzer: `caution` ou `warning`) |
-| `getIndications(moduleType)` | Indicações oferecidas para `lamp` ou `buzzer` |
+| `getIndications(moduleType)` | Indicações oferecidas para `lamp` ou `buzzer`, incluindo `probe:<nome>` dos System Probes da rede |
 | `setLampState(column, row, lit [, color [, blink [, intensity]]])` | Controla uma lâmpada em modo `lua`: cor (`amber`/`red`), pisca (`solid`/`slow`/`fast`) e brilho (`0..15`). Lança erro se a lâmpada não estiver em modo `lua` |
 | `clearLampState(column, row)` | Desliga a lâmpada em modo `lua` e restaura o estado inicial |
 | `getLampState(column, row)` | Retorna `{lit, color, blink, intensity, indication}` da lâmpada instalada na célula |

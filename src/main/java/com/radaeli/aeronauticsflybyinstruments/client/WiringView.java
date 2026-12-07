@@ -10,7 +10,6 @@ import com.radaeli.aeronauticsflybyinstruments.network.WiringStatusPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.WiringStatusRequestPayload;
 import com.radaeli.aeronauticsflybyinstruments.wire.AvionicsWireItem;
 import com.radaeli.aeronauticsflybyinstruments.wire.ClientWireIndex;
-import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import com.simibubi.create.content.equipment.wrench.WrenchItem;
 import net.minecraft.client.KeyMapping;
@@ -158,7 +157,7 @@ public final class WiringView {
                 billboard(icons, pose, centre, left, up, 0.09 * scale, BRASS);
                 billboard(icons, pose, centre, left, up, 0.04 * scale, GLAND);
                 if (WireNetwork.hostIsDevice(minecraft.level, node)) {
-                    var host = WireNodeBlock.host(node.getBlockState(), node.getBlockPos());
+                    var host = node.wireHost();
                     diamond(icons, pose, WireSpace.toWorld(subLevel, Vec3.atCenterOf(host), partialTick), left, up,
                             0.12 * scale, DEVICE);
                 }

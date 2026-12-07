@@ -20,7 +20,8 @@ class AvionicsComputerPeripheralContractTest {
                 .filter(method -> method.isAnnotationPresent(LuaFunction.class))
                 .map(java.lang.reflect.Method::getName).collect(Collectors.toSet());
         assertEquals(Set.of("getStatus", "getSensors", "getAlerts", "getConfiguration", "test",
-                "setSensitivity", "setInhibited", "getInhibited"), methods);
+                "setSensitivity", "setInhibited", "getInhibited", "getSystems", "setSystemInhibited",
+                "getSystemInhibited"), methods);
         assertEquals("avionics_computer", AvionicsComputerPeripheral.TYPE);
         assertEquals("avionics_alert_changed", AvionicsComputerPeripheral.ALERT_EVENT);
         assertEquals("avionics_sensors_changed", AvionicsComputerPeripheral.SENSORS_EVENT);
@@ -28,6 +29,7 @@ class AvionicsComputerPeripheralContractTest {
         assertEquals("avionics_configuration_changed", AvionicsComputerPeripheral.CONFIGURATION_EVENT);
         assertEquals("gpws_state_changed", AvionicsComputerPeripheral.GPWS_STATE_EVENT);
         assertEquals("gpws_alert_changed", AvionicsComputerPeripheral.GPWS_ALERT_EVENT);
+        assertEquals("system_alert_changed", AvionicsComputerPeripheral.SYSTEM_ALERT_EVENT);
     }
 
     @Test

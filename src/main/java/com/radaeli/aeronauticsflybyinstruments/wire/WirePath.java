@@ -48,7 +48,7 @@ public final class WirePath {
         if (!level.isLoaded(pos)) return WireLayout.Anchor.unknown(offset, connector);
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof WireNodeBlock)) return WireLayout.Anchor.unknown(offset, connector);
-        boolean isConnector = state.getBlock() instanceof WireConnectorBlock;
+        boolean isConnector = WireNodeBlock.isConnector(state);
         return new WireLayout.Anchor(offset, state.getValue(WireNodeBlock.FACING), isConnector, lane,
                 WireNodeBlock.socketOffset(level, pos, state), true);
     }
