@@ -10,9 +10,9 @@
     "firstperson_lefthand": { "rotation": [0, 225, 0], "translation": [0, 8, 0], "scale": [1.5, 1.5, 1.5] }
   },
   "overrides": [
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/buzzer_module_1x1" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/buzzer_module_1x1" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 3 }, "model": "aeronautics_fly_by_instruments:block/variants/industrial/buzzer_module_1x1" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 12 }, "model": "aeronautics_fly_by_instruments:block/variants/horn/buzzer_module_1x1" }
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:item/variants/brass/buzzer_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:item/variants/andesite/buzzer_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 3 }, "model": "aeronautics_fly_by_instruments:item/variants/industrial/buzzer_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 12 }, "model": "aeronautics_fly_by_instruments:item/variants/horn/buzzer_module" }
   ]
 }

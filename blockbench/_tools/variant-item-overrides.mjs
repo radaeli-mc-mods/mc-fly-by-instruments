@@ -1,10 +1,12 @@
 // Writes the aeronautics_fly_by_instruments:variant overrides of the module item models (contract:
 // docs/module-variants.md). For variant number N and custom_model_data c the target is
-// block/variants/<id>/<the model the default uses for c>. Order: the existing custom_model_data overrides
+// block/variants/<id>/<the model the default uses for c>; for c = 0 (the inventory icon) it is
+// item/variants/<id>/<item>, a wrapper whose parent is that block model and which repeats the item's display
+// transforms (an override replaces the whole model, so pointing it at the bare block model loses the GUI scale). Order: the existing custom_model_data overrides
 // (N = 0), then N ascending and, inside each N, c ascending (the last matching override wins).
 // Shape variants are listed too: their models come from the shape-variant sources.
 //   node blockbench/_tools/variant-item-overrides.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { NS } from './bbtools.mjs';
 
 const ASSETS = new URL(`../../src/main/resources/assets/${NS}/`, import.meta.url);
@@ -69,7 +71,13 @@ for (const [item, variants] of Object.entries(ITEMS)) {
   for (const id of [...variants].sort((a, b) => NUMBERS[a] - NUMBERS[b])) {
     for (const c of datas) {
       const predicate = c === 0 ? { [PREDICATE]: NUMBERS[id] } : { custom_model_data: c, [PREDICATE]: NUMBERS[id] };
-      overrides.push({ predicate, model: `${NS}:block/variants/${id}/${byData.get(c)}` });
+      const block = `${NS}:block/variants/${id}/${byData.get(c)}`;
+      if (c === 0) {
+        const dir = new URL(`models/item/variants/${id}/`, ASSETS);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(new URL(`${item}.json`, dir), format({ parent: block, display: model.display }));
+      }
+      overrides.push({ predicate, model: c === 0 ? `${NS}:item/variants/${id}/${item}` : block });
     }
   }
   model.overrides = overrides;

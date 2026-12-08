@@ -10,9 +10,9 @@
     "firstperson_lefthand": { "rotation": [0, 225, 0], "translation": [0, 6, 0], "scale": [1, 1, 1] }
   },
   "overrides": [
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/gauge_module_2x1" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/gauge_module_2x1" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 3 }, "model": "aeronautics_fly_by_instruments:block/variants/industrial/gauge_module_2x1" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 16 }, "model": "aeronautics_fly_by_instruments:block/variants/needle/gauge_module_2x1" }
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:item/variants/brass/gauge_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:item/variants/andesite/gauge_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 3 }, "model": "aeronautics_fly_by_instruments:item/variants/industrial/gauge_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 16 }, "model": "aeronautics_fly_by_instruments:item/variants/needle/gauge_module" }
   ]
 }

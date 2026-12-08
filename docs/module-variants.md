@@ -61,7 +61,9 @@ FMS e Attitude já são de ferro no padrão, por isso não têm `industrial`.
 - **Texturas da variante:** `textures/block/variants/<id>/...`.
 - **Item:** o JSON de item existente (`models/item/<item>.json`) ganha overrides combinando
   `custom_model_data` (quando já existe) e `aeronautics_fly_by_instruments:variant`. Para a variante de
-  número `N` e o `custom_model_data` `c`, o alvo é `block/variants/<id>/<o mesmo nome que o padrão usa para c>`.
+  número `N` e o `custom_model_data` `c`, o alvo é `block/variants/<id>/<o mesmo nome que o padrão usa para c>`; para `c = 0` (o ícone do
+  inventário) o alvo é `item/variants/<id>/<item>`, um invólucro com esse modelo de bloco como `parent` e o
+  mesmo `display` do item (o override troca o modelo inteiro: apontar direto para o bloco perde a escala da GUI).
   Overrides em ordem crescente de `N` e depois de `c` (vale o último que casar).
 - **Fonte:** cada variante tem seu `.bbmodel` ou mapa de textura em `blockbench/<módulo>/variants/<id>/`, com
   README curto, e passa pelo mesmo export/preview do módulo.

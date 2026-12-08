@@ -13,10 +13,10 @@
   "overrides": [
     { "predicate": { "custom_model_data": 1 }, "model": "aeronautics_fly_by_instruments:block/attitude_indicator_wall" },
     { "predicate": { "custom_model_data": 2 }, "model": "aeronautics_fly_by_instruments:block/attitude_indicator_desk" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/attitude_indicator_item" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:item/variants/brass/attitude_indicator_module" },
     { "predicate": { "custom_model_data": 1, "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/attitude_indicator_wall" },
     { "predicate": { "custom_model_data": 2, "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/attitude_indicator_desk" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/attitude_indicator_item" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:item/variants/andesite/attitude_indicator_module" },
     { "predicate": { "custom_model_data": 1, "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/attitude_indicator_wall" },
     { "predicate": { "custom_model_data": 2, "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/attitude_indicator_desk" }
   ]

@@ -10,9 +10,9 @@
     "firstperson_lefthand": { "rotation": [0, 225, 0], "translation": [0, 8, 0], "scale": [1.5, 1.5, 1.5] }
   },
   "overrides": [
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/dial_module_1x1_item" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/dial_module_1x1_item" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 3 }, "model": "aeronautics_fly_by_instruments:block/variants/industrial/dial_module_1x1_item" },
-    { "predicate": { "aeronautics_fly_by_instruments:variant": 15 }, "model": "aeronautics_fly_by_instruments:block/variants/chicken_head/dial_module_1x1_item" }
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:item/variants/brass/dial_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:item/variants/andesite/dial_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 3 }, "model": "aeronautics_fly_by_instruments:item/variants/industrial/dial_module" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 15 }, "model": "aeronautics_fly_by_instruments:item/variants/chicken_head/dial_module" }
   ]
 }
