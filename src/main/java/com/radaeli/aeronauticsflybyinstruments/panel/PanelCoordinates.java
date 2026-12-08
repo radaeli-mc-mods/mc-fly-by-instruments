@@ -12,6 +12,13 @@ public final class PanelCoordinates {
     public static final double MODULE_TOP = SURFACE + 4.0 / 16;
     /** Module type of the 2x2 attitude indicator. */
     public static final String ATTITUDE_INDICATOR = "attitude_indicator";
+    /** Module type of the 3x3 attitude indicator: the same instrument and settings on a bigger, wider lens. */
+    public static final String ATTITUDE_INDICATOR_3X3 = "attitude_indicator_3x3";
+
+    /** Either size of attitude indicator: they share settings, feed, screen and mounting rules. */
+    public static boolean isAttitudeIndicator(String type) {
+        return ATTITUDE_INDICATOR.equals(type) || ATTITUDE_INDICATOR_3X3.equals(type);
+    }
     /** The upright display of the attitude indicator stands 12 px over the table: its top meets the block top (guide §9.2 exception). */
     public static final double DISPLAY_HEIGHT = 12.0 / 16;
 
@@ -21,7 +28,7 @@ public final class PanelCoordinates {
      * outside its cell); on wall and ceiling tables it is the flat 3 px plate and keeps the ordinary volume.
      */
     public static double moduleTop(String type, Direction facing) {
-        return ATTITUDE_INDICATOR.equals(type) && facing == Direction.UP ? 1.0 : MODULE_TOP;
+        return isAttitudeIndicator(type) && facing == Direction.UP ? 1.0 : MODULE_TOP;
     }
 
     /**
@@ -48,7 +55,7 @@ public final class PanelCoordinates {
      * turns the player chose, on top of the attitude indicator's own facing ({@link #attitudeTurn}).
      */
     public static double moduleTurn(Direction facing, PanelGrid.Module module) {
-        double base = ATTITUDE_INDICATOR.equals(module.type()) ? attitudeTurn(facing, module.view()) : 0;
+        double base = isAttitudeIndicator(module.type()) ? attitudeTurn(facing, module.view()) : 0;
         return base + 90 * module.rotation();
     }
 

@@ -65,7 +65,7 @@ public final class FbiPonderScenes {
     private static final String[] SYSTEMS = {"system_probe", "gauge_module"};
     private static final String[] CABIN = {"avionics_computer", "modular_table_base", "lamp_module",
             "lamp_module_2x1", "buzzer_module", "fms_module", "fms_navigator", "attitude_reference_unit",
-            "attitude_indicator_module"};
+            "attitude_indicator_module", "attitude_indicator_3x3_module"};
 
     private FbiPonderScenes() {}
 
@@ -84,9 +84,11 @@ public final class FbiPonderScenes {
         // Attitude Reference Unit and Attitude Indicator.
         entry(event, "attitude_unit", FbiPonderScenes::attitudeUnit, "attitude_reference_unit");
         entry(event, "attitude_indicator", FbiPonderScenes::attitudeIndicator,
-                "attitude_indicator_module", "attitude_reference_unit", "modular_table_base");
+                "attitude_indicator_module", "attitude_indicator_3x3_module", "attitude_reference_unit",
+                "modular_table_base");
         entry(event, "attitude_sources", FbiPonderScenes::attitudeSources,
-                "attitude_indicator_module", "attitude_reference_unit", "radar_altimeter");
+                "attitude_indicator_module", "attitude_indicator_3x3_module", "attitude_reference_unit",
+                "radar_altimeter");
         // Create Display Links reading the instruments.
         entry(event, "display_link", FbiPonderScenes::displayLink, "radar_altimeter", "terrain_scanner",
                 "terrain_scanner_advanced", "avionics_computer", "attitude_reference_unit", "modular_table_base");

@@ -16,7 +16,7 @@ class AttitudeIndicatorScreenTest {
 
     private static AttitudeIndicatorScreenPayload payload(boolean tape) {
         return new AttitudeIndicatorScreenPayload(new BlockPos(3, 64, -2), 1, 2, TOKEN, "ok", "ok", "ok",
-                5, -12, 40, tape, "ok", 24, true);
+                5, -12, 40, tape, "ok", 24, true, "auto");
     }
 
     @Test
@@ -44,9 +44,9 @@ class AttitudeIndicatorScreenTest {
         var screen = new AttitudeIndicatorScreen(payload(true), ignored -> { });
         assertTrue(screen.isFor(payload(false)));
         assertFalse(screen.isFor(new AttitudeIndicatorScreenPayload(new BlockPos(3, 64, -2), 0, 2, TOKEN, "ok", "ok",
-                "ok", 0, 0, 0, true, "ok", 0, true)));
+                "ok", 0, 0, 0, true, "ok", 0, true, "auto")));
         assertFalse(screen.isFor(new AttitudeIndicatorScreenPayload(new BlockPos(4, 64, -2), 1, 2, TOKEN, "ok", "ok",
-                "ok", 0, 0, 0, true, "ok", 0, true)));
+                "ok", 0, 0, 0, true, "ok", 0, true, "auto")));
     }
 
     @Test
@@ -58,5 +58,17 @@ class AttitudeIndicatorScreenTest {
         screen.tick();
         assertEquals(1, sent.size());
         assertEquals("refresh", sent.getFirst().action());
+    }
+
+    @Test
+    void displayModeChoicesAskForTheModeAndSkipTheCurrentOne() {
+        var sent = new ArrayList<AttitudeIndicatorActionPayload>();
+        var screen = new AttitudeIndicatorScreen(payload(true), sent::add);
+        screen.displayMode("auto");
+        assertTrue(sent.isEmpty(), "Auto is already set");
+        screen.displayMode("night");
+        screen.displayMode("day");
+        assertEquals(List.of("display_night", "display_day"), sent.stream().map(AttitudeIndicatorActionPayload::action).toList());
+        assertEquals(List.of("auto", "day", "night"), AttitudeIndicatorScreen.DISPLAY_MODES);
     }
 }

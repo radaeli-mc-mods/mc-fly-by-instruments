@@ -89,6 +89,12 @@ faixa, o horizonte ocupa a tela toda. Bandeira `ATT` vermelha sem dados e âmbar
 se misturam no crepúsculo pelo escurecimento do céu (`getSkyDarken`); as marcas trocam de uma vez no meio. Em
 dimensões sem céu a tela fica sempre na paleta da noite. Escurece as cores, não o brilho: o display continua unlit.
 
+**v3 (2026-12-07, beta 5):** bezel de 1 `DP` (`#13161D`) em volta da lente em todos os estados, inclusive sem dados;
+faixa das fitas sobre um painel `#20232A` com uma régua `#282C37` de 1 `DP` no topo. **Modo de display** por módulo
+(`AttitudeIndicatorData.DisplayMode`): `AUTO` segue o céu como acima, `DAY` e `NIGHT` fixam a paleta; escolhido na tela
+ou por Lua. A variante [3×3](../attitude-indicator-3x3-module/README.md) usa o mesmo layout numa lente mais larga e
+detalhada. As constantes da lente estão no enum `AttitudeDisplayRenderer.Lens` (`SQUARE` para este módulo).
+
 **Velocidade fictícia (TEMPORÁRIO):** não há sensor de velocidade. O feed liga a faixa de velocidade sempre e a
 preenche com `AttitudeDisplayMock.speed()`, para testar o layout no jogo.
 
@@ -116,7 +122,7 @@ o `create-base-model.mjs` sobre uma fonte já refinada no Blockbench.**
 
 `PanelCoordinates.moduleTop(type, facing)` / `DISPLAY_HEIGHT` (volume de seleção: vai até o topo do bloco só na
 mesa de chão; na de parede e teto a placa usa o volume comum, que até a v2 saía 12 unidades para fora), as constantes da lente em
-`AttitudeDisplayRenderer` (`LENS_FACE_WEDGE`, `WEDGE_CENTER_Y`, `LENS_FACE_PLATE`, `LENS`) e
+`AttitudeDisplayRenderer` (`LENS_FACE_WEDGE`, `WEDGE_CENTER_Y`, `LENS_FACE_PLATE`, `LENS`, enum `Lens`) e
 `AttitudeIndicatorAssetsTest`. Ao mexer no tampo, confira que a face de baixo continua dentro da carcaça e a ponta
 dentro da tela (perfil em `preview-side.png`): é o que impede frestas.
 

@@ -22,6 +22,23 @@ class TablePeripheralTest {
     }
 
     @Test
+    void attitudeDisplayModeIsReadAndHeldFromLua() throws Exception {
+        var table = table();
+        var peripheral = ComputerCraftIntegration.peripheral(table);
+        assertThrows(LuaException.class, () -> peripheral.getAttitudeDisplayMode(1, 1), "No indicator yet");
+        assertTrue(table.placeSpanning(com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ATTITUDE_INDICATOR_3X3,
+                0, 0, 3, 3, null));
+        assertEquals("auto", peripheral.getAttitudeDisplayMode(2, 2));
+        assertTrue(peripheral.setAttitudeDisplayMode(3, 3, "NIGHT"), "Any cell, any case");
+        assertFalse(peripheral.setAttitudeDisplayMode(1, 1, "night"), "Already night");
+        assertEquals("night", peripheral.getAttitudeDisplayMode(1, 1));
+        assertThrows(LuaException.class, () -> peripheral.setAttitudeDisplayMode(1, 1, "dusk"));
+        assertThrows(LuaException.class, () -> peripheral.setAttitudeDisplayMode(1, 4, "day"));
+        assertNotNull(TablePeripheral.class.getMethod("setAttitudeDisplayMode", int.class, int.class, String.class)
+                .getAnnotation(dan200.computercraft.api.lua.LuaFunction.class));
+    }
+
+    @Test
     void buzzerIsVisibleThroughTheTableApiButCannotActivateLampOrSignalControls() throws LuaException {
         var table = table();
         assertTrue(table.placeBuzzer(2, 1));

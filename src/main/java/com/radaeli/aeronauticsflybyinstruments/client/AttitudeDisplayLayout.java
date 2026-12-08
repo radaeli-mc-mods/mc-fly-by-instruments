@@ -18,6 +18,11 @@ import java.util.Map;
  * night (the {@code night} factor of {@link #build(Canvas, AttitudeDisplayState, float)}, 0 day to 1 night)
  * the slate sky of the item's lens, a darker ground and cream marks, so the unlit display does not glare at night
  * under shaders. Sky and ground blend through dusk and dawn; the marks switch from dark to light halfway.
+ *
+ * <p>v3 (2026-12-07, beta 5): a {@link Frame} says how big the lens is. The 2x2 module draws the square 12 x 12
+ * frame; the 3x3 draws a wide one (14.4 x 12, a 12 x 10 lens on the model) with a numbered ladder every 5 degrees and
+ * more bank marks. Both get a recessed bezel of one display pixel around the lens and a darker band with a rule on
+ * top, so the readings stand off the horizon.
  */
 final class AttitudeDisplayLayout {
     static final float HALF = 6f;
@@ -38,6 +43,23 @@ final class AttitudeDisplayLayout {
     static final int CREAM = 0xF6EDD8, BRASS = 0xE4B763, OUTLINE = 0x2B2D33, PANEL = 0x333846, MUTED = 0x8A90A6,
             AMBER = 0xF7CB6C, RED = 0xE02020;
 
+    /** Band panel, the rule on top of it and the recessed bezel around the lens (lens ramp, darkest last). */
+    static final int BAND = 0x20232A, RULE = 0x282C37, BEZEL = 0x13161D;
+
+    /**
+     * The lens in layout units, origin at its centre. {@code detailed} adds what a bigger lens has room for: ladder
+     * lines every 5 degrees with their figures, and bank marks at 10 and 20 degrees.
+     */
+    record Frame(float halfWidth, float halfHeight, boolean detailed) {
+        /** 2x2 module: the 8 x 8 lens. */
+        static final Frame SQUARE = new Frame(HALF, HALF, false);
+        /** 3x3 module: the 12 x 10 lens, six units wide for every five tall. */
+        static final Frame WIDE = new Frame(HALF * 1.2f, HALF, true);
+
+        /** The wide lens moves the bank scale out by a display pixel, clear of the ladder figures. */
+        float bankRadius() { return detailed ? BANK_RADIUS + DP : BANK_RADIUS; }
+    }
+
     /** Receives flat convex polygons; {@code xy} holds {@code count} points and is only valid during the call. */
     interface Canvas {
         void polygon(int color, float[] xy, int count);
@@ -52,28 +74,45 @@ final class AttitudeDisplayLayout {
 
     /** @param night 0 in full daylight, 1 at night; colours blend in between */
     static void build(Canvas out, AttitudeDisplayState state, float night) {
-        rect(out, PANEL, -HALF, -HALF, HALF, HALF);
+        build(out, state, night, Frame.SQUARE);
+    }
+
+    /** Draws on the lens {@code frame} describes; everything stays inside it. */
+    static void build(Canvas out, AttitudeDisplayState state, float night, Frame frame) {
+        float hw = frame.halfWidth(), hh = frame.halfHeight();
+        rect(out, PANEL, -hw, -hh, hw, hh);
         if (state.status() == AttitudeDisplayState.Status.NO_DATA) {
             text(out, "ATT", 0, 0, 2 * DP, RED, 0, 0, 0);
+            bezel(out, frame);
             return;
         }
         float t = Math.max(0, Math.min(1, night));
         // Sky and ground blend; the marks switch halfway, since a blend of dark and light marks is a grey that
         // loses the sky behind it.
         int sky = mix(SKY, SKY_NIGHT, t), ground = mix(GROUND, GROUND_NIGHT, t), mark = t < 0.5f ? MARK : MARK_NIGHT;
-        float bottom = -HALF + Math.max(state.altitudeTape(), state.speedTape()) * BAND_HEIGHT;
-        float centre = (bottom + HALF) / 2;
+        float bottom = -hh + Math.max(state.altitudeTape(), state.speedTape()) * BAND_HEIGHT;
+        float centre = (bottom + hh) / 2;
 
-        var view = new Clip(out, -HALF, bottom, HALF, HALF);
-        horizon(view, state, centre, bottom, sky, ground, mark);
-        bankScale(view, state.rollDegrees(), centre, mark);
+        var view = new Clip(out, -hw, bottom, hw, hh);
+        horizon(view, state, frame, centre, bottom, sky, ground, mark);
+        bankScale(view, frame, state.rollDegrees(), centre, mark);
         aircraft(view, centre);
-        band(out, state);
+        band(out, state, frame, bottom);
         if (state.status() == AttitudeDisplayState.Status.DEGRADED) {
             float y = bottom + 5.5f * DP;
             rect(view, PANEL, -10 * DP, y - 4.5f * DP, 10 * DP, y + 4.5f * DP);
             text(view, "ATT", 0, y, DP, AMBER, 0, 0, 0);
         }
+        bezel(out, frame);
+    }
+
+    /** One display pixel of recess around the lens: the display reads as set into the bezel, not painted on it. */
+    private static void bezel(Canvas out, Frame frame) {
+        float hw = frame.halfWidth(), hh = frame.halfHeight();
+        rect(out, BEZEL, -hw, hh - DP, hw, hh);
+        rect(out, BEZEL, -hw, -hh, hw, -hh + DP);
+        rect(out, BEZEL, -hw, -hh + DP, -hw + DP, hh - DP);
+        rect(out, BEZEL, hw - DP, -hh + DP, hw, hh - DP);
     }
 
     /** Straight RGB blend from {@code a} (t 0) to {@code b} (t 1). */
@@ -88,7 +127,7 @@ final class AttitudeDisplayLayout {
 
     // --- Horizon, ladder, bank, symbol ---------------------------------------------------------
 
-    private static void horizon(Clip view, AttitudeDisplayState state, float centre, float bottom,
+    private static void horizon(Clip view, AttitudeDisplayState state, Frame frame, float centre, float bottom,
                                 int sky, int ground, int mark) {
         double roll = Math.toRadians(state.rollDegrees());
         float dx = (float) Math.cos(roll), dy = (float) Math.sin(roll);   // along the horizon
@@ -98,46 +137,74 @@ final class AttitudeDisplayLayout {
         float px = nx * offset, py = centre + ny * offset;
         float far = 30;
 
-        rect(view, sky, -HALF, bottom, HALF, HALF);
+        rect(view, sky, -frame.halfWidth(), bottom, frame.halfWidth(), frame.halfHeight());
         quad(view, ground, px - dx * far, py - dy * far, px + dx * far, py + dy * far,
                 px + dx * far - nx * far, py + dy * far - ny * far, px - dx * far - nx * far, py - dy * far - ny * far);
         line(view, mark, px - dx * far, py - dy * far, px + dx * far, py + dy * far, DP);
 
-        // Pitch ladder: a line every 10 degrees, longer at 20, 40..., no figures; clipped to a central window
-        // that stays clear of the bank pointer.
-        var window = new Clip(view, -7 * DP, centre - 11 * DP, 7 * DP, centre + 11 * DP);
-        int first = (int) Math.max(-90, Math.floor((state.pitchDegrees() - 15) / 10) * 10);
-        int last = (int) Math.min(90, Math.ceil((state.pitchDegrees() + 15) / 10) * 10);
-        for (int degrees = first; degrees <= last; degrees += 10) {
+        // Pitch ladder: a line every 10 degrees, longer at 20, 40..., clipped to a central window that stays clear
+        // of the bank pointer. The square lens shows no figures; the wide one adds a short line every 5 degrees
+        // and the figures of the 10s at both ends, turning with the horizon.
+        boolean detailed = frame.detailed();
+        float windowHalf = (detailed ? 13 : 7) * DP, windowTall = (detailed ? 13 : 11) * DP;
+        var window = new Clip(view, -windowHalf, centre - windowTall, windowHalf, centre + windowTall);
+        int step = detailed ? 5 : 10;
+        int first = (int) Math.max(-90, Math.floor((state.pitchDegrees() - 15) / step) * step);
+        int last = (int) Math.min(90, Math.ceil((state.pitchDegrees() + 15) / step) * step);
+        for (int degrees = first; degrees <= last; degrees += step) {
             if (degrees == 0) continue;
             float cx = px + nx * degrees * PITCH_UNITS_PER_DEGREE, cy = py + ny * degrees * PITCH_UNITS_PER_DEGREE;
-            float half = (degrees % 20 == 0 ? 6 : 4) * DP;
+            float half = (degrees % 20 == 0 ? 6 : degrees % 10 == 0 ? 4 : 2) * DP;
             line(window, mark, cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half, DP);
+            if (detailed && degrees % 10 == 0) {
+                String figure = Integer.toString(Math.abs(degrees));
+                float along = half + DP + textWidth(figure, LADDER_PIXEL) / 2;
+                // A figure is drawn whole or not at all: a clipped "1" at the window edge reads as noise.
+                float reach = 4 * DP, tall = 2 * DP;
+                for (int side = -1; side <= 1; side += 2) {
+                    float fx = cx + dx * along * side, fy = cy + dy * along * side;
+                    if (Math.abs(fx) > windowHalf - reach || Math.abs(fy - centre) > windowTall - tall) continue;
+                    // Nor one that would run into the bank scale above the symbol.
+                    if (fy > centre && Math.hypot(fx, fy - centre) > frame.bankRadius() - 3 * DP) continue;
+                    text(window, figure, fx, fy, LADDER_PIXEL, mark, roll, 0, 0);
+                }
+            }
         }
     }
 
+    /** Font pixel of the ladder figures on the wide lens: the size of the unit glyphs, one display pixel at least. */
+    static final float LADDER_PIXEL = 0.5f * DP;
+
     private static final int[] BANK_MARKS = {30, 60};
+    /** The wide lens adds short marks between them. */
+    private static final int[] BANK_MINOR_MARKS = {10, 20};
 
     /** Fixed marks and index on the aircraft, and a pointer showing where the sky is (turns with the roll). */
-    private static void bankScale(Clip view, double rollDegrees, float centre, int mark) {
-        for (int degrees : BANK_MARKS) {
-            for (int side = -1; side <= 1; side += 2) {
-                double angle = Math.toRadians(side * degrees);
-                float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
-                float inner = BANK_RADIUS - 2 * DP;
-                line(view, mark, sin * inner, centre + cos * inner, sin * BANK_RADIUS, centre + cos * BANK_RADIUS, DP);
-            }
-        }
+    private static void bankScale(Clip view, Frame frame, double rollDegrees, float centre, int mark) {
+        float radius = frame.bankRadius();
+        bankMarks(view, BANK_MARKS, radius, 2 * DP, centre, mark);
+        if (frame.detailed()) bankMarks(view, BANK_MINOR_MARKS, radius, DP, centre, mark);
         // Index: a triangle on the scale, pointing down at 0 degrees.
-        tri(view, mark, 0, centre + BANK_RADIUS, -1.5f * DP, centre + BANK_RADIUS + 2 * DP,
-                1.5f * DP, centre + BANK_RADIUS + 2 * DP);
+        tri(view, mark, 0, centre + radius, -1.5f * DP, centre + radius + 2 * DP, 1.5f * DP, centre + radius + 2 * DP);
         // Pointer: the sky direction, so it moves against the bank: right wing down swings it to the left.
         double angle = -Math.toRadians(rollDegrees);
         float ex = (float) Math.sin(angle), ey = (float) Math.cos(angle), tx = ey, ty = -ex;
-        float apex = BANK_RADIUS - DP, base = BANK_RADIUS - 3 * DP, wide = 1.5f * DP;
+        float apex = radius - DP, base = radius - 3 * DP, wide = 1.5f * DP;
         tri(view, mark, ex * apex, centre + ey * apex,
                 ex * base - tx * wide, centre + ey * base - ty * wide,
                 ex * base + tx * wide, centre + ey * base + ty * wide);
+    }
+
+    /** Marks on the bank scale at these angles each side, reaching {@code length} inside the scale radius. */
+    private static void bankMarks(Clip view, int[] marks, float radius, float length, float centre, int mark) {
+        for (int degrees : marks) {
+            for (int side = -1; side <= 1; side += 2) {
+                double angle = Math.toRadians(side * degrees);
+                float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
+                float inner = radius - length;
+                line(view, mark, sin * inner, centre + cos * inner, sin * radius, centre + cos * radius, DP);
+            }
+        }
     }
 
     /**
@@ -167,18 +234,24 @@ final class AttitudeDisplayLayout {
      * height; both read up to three digits. Each reading slides in with its own amount; dashes stand for a
      * missing reading.
      */
-    private static void band(Canvas out, AttitudeDisplayState state) {
+    private static void band(Canvas out, AttitudeDisplayState state, Frame frame, float bottom) {
         float speed = state.speedTape(), altitude = state.altitudeTape();
+        if (speed <= 0 && altitude <= 0) return;
+        float hw = frame.halfWidth(), hh = frame.halfHeight();
+        // A darker panel than the lens, closed by a rule along its top, so the figures stand off the horizon.
+        rect(out, BAND, -hw, -hh, hw, bottom);
+        rect(new Clip(out, -hw, -hh, hw, bottom), RULE, -hw, bottom - DP, hw, bottom);
         String spd = speedFigures(state.speed()), agl = figures(state.aglBlocks());
         if (speed > 0 && altitude > 0) {
-            reading(slot(out, speed), spd, "b/s", -HALF + 2 * DP, slotY(speed), -1);
-            reading(slot(out, altitude), agl, "b", HALF - 2 * DP, slotY(altitude), 1);
+            reading(slot(out, frame, speed), spd, "b/s", -hw + 2 * DP, slotY(frame, speed), -1);
+            reading(slot(out, frame, altitude), agl, "b", hw - 2 * DP, slotY(frame, altitude), 1);
             float both = Math.min(speed, altitude);
-            rect(slot(out, both), MUTED, -DP / 2, slotY(both) - 2.5f * DP, DP / 2, slotY(both) + 2.5f * DP);
+            rect(slot(out, frame, both), MUTED, -DP / 2, slotY(frame, both) - 2.5f * DP, DP / 2,
+                    slotY(frame, both) + 2.5f * DP);
         } else if (altitude > 0) {
-            labelled(out, "AGL", agl, "b", altitude);
-        } else if (speed > 0) {
-            labelled(out, "SPD", spd, "b/s", speed);
+            labelled(out, frame, "AGL", agl, "b", altitude);
+        } else {
+            labelled(out, frame, "SPD", spd, "b/s", speed);
         }
     }
 
@@ -195,10 +268,10 @@ final class AttitudeDisplayLayout {
         return Double.isNaN(value) ? "---" : Integer.toString((int) Math.max(-999, Math.min(999, Math.round(value))));
     }
 
-    private static void labelled(Canvas out, String caption, String figures, String unit, float amount) {
-        var band = slot(out, amount);
-        text(band, caption, -HALF + 2 * DP, slotY(amount), NUMBER_PIXEL, MUTED, 0, -1, 0);
-        reading(band, figures, unit, HALF - 2 * DP, slotY(amount), 1);
+    private static void labelled(Canvas out, Frame frame, String caption, String figures, String unit, float amount) {
+        var band = slot(out, frame, amount);
+        text(band, caption, -frame.halfWidth() + 2 * DP, slotY(frame, amount), NUMBER_PIXEL, MUTED, 0, -1, 0);
+        reading(band, figures, unit, frame.halfWidth() - 2 * DP, slotY(frame, amount), 1);
     }
 
     /** Figures and their unit, bottoms aligned; {@code anchor} -1 starts the pair at x, 1 ends it at x. */
@@ -211,13 +284,14 @@ final class AttitudeDisplayLayout {
     }
 
     /** The visible part of the band for a reading shown by {@code amount}. */
-    private static Clip slot(Canvas out, float amount) {
-        return new Clip(out, -HALF, -HALF, HALF, -HALF + amount * BAND_HEIGHT);
+    private static Clip slot(Canvas out, Frame frame, float amount) {
+        return new Clip(out, -frame.halfWidth(), -frame.halfHeight(), frame.halfWidth(),
+                -frame.halfHeight() + amount * BAND_HEIGHT);
     }
 
     /** Centre line of a reading: it slides in with the band's top edge. */
-    private static float slotY(float amount) {
-        return -HALF + amount * BAND_HEIGHT - BAND_HEIGHT / 2;
+    private static float slotY(Frame frame, float amount) {
+        return -frame.halfHeight() + amount * BAND_HEIGHT - BAND_HEIGHT / 2;
     }
 
     // --- Primitives --------------------------------------------------------------------------------

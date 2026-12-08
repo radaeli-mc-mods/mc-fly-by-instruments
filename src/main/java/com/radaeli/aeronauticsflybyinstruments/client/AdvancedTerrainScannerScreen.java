@@ -11,7 +11,6 @@ import com.radaeli.ruilib.ui.Slider;
 import com.radaeli.ruilib.ui.Stack;
 import com.radaeli.ruilib.ui.UiComponent;
 import com.radaeli.ruilib.ui.UiScreen;
-import com.radaeli.ruilib.ui.UiTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -33,7 +32,7 @@ public final class AdvancedTerrainScannerScreen extends UiScreen {
     }
 
     private AdvancedTerrainScannerScreen(BlockPos position, ScreenState state) {
-        super(TITLE, createRoot(position, state), UiTheme.DARK);
+        super(TITLE, createRoot(position, state), FbiTheme.THEME);
         this.position = position;
         this.state = state;
     }
@@ -54,7 +53,7 @@ public final class AdvancedTerrainScannerScreen extends UiScreen {
     }
 
     private static UiComponent createRoot(BlockPos position, ScreenState state) {
-        Column content = new Column(UiTheme.DARK.tokens().mediumGap(), Alignment.START, Alignment.STRETCH);
+        Column content = new Column(FbiTheme.THEME.tokens().mediumGap(), Alignment.START, Alignment.STRETCH);
         content.add(new Label(TITLE));
         content.add(new Label(Component.translatable(
                 "gui.aeronautics_fly_by_instruments.terrain_scanner.opening_angle")));
@@ -72,16 +71,16 @@ public final class AdvancedTerrainScannerScreen extends UiScreen {
         content.add(new Label(Component.translatable(
                 "gui.aeronautics_fly_by_instruments.terrain_scanner.range")));
 
-        Row actions = new Row(UiTheme.DARK.tokens().smallGap(), Alignment.CENTER, Alignment.CENTER);
+        Row actions = new Row(FbiTheme.THEME.tokens().smallGap(), Alignment.CENTER, Alignment.CENTER);
         Button reset = new Button(Component.translatable(
                 "gui.aeronautics_fly_by_instruments.terrain_scanner.reset"),
                 () -> state.slider.setValue(DEFAULT_ANGLE));
-        reset.setPreferredSize(86, UiTheme.DARK.tokens().buttonMinimumHeight());
+        reset.setPreferredSize(86, FbiTheme.THEME.tokens().buttonMinimumHeight());
         actions.add(reset);
         Button close = new Button(Component.translatable(
                 "gui.aeronautics_fly_by_instruments.terrain_scanner.close"),
                 () -> Minecraft.getInstance().setScreen(null));
-        close.setPreferredSize(86, UiTheme.DARK.tokens().buttonMinimumHeight());
+        close.setPreferredSize(86, FbiTheme.THEME.tokens().buttonMinimumHeight());
         actions.add(close);
         content.add(actions);
 

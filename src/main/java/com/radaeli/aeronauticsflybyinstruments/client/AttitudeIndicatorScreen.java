@@ -17,6 +17,7 @@ public final class AttitudeIndicatorScreen extends HudScreen {
     static final String KEY = "gui.aeronautics_fly_by_instruments.attitude_indicator.";
     private static final int WIDTH = 220;
     private static final int REFRESH_TICKS = 10;
+    static final java.util.List<String> DISPLAY_MODES = java.util.List.of("auto", "day", "night");
 
     private final Consumer<AttitudeIndicatorActionPayload> sender;
     private AttitudeIndicatorScreenPayload payload;
@@ -53,6 +54,11 @@ public final class AttitudeIndicatorScreen extends HudScreen {
     void toggleAltitudeTape() { send("altitude_tape", !payload.altitudeTape()); }
 
     void toggleSpeedTape() { send("speed_tape", !payload.speedTape()); }
+
+    /** Holds the display palette ({@code auto}, {@code day} or {@code night}); a no-op on the current one. */
+    void displayMode(String mode) {
+        if (!mode.equals(payload.displayMode())) send("display_" + mode, true);
+    }
 
     @Override
     protected HudPanel build() {
@@ -94,6 +100,12 @@ public final class AttitudeIndicatorScreen extends HudScreen {
         boolean speed = payload.speedTape();
         panel.choice(tr(KEY + "speed_tape"), tr(speed ? KEY + "on" : KEY + "off"), speed, true,
                 this::toggleSpeedTape).tooltip(tr(KEY + "speed_tape_note"));
+
+        panel.section(tr(KEY + "display"), tr(KEY + "info_display"));
+        for (String mode : DISPLAY_MODES) {
+            panel.choice(tr(KEY + "display." + mode), "", mode.equals(payload.displayMode()), true,
+                    () -> displayMode(mode)).tooltip(tr(KEY + "display." + mode + "_note"));
+        }
         return panel;
     }
 

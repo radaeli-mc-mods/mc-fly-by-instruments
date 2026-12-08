@@ -8,7 +8,6 @@ import com.radaeli.ruilib.ui.Radio;
 import com.radaeli.ruilib.ui.UiContext;
 import com.radaeli.ruilib.ui.UiPaint;
 import com.radaeli.ruilib.ui.UiPalette;
-import com.radaeli.ruilib.ui.UiTheme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -43,8 +42,12 @@ public final class HudPanel {
     /** Gap between stacked slot grids, like the inventory and the hotbar. */
     private static final int GRID_GAP = 3;
     private static final long HIGHLIGHT_MILLIS = 2000;
+    /** Header line: the title plate, its brass rule and two pixels of air under it. */
+    private static final int HEADER = 16;
+    /** Status socket before the title: a dark ring around a 5 px lit core. */
+    static final int SOCKET = 7;
 
-    public static UiPalette palette() { return UiTheme.DARK.palette(); }
+    public static UiPalette palette() { return FbiTheme.PALETTE; }
 
     private sealed interface Line permits Header, Highlight, Section, Row, Choice, Stepper, Buttons, Note, Items, Field, Scrolled {}
     private record Header(String title, String meta) implements Line {}
@@ -200,7 +203,7 @@ public final class HudPanel {
      */
     private static int tooltipRight(Line line, Font font, int left, int right, int inner) {
         return switch (line) {
-            case Stepper stepper -> com.radaeli.ruilib.ui.Stepper.layout(font, UiTheme.DARK,
+            case Stepper stepper -> com.radaeli.ruilib.ui.Stepper.layout(font, FbiTheme.THEME,
                     stepperBounds(left, right, 0), Component.literal(stepper.label()),
                     Component.literal(stepper.value())).labelRight();
             case Row row -> left + font.width(fit(font, row.label(), inner / 2)) + 2;
@@ -214,7 +217,7 @@ public final class HudPanel {
     private int lineHeight(Line line) {
         return switch (line) {
             case Buttons ignored -> 16;
-            case Header ignored -> 12;
+            case Header ignored -> HEADER;
             case Section ignored -> SECTION_LEAD + ROW + SECTION_TITLE_PAD;
             case Field ignored -> FIELD;
             case Scrolled scrolled -> scrolled.shown() * ROW;
@@ -252,9 +255,7 @@ public final class HudPanel {
     public List<Hit> draw(GuiGraphics g, Font font, int x0, int y0, double mouseX, double mouseY, Changes changes) {
         UiPalette palette = palette();
         int height = height();
-        g.fill(x0, y0, x0 + width, y0 + height, withAlpha(palette.panel(), 0xE6));
-        g.renderOutline(x0, y0, width, height, withAlpha(palette.border(), 0xFF));
-        g.fill(x0, y0, x0 + 2, y0 + height, accent);
+        frame(g, x0, y0, width, height, accent);
         int left = x0 + PAD + 2, right = x0 + width - PAD, inner = right - left;
         int y = y0 + PAD;
         List<Hit> hits = new ArrayList<>();
@@ -287,10 +288,17 @@ public final class HudPanel {
         int inner = right - left;
         switch (line) {
             case Header header -> {
+                // Title plate: a lighter strip of metal across the frame, closed by a brass rule, with the status
+                // socket lit in the accent colour before the title (guide §6, status socket).
+                g.fill(left - PAD, y - PAD + 2, right + PAD - 2, y + HEADER - 3, FbiTheme.METAL_MID);
+                g.fill(left - PAD, y + HEADER - 3, right + PAD - 2, y + HEADER - 2, FbiTheme.BRASS_DARK);
+                socket(g, left, y + 1, accent);
+                int titleLeft = left + SOCKET + 4;
                 int metaWidth = font.width(header.meta());
-                g.drawString(font, fit(font, header.title(), inner - metaWidth - 6), left, y, palette.text(), false);
-                g.drawString(font, header.meta(), right - metaWidth, y, palette.mutedText(), false);
-                y += 12;
+                g.drawString(font, fit(font, header.title(), right - titleLeft - metaWidth - 6), titleLeft, y + 1,
+                        palette.text(), false);
+                g.drawString(font, header.meta(), right - metaWidth, y + 1, palette.mutedText(), false);
+                y += HEADER;
             }
             case Highlight highlight -> {
                 g.drawString(font, fit(font, "» " + highlight.text(), inner), left, y, highlight.color(), false);
@@ -300,19 +308,19 @@ public final class HudPanel {
                 // R-UI Lib's horizontal divider; its spacing holds the room above and below the rule.
                 var rule = new Divider(Divider.Orientation.HORIZONTAL, 1, null,
                         Insets.symmetric(0, DIVIDER_SPACING));
-                rule.layout(font, UiTheme.DARK, new Bounds(left, y, right - left, SECTION_LEAD));
-                rule.render(new UiContext(g, font, UiTheme.DARK, mouseX, mouseY, 0, 0, System.nanoTime()));
+                rule.layout(font, FbiTheme.THEME, new Bounds(left, y, right - left, SECTION_LEAD));
+                rule.render(new UiContext(g, font, FbiTheme.THEME, mouseX, mouseY, 0, 0, System.nanoTime()));
                 y += SECTION_LEAD;
                 boolean info = section.info() != null;
                 String heading = fit(font, section.title().toUpperCase(java.util.Locale.ROOT),
                         info ? inner - InfoBox.SIZE - 4 : inner);
-                g.drawString(font, heading, left, y, palette.mutedText(), false);
+                g.drawString(font, heading, left, y, FbiTheme.BRASS, false);
                 if (info) {
                     // The R-UI InfoBox draws the "?" and reports its explanation as the hovered tooltip.
                     var box = new InfoBox(Component.literal(section.info()));
-                    box.layout(font, UiTheme.DARK, new Bounds(left + font.width(heading) + 4, y - 1,
+                    box.layout(font, FbiTheme.THEME, new Bounds(left + font.width(heading) + 4, y - 1,
                             InfoBox.SIZE, InfoBox.SIZE));
-                    box.render(new UiContext(g, font, UiTheme.DARK, mouseX, mouseY, 0, 0, System.nanoTime()));
+                    box.render(new UiContext(g, font, FbiTheme.THEME, mouseX, mouseY, 0, 0, System.nanoTime()));
                     if (box.bounds().contains(mouseX, mouseY)) hoveredTooltip = section.info();
                 }
                 y += ROW + SECTION_TITLE_PAD;
@@ -339,7 +347,7 @@ public final class HudPanel {
                         && mouseX < right + 2 && mouseY >= y - 1 && mouseY < y + ROW - 1;
                 if (hover) g.fill(left - 4, y - 1, right + 2, y + ROW - 1, withAlpha(palette.buttonHover(), 0x80));
                 int color = !choice.enabled() ? palette.disabled() : choice.selected() ? palette.text() : palette.mutedText();
-                UiPaint.radio(new UiContext(g, font, UiTheme.DARK, mouseX, mouseY, g.guiWidth(), g.guiHeight()),
+                UiPaint.radio(new UiContext(g, font, FbiTheme.THEME, mouseX, mouseY, g.guiWidth(), g.guiHeight()),
                         new Bounds(left, y, Radio.INDICATOR, Radio.INDICATOR), choice.selected(), hover,
                         choice.enabled(), false);
                 int labelLeft = left + Radio.INDICATOR + 4;
@@ -358,9 +366,9 @@ public final class HudPanel {
             case Stepper stepper -> {
                 // Drawn by R-UI Lib's stepper so the HUD and component screens share one look.
                 Bounds row = stepperBounds(left, right, y);
-                var context = new UiContext(g, font, UiTheme.DARK, (int) mouseX, (int) mouseY, g.guiWidth(),
+                var context = new UiContext(g, font, FbiTheme.THEME, (int) mouseX, (int) mouseY, g.guiWidth(),
                         g.guiHeight());
-                var layout = com.radaeli.ruilib.ui.Stepper.layout(font, UiTheme.DARK, row,
+                var layout = com.radaeli.ruilib.ui.Stepper.layout(font, FbiTheme.THEME, row,
                         Component.literal(stepper.label()), Component.literal(stepper.value()));
                 com.radaeli.ruilib.ui.Stepper.paint(context, row, Component.literal(stepper.label()),
                         Component.literal(stepper.value()), true, 0);
@@ -380,7 +388,10 @@ public final class HudPanel {
                     int bx = left + index * (buttonWidth + gap);
                     boolean hover = mouseX >= bx && mouseX < bx + buttonWidth && mouseY >= y && mouseY < y + 14;
                     g.fill(bx, y, bx + buttonWidth, y + 14, hover ? palette.buttonHover() : palette.button());
-                    g.renderOutline(bx, y, buttonWidth, 14, palette.border());
+                    // A metal key: lit top edge, shaded bottom, brass outline that brightens under the mouse.
+                    g.fill(bx + 1, y + 1, bx + buttonWidth - 1, y + 2, FbiTheme.IRON_PALE);
+                    g.fill(bx + 1, y + 12, bx + buttonWidth - 1, y + 13, FbiTheme.METAL_DEEP);
+                    g.renderOutline(bx, y, buttonWidth, 14, hover ? FbiTheme.BRASS_LIGHT : palette.border());
                     String label = fit(font, buttons.labels().get(index), buttonWidth - 6);
                     g.drawString(font, label, bx + (buttonWidth - font.width(label)) / 2, y + 3, palette.text(), false);
                     hits.add(new Hit(bx, y, bx + buttonWidth, y + 14, buttons.actions().get(index)));
@@ -393,7 +404,7 @@ public final class HudPanel {
                 int boxLeft = left + inner / 3 + 4;
                 Bounds box = new Bounds(boxLeft, y - 1, right - boxLeft, FIELD - 2);
                 boolean hover = box.contains(mouseX, mouseY);
-                UiPaint.input(new UiContext(g, font, UiTheme.DARK, (int) mouseX, (int) mouseY, g.guiWidth(),
+                UiPaint.input(new UiContext(g, font, FbiTheme.THEME, (int) mouseX, (int) mouseY, g.guiWidth(),
                         g.guiHeight()), box, hover, field.focused(), true);
                 int textWidth = box.width() - 8;
                 boolean caret = field.focused() && System.currentTimeMillis() / 500 % 2 == 0;
@@ -431,7 +442,7 @@ public final class HudPanel {
                             scrolled.visible(), scrolled.scrollTo());
                     g.fill(right - 2, trackTop, right, trackTop + trackHeight, palette.divider());
                     g.fill(right - 2, thumbTop, right, thumbTop + thumb,
-                            bar.contains(mouseX, mouseY) ? palette.text() : palette.mutedText());
+                            bar.contains(mouseX, mouseY) ? FbiTheme.BRASS_BRIGHT : FbiTheme.BRASS);
                     scrollBars.add(bar);
                     int last = rows - scrolled.visible();
                     // HudScreen runs plus on wheel up, which moves the list towards its first row.
@@ -481,6 +492,33 @@ public final class HudPanel {
             }
         }
         return y;
+    }
+
+    /**
+     * The panel body: dark metal plate in a brass frame. The outer pixel is the brass edge; inside it a bevel lit
+     * from the top left like the blocks (guide §4), then the 2 px accent strip down the left (guide §12), which
+     * takes the colour of the state when there is one.
+     */
+    static void frame(GuiGraphics g, int x0, int y0, int width, int height, int accent) {
+        int x1 = x0 + width, y1 = y0 + height;
+        g.fill(x0, y0, x1, y1, FbiTheme.PALETTE.panel());
+        g.renderOutline(x0, y0, width, height, FbiTheme.BRASS_SHADE);
+        g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, FbiTheme.BRASS);          // lit top
+        g.fill(x0 + 1, y0 + 2, x0 + 2, y1 - 1, FbiTheme.BRASS);          // lit left
+        g.fill(x0 + 2, y1 - 2, x1 - 1, y1 - 1, FbiTheme.BRASS_DARK);     // shaded bottom
+        g.fill(x1 - 2, y0 + 2, x1 - 1, y1 - 2, FbiTheme.BRASS_DARK);     // shaded right
+        g.fill(x0 + 2, y0 + 2, x0 + 4, y1 - 2, accent);
+        // Brass rivets in the right-hand corners, clear of the accent strip and the text.
+        g.fill(x1 - 5, y0 + 3, x1 - 3, y0 + 5, FbiTheme.BRASS_LIGHT);
+        g.fill(x1 - 5, y1 - 5, x1 - 3, y1 - 3, FbiTheme.BRASS_SHADE);
+    }
+
+    /** Status socket of the header: dark ring and a lit core with a glint, steady in every state. */
+    static void socket(GuiGraphics g, int x, int y, int accent) {
+        int core = FbiTheme.socket(accent);
+        g.fill(x, y, x + SOCKET, y + SOCKET, FbiTheme.METAL_DEEP);
+        g.fill(x + 1, y + 1, x + SOCKET - 1, y + SOCKET - 1, core);
+        g.fill(x + 2, y + 2, x + 3, y + 3, lerp(core, 0xFFFFFFFF, 0.55f));
     }
 
     static int thumbHeight(int track, int rows, int visible) {

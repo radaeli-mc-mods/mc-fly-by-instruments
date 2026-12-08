@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BDB",
+    "DAD",
+    "BPB"
+  ],
+  "key": {
+    "B": { "item": "create:brass_sheet" },
+    "D": { "item": "create:display_board" },
+    "A": { "item": "aeronautics_fly_by_instruments:attitude_indicator_module" },
+    "P": { "item": "create:precision_mechanism" }
+  },
+  "result": {
+    "id": "aeronautics_fly_by_instruments:attitude_indicator_3x3_module",
+    "count": 1
+  }
+}

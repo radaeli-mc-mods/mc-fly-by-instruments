@@ -32,6 +32,13 @@ class AttitudeDisplayLayoutTest {
         return polygons;
     }
 
+    private static List<Poly> draw(AttitudeDisplayState state, AttitudeDisplayLayout.Frame frame) {
+        var polygons = new ArrayList<Poly>();
+        AttitudeDisplayLayout.build((color, xy, count) ->
+                polygons.add(new Poly(color, java.util.Arrays.copyOf(xy, count * 2))), state, 0, frame);
+        return polygons;
+    }
+
     private static AttitudeDisplayState state(double pitch, double roll, double agl, float altitude) {
         return new AttitudeDisplayState(Status.OK, pitch, roll, agl, Double.NaN, altitude, 0f);
     }
@@ -169,7 +176,9 @@ class AttitudeDisplayLayoutTest {
         double bandTop = -6 + AttitudeDisplayLayout.BAND_HEIGHT;
         double right = Double.NEGATIVE_INFINITY;
         for (var polygon : polygons) {
-            if (maxY(polygon) > bandTop + 1e-4 || polygon.color() == AttitudeDisplayLayout.PANEL) continue;
+            int c = polygon.color();
+            if (maxY(polygon) > bandTop + 1e-4 || c == AttitudeDisplayLayout.PANEL || c == AttitudeDisplayLayout.BAND
+                    || c == AttitudeDisplayLayout.RULE || c == AttitudeDisplayLayout.BEZEL) continue;
             for (int i = 0; i < polygon.xy().length; i += 2) right = Math.max(right, polygon.xy()[i]);
         }
         assertEquals(6 - 2 * AttitudeDisplayLayout.DP, right, 1e-4);
@@ -303,6 +312,95 @@ class AttitudeDisplayLayoutTest {
                 graphics.setColor(new Color(color));
                 graphics.fillPolygon(px, py, count);
             }, states[i], nights[i]);
+        }
+        g.dispose();
+        var out = new File(target);
+        assertTrue(ImageIO.write(image, "png", out), out.getAbsolutePath());
+    }
+
+    @Test
+    void theWideLensKeepsEverythingInsideItsOwnFrame() {
+        var wide = AttitudeDisplayLayout.Frame.WIDE;
+        assertEquals(1.2f, wide.halfWidth() / wide.halfHeight(), 1e-6, "12 x 10 lens on the model");
+        for (var state : new AttitudeDisplayState[]{state(0, 0, 100, 1), state(35, -170, 100, 1),
+                state(-60, 90, Double.NaN, 1), readings(128, -26, 1f, 1f), state(0, 0, 100, 1).withStatus(Status.NO_DATA)}) {
+            for (var polygon : draw(state, wide)) {
+                for (int i = 0; i < polygon.xy().length; i += 2) {
+                    assertTrue(Math.abs(polygon.xy()[i]) <= wide.halfWidth() + 1e-4, "x " + polygon.xy()[i]);
+                    assertTrue(Math.abs(polygon.xy()[i + 1]) <= wide.halfHeight() + 1e-4, "y " + polygon.xy()[i + 1]);
+                }
+            }
+        }
+        // The sky fills the whole wide view without a band.
+        assertEquals(4 * wide.halfWidth() * wide.halfHeight(), area(draw(state(0, 0, 100, 0), wide),
+                AttitudeDisplayLayout.SKY), 1e-3);
+    }
+
+    @Test
+    void onlyTheWideLensNumbersTheLadderAndAddsBankMarks() {
+        var level = state(0, 0, 100, 0);
+        long square = draw(level).stream().filter(p -> p.color() == AttitudeDisplayLayout.MARK).count();
+        long wide = draw(level, AttitudeDisplayLayout.Frame.WIDE).stream()
+                .filter(p -> p.color() == AttitudeDisplayLayout.MARK).count();
+        // 5-degree lines, figure pixel runs and four minor bank marks.
+        assertTrue(wide >= square + 20, wide + " marks on the wide lens vs " + square);
+        // The square lens still has no figure on the ladder: every mark is at least a display pixel.
+        for (var polygon : draw(level)) {
+            if (polygon.color() != AttitudeDisplayLayout.MARK) continue;
+            double x0 = Double.POSITIVE_INFINITY, x1 = Double.NEGATIVE_INFINITY, y0 = x0, y1 = x1;
+            for (int i = 0; i < polygon.xy().length; i += 2) {
+                x0 = Math.min(x0, polygon.xy()[i]); x1 = Math.max(x1, polygon.xy()[i]);
+                y0 = Math.min(y0, polygon.xy()[i + 1]); y1 = Math.max(y1, polygon.xy()[i + 1]);
+            }
+            assertTrue(Math.min(x1 - x0, y1 - y0) >= AttitudeDisplayLayout.DP - 1e-4);
+        }
+    }
+
+    @Test
+    void aBezelOfOneDisplayPixelFramesTheLensInEveryState() {
+        double dp = AttitudeDisplayLayout.DP;
+        double ring = 12 * 12 - (12 - 2 * dp) * (12 - 2 * dp);
+        assertEquals(ring, area(draw(state(10, 20, 100, 1)), AttitudeDisplayLayout.BEZEL), 1e-4);
+        assertEquals(ring, area(draw(state(0, 0, 100, 1).withStatus(Status.NO_DATA)), AttitudeDisplayLayout.BEZEL), 1e-4);
+    }
+
+    @Test
+    void theBandHasItsOwnPanelOnlyWhileATapeIsShown() {
+        assertEquals(0, area(draw(state(0, 0, 100, 0)), AttitudeDisplayLayout.BAND), 1e-9);
+        double band = AttitudeDisplayLayout.BAND_HEIGHT;
+        assertEquals(12 * band, area(draw(state(0, 0, 100, 1)), AttitudeDisplayLayout.BAND), 1e-4);
+        assertEquals(12 * AttitudeDisplayLayout.DP, area(draw(state(0, 0, 100, 1)), AttitudeDisplayLayout.RULE), 1e-4);
+    }
+
+    /** Review image of the 3x3 wide lens: set FBI_WRITE_PREVIEW_3X3 to the PNG path to write it. */
+    @Test
+    void writesTheWidePreviewWhenAsked() throws Exception {
+        String target = System.getenv("FBI_WRITE_PREVIEW_3X3");
+        if (target == null) return;
+        var flying = new AttitudeDisplayState(Status.OK, 10, 30, 128, 26, 1f, 1f);
+        var states = new AttitudeDisplayState[]{flying, flying, state(-4, -12, 64, 1).withStatus(Status.DEGRADED),
+                state(0, 0, 0, 1).withStatus(Status.NO_DATA)};
+        float[] nights = {0, 1, 0, 0};
+        var frame = AttitudeDisplayLayout.Frame.WIDE;
+        int scale = 32, gap = 24, columns = 2, rows = 2;
+        int w = Math.round(2 * frame.halfWidth() * scale), h = Math.round(2 * frame.halfHeight() * scale);
+        var image = new BufferedImage(w * columns + gap * (columns + 1), h * rows + gap * (rows + 1),
+                BufferedImage.TYPE_INT_RGB);
+        var g = image.createGraphics();
+        g.setColor(new Color(0x303030));
+        g.fillRect(0, 0, image.getWidth(), image.getHeight());
+        for (int i = 0; i < states.length; i++) {
+            int ox = gap + (i % columns) * (w + gap), oy = gap + (i / columns) * (h + gap);
+            var graphics = g;
+            AttitudeDisplayLayout.build((color, xy, count) -> {
+                int[] px = new int[count], py = new int[count];
+                for (int k = 0; k < count; k++) {
+                    px[k] = ox + Math.round((xy[k * 2] + frame.halfWidth()) * scale);
+                    py[k] = oy + Math.round((frame.halfHeight() - xy[k * 2 + 1]) * scale);
+                }
+                graphics.setColor(new Color(color));
+                graphics.fillPolygon(px, py, count);
+            }, states[i], nights[i], frame);
         }
         g.dispose();
         var out = new File(target);

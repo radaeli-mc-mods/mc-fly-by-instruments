@@ -179,6 +179,10 @@ cunha de 12 de altura com a tela de pé voltada para +Z (o topo da tela encosta 
 uma placa reta. Seu volume de seleção para na altura do bloco
 (`PanelCoordinates.moduleTop`). Fonte: [Blockbench Attitude Indicator](../blockbench/attitude-indicator-module/README.md).
 
+O `attitude_indicator_3x3` (item `attitude_indicator_3x3_module`, receita a partir do 2×2) ocupa a mesa inteira,
+**3×3**, com os mesmos dados e a mesma tela: cunha de 12 com tela 14×12 e lente mais larga, ou placa 14×14. A lente
+larga mostra a escada a cada 5° com números. Fonte: [Blockbench Attitude Indicator 3×3](../blockbench/attitude-indicator-3x3-module/README.md).
+
 ### Attitude Indicator: dados e tela
 
 - **Fontes (servidor):** a rede de cabos do painel (a do líder, ou a primeira completa de uma mesa unida,
@@ -194,8 +198,11 @@ uma placa reta. Seu volume de seleção para na altura do bloco
 - **Configuração por módulo** (`AttitudeIndicatorData`, no NBT do módulo como `AttitudeData`): fita de altitude
   ligada/desligada (padrão ligada). A fita só aparece com a opção ligada **e** um Radar Altimeter na rede. A fita
   de velocidade segue a mesma regra com um Velocity Sensor na rede (ver [velocity-sensor-plan.md](velocity-sensor-plan.md)).
+  **Modo de display** (`DisplayMode`, salvo como `DisplayMode`): `auto` (padrão; segue o ciclo do dia, e saves
+  antigos carregam assim), `day` ou `night`, que fixam a paleta.
 - **Tela** (`AttitudeIndicatorScreen`, clique direito, sneak abre o painel geral): atitude ao vivo,
-  estado de cada fonte na rede (`ok`, `no_network`, `none`, `other_vessel`, `stale`) e o botão da fita. Ações
+  estado de cada fonte na rede (`ok`, `no_network`, `none`, `other_vessel`, `stale`), o botão da fita e a escolha
+  Auto/Dia/Noite. Ações
   levam o token do módulo, como no FMS, e a tela pede o estado de novo a cada meio segundo.
 - **Ponder:** com PonderJS, três cenas abrem pelo item do módulo, pela Attitude Reference Unit, pelo Radar
   Altimeter e pela mesa: *Setting the aircraft frame*, *Reading the artificial horizon* e *Sources, tapes and ATT flags*
@@ -282,6 +289,8 @@ consistente com o grid e a orientação da base.
 | `getPanelStatus()` | Retorna `status` do computador (`ok`, `inop`, `no_gpws` ou o estado da rede), rede, mute e contagem de módulos ativos |
 | `setTestSignal(channel, value)` | Define o valor simulado do canal |
 | `getOutputs()` | Lista módulos, sinal recebido e estado ativo |
+| `getAttitudeDisplayMode(column, row)` | `auto`, `day` ou `night` do Attitude Indicator (2×2 ou 3×3) que cobre a célula; erro se não houver |
+| `setAttitudeDisplayMode(column, row, mode)` | Escolhe `auto`, `day` ou `night` (sem diferenciar maiúsculas); retorna `false` se já estava assim |
 | `setLampTestIntensity(column, row, level)` | Sobreposição visual temporária 0–15 para uma lâmpada 1×1 ou 2×1 |
 | `clearLampTestIntensity(column, row)` | Remove a sobreposição e restaura o estado do sinal/threshold |
 | `getFmsWaypoints(column, row)` | Lista waypoints com UUID, nome, dimensão, coordenadas e seleção |

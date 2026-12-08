@@ -99,6 +99,83 @@ class ModularTableBlockEntityTest {
     }
 
     @Test
+    void theDisplayModeIsSetOnAnyCellAndPersistsAndSyncs() {
+        var original = table();
+        assertFalse(original.setAttitudeDisplayMode(0, 0, AttitudeIndicatorData.DisplayMode.NIGHT), "Nothing there");
+        assertTrue(original.placeSpanning(PanelCoordinates.ATTITUDE_INDICATOR, 0, 0, 2, 2, null));
+        assertTrue(original.setAttitudeDisplayMode(1, 1, AttitudeIndicatorData.DisplayMode.NIGHT));
+        assertEquals(AttitudeIndicatorData.DisplayMode.NIGHT, original.attitudeIndicatorAt(0, 0).orElseThrow().displayMode());
+        for (var data : new CompoundTag[]{original.saveWithoutMetadata(REGISTRIES), original.getUpdateTag(REGISTRIES)}) {
+            var restored = table();
+            restored.loadCustomOnly(data, REGISTRIES);
+            assertEquals(AttitudeIndicatorData.DisplayMode.NIGHT,
+                    restored.attitudeIndicatorAt(1, 0).orElseThrow().displayMode());
+        }
+    }
+
+    @Test
+    void theThreeByThreeIndicatorTakesTheWholeTableAndSharesTheSettings() {
+        var original = table();
+        assertTrue(original.placeLamp(2, 2));
+        assertFalse(original.placeSpanning(PanelCoordinates.ATTITUDE_INDICATOR_3X3, 0, 0, 3, 3, null),
+                "A lamp is in the way");
+        assertTrue(original.removeModule(2, 2));
+        assertTrue(original.placeSpanning(PanelCoordinates.ATTITUDE_INDICATOR_3X3, 0, 0, 3, 3, null));
+        for (int column = 0; column < 3; column++) {
+            for (int row = 0; row < 3; row++) {
+                assertFalse(original.placeLamp(column, row), "The 3x3 takes every cell");
+                assertTrue(original.attitudeIndicatorAt(column, row).isPresent(), "Any cell finds the module");
+            }
+        }
+        assertTrue(original.setAttitudeSpeedTape(2, 1, false));
+        assertTrue(original.setAttitudeDisplayMode(0, 2, AttitudeIndicatorData.DisplayMode.DAY));
+        for (var data : new CompoundTag[]{original.saveWithoutMetadata(REGISTRIES), original.getUpdateTag(REGISTRIES)}) {
+            var restored = table();
+            restored.loadCustomOnly(data, REGISTRIES);
+            assertEquals(original.grid().modules(), restored.grid().modules());
+            var module = restored.grid().at(1, 1).orElseThrow();
+            assertEquals(PanelCoordinates.ATTITUDE_INDICATOR_3X3, module.type());
+            assertEquals(3, module.width());
+            assertEquals(3, module.height());
+            var settings = restored.attitudeIndicatorAt(1, 1).orElseThrow();
+            assertFalse(settings.speedTape());
+            assertEquals(AttitudeIndicatorData.DisplayMode.DAY, settings.displayMode());
+        }
+        assertTrue(original.removeModule(2, 2));
+        assertTrue(original.grid().modules().isEmpty());
+        assertTrue(original.attitudeIndicatorAt(0, 0).isEmpty());
+    }
+
+    @Test
+    void aSavedIndicatorWithTheWrongFootprintForItsSizeIsDropped() {
+        var original = table();
+        assertTrue(original.placeSpanning(PanelCoordinates.ATTITUDE_INDICATOR, 0, 0, 2, 2, null));
+        var data = original.saveWithoutMetadata(REGISTRIES);
+        // A 3x3 type with a 2x2 footprint is not a module this version can build.
+        data.getList("Modules", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0)
+                .putString("Type", PanelCoordinates.ATTITUDE_INDICATOR_3X3);
+        var restored = table();
+        restored.loadCustomOnly(data, REGISTRIES);
+        assertTrue(restored.grid().modules().isEmpty());
+    }
+
+    @Test
+    void eachIndicatorItemMountsItsOwnSize() {
+        assertEquals(PanelCoordinates.ATTITUDE_INDICATOR, TableInteraction.moduleType(
+                new net.minecraft.world.item.ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get())).orElseThrow());
+        assertEquals(PanelCoordinates.ATTITUDE_INDICATOR_3X3, TableInteraction.moduleType(
+                new net.minecraft.world.item.ItemStack(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get())).orElseThrow());
+        assertEquals(new ModuleRotation.Size(3, 3), ModuleRotation.baseSize(PanelCoordinates.ATTITUDE_INDICATOR_3X3));
+        assertEquals(new ModuleRotation.Size(3, 3), ModuleRotation.footprint(PanelCoordinates.ATTITUDE_INDICATOR_3X3, 1));
+        assertTrue(ModuleRotation.TYPES.contains(PanelCoordinates.ATTITUDE_INDICATOR_3X3));
+        assertTrue(PanelCoordinates.isAttitudeIndicator(PanelCoordinates.ATTITUDE_INDICATOR_3X3));
+        assertFalse(PanelCoordinates.isAttitudeIndicator("fms"));
+        assertEquals(1.0, PanelCoordinates.moduleTop(PanelCoordinates.ATTITUDE_INDICATOR_3X3, net.minecraft.core.Direction.UP));
+        assertEquals(PanelCoordinates.MODULE_TOP,
+                PanelCoordinates.moduleTop(PanelCoordinates.ATTITUDE_INDICATOR_3X3, net.minecraft.core.Direction.NORTH));
+    }
+
+    @Test
     void newModulesUseGpwsDefaultsAndLegacyModuleDataKeepsLocalTestMode() {
         var table = table();
         assertTrue(table.placeLamp(0, 0));

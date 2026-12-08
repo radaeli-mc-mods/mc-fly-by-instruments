@@ -40,6 +40,27 @@ final class FmsCompass {
     /** Per letter: runs of lit pixels as rectangles {u0, v0, u1, v1} (u right, v down), merged by row. */
     static final float[][] LETTER_RECTS = new float[LETTERS.length()][];
 
+    /**
+     * Ownship seen from above, nose to the index (v2, beta 5): fuselage, wings and tailplane as rectangles
+     * {x0, y0, x1, y1} in card units (x right, y up), the same silhouette language as the Attitude Indicator's
+     * aircraft symbol. It stays inside the letters' ring.
+     */
+    static final float[][] AIRCRAFT = {
+            {-0.05f, -0.34f, 0.05f, 0.36f},   // fuselage
+            {-0.32f, 0.02f, 0.32f, 0.12f},    // wings
+            {-0.14f, -0.34f, 0.14f, -0.26f},  // tailplane
+    };
+    /** Outline grown around the aircraft, in card units, so it holds on the dark card. */
+    static final float AIRCRAFT_OUTLINE = 0.035f;
+
+    /**
+     * Waypoint bug: a triangle on the ring pointing at the centre, in card units along the bearing ({@code r}) and
+     * across it ({@code w}). Its base sits on the ring, its tip reaches past the degree ticks.
+     */
+    static final float BUG_BASE = 1.0f, BUG_TIP = 0.76f, BUG_HALF_WIDTH = 0.13f;
+    /** The bearing line runs from just past the aircraft to the bug's tip. */
+    static final float BEARING_LINE_START = 0.42f, BEARING_LINE_WIDTH = 0.04f;
+
     static {
         int tick = 0;
         for (int degrees = 0; degrees < 360; degrees += 5) {

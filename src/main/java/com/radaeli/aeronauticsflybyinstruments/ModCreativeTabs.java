@@ -36,6 +36,7 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.FMS_MODULE);
                         output.accept(ModBlocks.FMS_NAVIGATOR);
                         output.accept(ModBlocks.ATTITUDE_INDICATOR_MODULE);
+                        output.accept(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE);
                         output.accept(ModBlocks.SWITCH_MODULE);
                         output.accept(ModBlocks.BUTTON_MODULE);
                         output.accept(ModBlocks.DIAL_MODULE);

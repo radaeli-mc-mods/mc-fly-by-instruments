@@ -95,6 +95,10 @@ public final class ModBlocks {
     public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.AttitudeIndicatorModuleItem>
             ATTITUDE_INDICATOR_MODULE = ITEMS.register("attitude_indicator_module",
             () -> new com.radaeli.aeronauticsflybyinstruments.item.AttitudeIndicatorModuleItem(new Item.Properties()));
+    public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.AttitudeIndicatorModuleItem>
+            ATTITUDE_INDICATOR_3X3_MODULE = ITEMS.register("attitude_indicator_3x3_module",
+            () -> new com.radaeli.aeronauticsflybyinstruments.item.AttitudeIndicatorModuleItem(new Item.Properties(),
+                    com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ATTITUDE_INDICATOR_3X3));
     public static final DeferredItem<SwitchModuleItem> SWITCH_MODULE =
             ITEMS.register("switch_module", () -> new SwitchModuleItem(new Item.Properties()));
     public static final DeferredItem<ButtonModuleItem> BUTTON_MODULE =

@@ -845,7 +845,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
 
     /** Settings of the Attitude Indicator at this origin cell, or empty when there is none. */
     public java.util.Optional<AttitudeIndicatorData> attitudeIndicatorAt(int column, int row) {
-        var module = grid.at(column, row).filter(found -> found.type().equals(PanelCoordinates.ATTITUDE_INDICATOR));
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isAttitudeIndicator(found.type()));
         if (module.isEmpty()) return java.util.Optional.empty();
         var found = module.orElseThrow();
         return java.util.Optional.of(attitudeModules.computeIfAbsent(cellKey(found.column(), found.row()),
@@ -868,9 +868,18 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         });
     }
 
+    /** Holds the display of the Attitude Indicator at this origin cell on day or night, or gives it back to the sky. */
+    public boolean setAttitudeDisplayMode(int column, int row, AttitudeIndicatorData.DisplayMode mode) {
+        return changeAttitudeModule(column, row, data -> {
+            if (data.displayMode() == mode) return false;
+            data.setDisplayMode(mode);
+            return true;
+        });
+    }
+
     /** Applies a setting to the module at this origin cell; {@code change} says whether anything changed. */
     private boolean changeAttitudeModule(int column, int row, java.util.function.Predicate<AttitudeIndicatorData> change) {
-        var module = grid.at(column, row).filter(found -> found.type().equals(PanelCoordinates.ATTITUDE_INDICATOR));
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isAttitudeIndicator(found.type()));
         if (module.isEmpty()) return false;
         var found = module.orElseThrow();
         var data = attitudeModules.computeIfAbsent(cellKey(found.column(), found.row()),
@@ -895,7 +904,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     /** Samples every Attitude Indicator of this table and tells the players watching it what changed. */
     private void sampleAttitudeIndicators(ServerLevel serverLevel, long now) {
         var indicators = grid.modules().stream()
-                .filter(module -> module.type().equals(PanelCoordinates.ATTITUDE_INDICATOR)).toList();
+                .filter(module -> PanelCoordinates.isAttitudeIndicator(module.type())).toList();
         if (indicators.isEmpty()) {
             attitudeSent.clear();
             return;
@@ -1309,7 +1318,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = fmsModules.remove(cellKey(module.column(), module.row()));
                 if (data != null) fmsSignals.remove(data.id());
             }
-            if (module.type().equals(PanelCoordinates.ATTITUDE_INDICATOR)) {
+            if (PanelCoordinates.isAttitudeIndicator(module.type())) {
                 attitudeModules.remove(cellKey(module.column(), module.row()));
                 attitudeSent.remove(cellKey(module.column(), module.row()));
             }
@@ -1373,7 +1382,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = fmsModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("FmsData", data.save());
             }
-            if (module.type().equals(PanelCoordinates.ATTITUDE_INDICATOR)) {
+            if (PanelCoordinates.isAttitudeIndicator(module.type())) {
                 var data = attitudeModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AttitudeData", data.save());
             }
@@ -1427,7 +1436,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             boolean validBuzzer = type.equals("buzzer") && width == 1 && height == 1;
             boolean validFms = type.equals("fms")
                     && (width == 2 && (height == 3 || height == 2) || width == 3 && height == 2);
-            boolean validAttitude = type.equals(PanelCoordinates.ATTITUDE_INDICATOR) && width == 2 && height == 2;
+            boolean validAttitude = type.equals(PanelCoordinates.ATTITUDE_INDICATOR) && width == 2 && height == 2
+                    || type.equals(PanelCoordinates.ATTITUDE_INDICATOR_3X3) && width == 3 && height == 3;
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
             boolean validGauge = type.equals(GAUGE) && (width == 2 && height == 1 || width == 1 && height == 2);
             if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput || validGauge) {
