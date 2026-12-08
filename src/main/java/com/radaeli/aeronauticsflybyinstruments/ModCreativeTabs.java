@@ -25,6 +25,8 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.SYSTEM_PROBE_ITEM);
                         // The avionics suite is craftable; the Network Bridge is Experimental and creative-only.
                         output.accept(ModBlocks.MODULAR_TABLE_BASE_ITEM);
+                        output.accept(ModBlocks.COPYCAT_MODULAR_TABLE_ITEM);
+                        output.accept(ModBlocks.TABLE_HOLDER_ITEM);
                         output.accept(ModBlocks.AVIONICS_WIRE);
                         output.accept(ModBlocks.WIRE_CONNECTOR_ITEM);
                         output.accept(ModBlocks.WIRE_SUPPORT_ITEM);

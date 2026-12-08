@@ -17,12 +17,20 @@ public final class PanelGrid {
      * {@code view} is the horizontal direction the player was looking when the module was placed; only the
      * attitude indicator reads it (see {@link PanelCoordinates#attitudeTurn}). {@code rotation} counts the
      * quarter turns the player chose (see {@link ModuleRotation}); the footprint already reflects it.
+     * {@code variant} is the visual look (see {@link ModuleVariants}); it never affects behaviour.
      */
     public record Module(String type, int column, int row, int width, int height, String channel, double threshold,
                          String outputSource, String alertChannel, int minimumSeverity, int buzzerVolume,
-                         Direction view, int rotation) {
+                         Direction view, int rotation, String variant) {
         public Module {
             rotation = ModuleRotation.normalize(rotation);
+            variant = variant == null || variant.isEmpty() ? ModuleVariants.DEFAULT : variant;
+        }
+        public Module(String type, int column, int row, int width, int height, String channel, double threshold,
+                      String outputSource, String alertChannel, int minimumSeverity, int buzzerVolume,
+                      Direction view, int rotation) {
+            this(type, column, row, width, height, channel, threshold, outputSource, alertChannel, minimumSeverity,
+                    buzzerVolume, view, rotation, ModuleVariants.DEFAULT);
         }
         public Module(String type, int column, int row, int width, int height, String channel, double threshold,
                       String outputSource, String alertChannel, int minimumSeverity, int buzzerVolume) {
@@ -99,7 +107,7 @@ public final class PanelGrid {
         var module = existing.get();
         modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
                 module.width(), module.height(), channel, threshold, "test", module.alertChannel(),
-                module.minimumSeverity(), module.buzzerVolume(), module.view(), module.rotation()));
+                module.minimumSeverity(), module.buzzerVolume(), module.view(), module.rotation(), module.variant()));
         return true;
     }
 
@@ -125,7 +133,7 @@ public final class PanelGrid {
         modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
                 module.width(), module.height(), source.equals("test") ? localChannel : module.channel(),
                 source.equals("test") ? localThreshold : module.threshold(), source, alertChannel,
-                minimumSeverity, module.buzzerVolume(), module.view(), module.rotation()));
+                minimumSeverity, module.buzzerVolume(), module.view(), module.rotation(), module.variant()));
         return true;
     }
 
@@ -135,7 +143,23 @@ public final class PanelGrid {
         var module = existing.get();
         modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
                 module.width(), module.height(), module.channel(), module.threshold(), module.outputSource(),
-                module.alertChannel(), module.minimumSeverity(), volume, module.view(), module.rotation()));
+                module.alertChannel(), module.minimumSeverity(), volume, module.view(), module.rotation(),
+                module.variant()));
+        return true;
+    }
+
+    /**
+     * Changes the look of the module covering this cell in place, keeping its footprint and settings. False when
+     * there is no module or the type does not offer the variant.
+     */
+    public boolean setVariantAt(int column, int row, String variant) {
+        var existing = at(column, row);
+        if (existing.isEmpty() || !ModuleVariants.isValid(existing.get().type(), variant)) return false;
+        var module = existing.get();
+        modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
+                module.width(), module.height(), module.channel(), module.threshold(), module.outputSource(),
+                module.alertChannel(), module.minimumSeverity(), module.buzzerVolume(), module.view(),
+                module.rotation(), variant));
         return true;
     }
 

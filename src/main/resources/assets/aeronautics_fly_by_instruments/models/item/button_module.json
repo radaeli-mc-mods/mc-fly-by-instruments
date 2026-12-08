@@ -8,5 +8,11 @@
     "thirdperson_lefthand": { "rotation": [75, 45, 0], "translation": [0, 4, 4], "scale": [1, 1, 1] },
     "firstperson_righthand": { "rotation": [0, 45, 0], "translation": [0, 8, 0], "scale": [1.5, 1.5, 1.5] },
     "firstperson_lefthand": { "rotation": [0, 225, 0], "translation": [0, 8, 0], "scale": [1.5, 1.5, 1.5] }
-  }
+  },
+  "overrides": [
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/button_module_1x1_item" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/button_module_1x1_item" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 3 }, "model": "aeronautics_fly_by_instruments:block/variants/industrial/button_module_1x1_item" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 14 }, "model": "aeronautics_fly_by_instruments:block/variants/mushroom/button_module_1x1_item" }
+  ]
 }

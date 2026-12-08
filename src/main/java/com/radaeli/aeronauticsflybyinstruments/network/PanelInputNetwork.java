@@ -16,7 +16,7 @@ public final class PanelInputNetwork {
     private PanelInputNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar("2");
         registrar.playToClient(PanelInputScreenPayload.TYPE, PanelInputScreenPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -39,7 +39,8 @@ public final class PanelInputNetwork {
         if (data == null || token == null) return;
         PacketDistributor.sendToPlayer(player, new PanelInputScreenPayload(
                 clicked.getBlockPos(), placed.column(), placed.row(), module.type(), data,
-                owner.isButtonPressed(module), token));
+                owner.isButtonPressed(module), token, module.variant(), owner.getBlockPos(),
+                module.column(), module.row()));
     }
 
     private static void handle(ConfigurePanelInputPayload p, ServerPlayer player) {

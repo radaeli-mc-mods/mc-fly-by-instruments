@@ -92,9 +92,15 @@ public final class TableInteraction {
         return moduleType(stack).filter(type::equals).isPresent();
     }
 
+    /** A world hit point in the table's panel frame (0-1 across; 0-1 up from its back face). */
+    public static Vec3 panelPoint(ModularTableBlockEntity table, Vec3 worldHit) {
+        Direction facing = table.getBlockState().getValue(ModularTableBaseBlock.FACING);
+        return PanelCoordinates.toPanel(facing, worldHit.subtract(Vec3.atLowerCornerOf(table.getBlockPos())));
+    }
+
     public static Target target(ModularTableBlockEntity table, Direction hitFace, Vec3 worldHit) {
         Direction facing = table.getBlockState().getValue(ModularTableBaseBlock.FACING);
-        Vec3 p = PanelCoordinates.toPanel(facing, worldHit.subtract(Vec3.atLowerCornerOf(table.getBlockPos())));
+        Vec3 p = panelPoint(table, worldHit);
         if (!Double.isFinite(p.x) || !Double.isFinite(p.y) || !Double.isFinite(p.z))
             return new Target(-1, -1, null, false);
         // A side face on the elevated selection volume belongs to the entire installed footprint.

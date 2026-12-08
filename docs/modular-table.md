@@ -60,6 +60,53 @@ A mesa vai em qualquer face sólida. Também pode ir em qualquer face do Avionic
 Computer, inclusive nas laterais recuadas: aí fica **acoplada** e entra na rede
 do computador sem cabo nem fio ([rede](avionics-network.md)).
 
+### Table Holder e balanço
+
+O **Table Holder** (Suporte de Mesa) é um pedestal estrutural: pé de ferro, pescoço
+de latão e uma flange sob a mesa (fonte visual em
+[Blockbench: Table Holder](../blockbench/table-holder/README.md)). `FACING` aponta
+para a mesa que ele segura: com `FACING = UP`, a mesa fica no bloco de cima, com o
+mesmo `FACING`. Vai em qualquer orientação (chão, parede, teto) e **sem bloco
+atrás**; para colocá-lo logo abaixo de uma mesa, clique na **face de trás** dela.
+A Wrench gira o suporte (clique numa face gira em torno do eixo dela; no eixo do
+próprio `FACING`, inverte) e, com Shift, o recolhe. Receita: 3 Iron Sheet, 1 Brass
+Sheet e 1 Industrial Iron Block.
+
+Regras de sobrevivência da mesa (`TableSupport`):
+
+1. **Apoio direto:** Avionics Computer, **Table Holder com o mesmo `FACING`** ou
+   qualquer bloco com face sólida (`isFaceSturdy`) voltada para a mesa. A flange do
+   suporte não é face sólida: a mesa se sustenta pela regra explícita do suporte.
+2. **Apoio indireto (balanço):** sem apoio direto, a mesa sobrevive enquanto **qualquer
+   mesa unida a ela no plano**, a qualquer distância pela cadeia de mesas unidas,
+   estiver sobre um Table Holder. A busca é em largura, limitada por
+   `TablePanel.MAX_TABLES` (256). O que não dá para saber conta como apoiado: um chunk
+   descarregado na fronteira, ou um painel maior que o limite.
+3. **Cascata:** além do bloco de baixo, a mesa reavalia quando muda um vizinho **no
+   próprio plano**: uma mesa que caiu pode ter sido a raiz do balanço.
+
+```text
+T - T - T                T - T - T
+AIR - H - AIR            STONE - H - STONE
+```
+
+- `T-T-T` sobre `AIR-H-AIR`: quebrar `H` derruba a mesa central, que derruba as
+  laterais, e o painel inteiro cai com os módulos devolvidos uma vez só (com a variante).
+- `T-T-T` sobre `STONE-H-STONE`: quebrar `H` derruba só a mesa central; as laterais
+  têm apoio sólido próprio.
+- Um segundo suporte sob qualquer mesa do painel mantém o painel inteiro.
+
+Ao clicar na **lateral** de uma mesa para estendê-la, a nova mesa herda o `FACING`
+dela. Com a regra de balanço, dá para estender `T - T - T` sobre o vazio a partir da
+mesa que está sobre o suporte. A base deixou de ser `final`: a
+[Copycat Modular Table](#copycat-modular-table) estende `ModularTableBaseBlock` e
+entra nos mesmos painéis, apoios e na mesma rede, inclusive em painéis mistos.
+
+O suporte **não é um dispositivo** da rede: um Wire Connector assenta nos soquetes
+de suas faces livres e, nesse caso, **um único fio no suporte liga o painel
+multimesa inteiro** ([rede](avionics-network.md#table-holder)). O soquete lateral fica
+a 4 px da base do pé; na face da flange (onde a mesa assenta) fica o centro dela.
+
 Todas as operações físicas, o preview e a rotação usam **somente a mão principal**.
 A secundária não instala nem remove módulos, mesmo quando a principal está vazia.
 
@@ -84,6 +131,8 @@ A secundária não instala nem remove módulos, mesmo quando a principal está v
 | Wrench, clique direito | Célula vazia | Nenhuma ação ou interface |
 | Wrench, Shift + clique direito | Mesa | Recolher pela ação nativa do Create; devolver conteúdo uma vez |
 | Outro item | Célula vazia, bordas ou traseira | Não abrir interface; preservar uso do item |
+| Bloco válido, clique direito (só na Copycat) | Área livre (sem módulo) | Vestir o aro ou o tampo mirado; ver [Copycat Modular Table](#copycat-modular-table) |
+| Wrench, clique direito (só na Copycat) | Área livre com a parte mirada vestida | Tirar o material daquela parte e devolver o item; módulos ficam |
 
 Clicar num módulo instalado nunca usa o item segurado: um bloco não é colocado e
 um módulo na mão não é consumido. Para usar o item, mire fora dos módulos.
@@ -209,6 +258,92 @@ larga mostra a escada a cada 5° com números. Fonte: [Blockbench Attitude Indic
   ([ponder.md](ponder.md)). No diorama o módulo é real, mas o horizonte vem da cena (`AttitudeDisplayClient.demo`), não
   da rede; esses feeds ficam separados dos do servidor.
 
+## Copycat Modular Table
+
+A **Copycat Modular Table** (`copycat_modular_table`) é a mesa vestida de blocos, como
+os copycats do Create, com **dois materiais independentes**: o **aro** e o **tampo**.
+Receita: Modular Table Base + Copycat Panel do Create (sem forma, na bancada). Vazia, ela
+tem o visual de andesito do README da
+[fonte visual](../blockbench/copycat-modular-table/README.md): o miolo é opaco (diferente
+do `copycat_base` do Create), para a mesa não ficar vazada sob os módulos.
+
+Em tudo que não é visual, ela **é** a mesa: o mesmo `BlockEntity` (`modular_table`,
+com os dois blocos na lista de válidos), a mesma geometria (cubo de 4 px, o Wire
+Connector `SLIM` encaixa na borda) e as mesmas regras de `TableConnections`,
+`TableSupport` e `TablePanel`. Ela se une a mesas normais e a outras copycats no mesmo
+`FACING` num **painel misto**, assenta no Table Holder e no Avionics Computer, entra na
+rede por um fio em qualquer mesa unida (ou no suporte), serve de peripheral
+(`getNetworkSignals` incluso) e de Display Source, e leva as variantes dos módulos. Não
+há lógica duplicada: as checagens são `instanceof ModularTableBaseBlock`.
+
+### Partes e zonas
+
+O **aro** (`RIM`) é a faixa de 2 px das bordas **sem mesa unida**, as quatro laterais de
+4 px e a face de baixo. O **tampo** (`TOP`) é o miolo de 12×12 e, onde há mesa unida, a
+faixa da borda e o canto: o tampo continua pela junta. Os nove retângulos da face da
+frente (`CopycatPartition`, mesma tabela do README e do modelo):
+
+| Região | Material |
+| --- | --- |
+| Centro `[2,2,14,14]` | sempre tampo |
+| Quatro tiras de 2 px | tampo se há mesa unida naquela borda; senão aro |
+| Quatro cantos 2×2 | tampo só se as duas bordas e a **diagonal** estão unidas; senão aro |
+
+Isso reproduz os cinco estados do CTM da base (`TableConnections.tile`): o canto côncavo
+de um L é o quadrado 2×2 de aro que sobra quando as duas bordas se unem e a diagonal
+falta. As laterais somem onde há mesa unida.
+
+### Interações (prioridade)
+
+`CopycatModularTableBlock.useItemOn`, só na mão principal:
+
+1. **Módulo sob o cursor:** o clique é do módulo, com qualquer item (como em toda mesa).
+   Nunca aplica nem tira material.
+2. **Bloco na mão, em área livre:** veste a parte mirada (`CopycatPartition.zoneAt`: lateral
+   e face de baixo = aro; na frente, a região sob o cursor). O item anterior daquela parte
+   volta ao inventário e **1 é consumido** em sobrevivência (no criativo, nada é gasto
+   nem devolvido). O bloco **não é colocado**. O mesmo bloco de novo não custa nada.
+   Agachado, o Minecraft pula o uso do bloco e o item é colocado normalmente.
+3. **Wrench em área livre:** tira o material da **parte mirada** e devolve o item; a outra
+   parte e **todos os módulos ficam**. Parte já vazia: nada acontece. Wrench + Shift recolhe
+   a mesa inteira como em qualquer mesa.
+4. **Quebrar / recolher / perder o apoio:** cai a mesa (loot table própria), todos os
+   módulos (com a variante, uma vez só) e os **itens dos dois materiais**
+   (`onRemove`). Quebrar no criativo não devolve blocos.
+
+Blocos aceitos seguem as regras dos copycats do Create (`CopycatMaterialRules`): blocos
+inteiros, sem `BlockEntity` e sem escadas, fora de `create:copycat_deny`, mais
+`create:copycat_allow`; blocos de forma parcial (lajes, cercas) são recusados, e também
+a própria mesa, os copycats do Create e o Table Holder. Um item recusado cai no uso
+normal dele. Eixo e orientação (troncos, pilares) seguem a face clicada.
+
+Com um bloco válido na mão mirando uma copycat (ou com a Wrench sobre uma parte vestida), o
+`ModularTableRenderer` desenha um contorno discreto das regiões da parte mirada (verde para
+vestir, vermelho para tirar), exceto sobre módulos.
+
+### Dados e persistência
+
+`CopycatTableData(rimMaterial, rimItem, topMaterial, topItem)` é imutável e fica em
+`ModularTableBlockEntity` (`EMPTY` nas mesas normais). NBT: `CopycatRim`/`CopycatTop`
+(`NbtUtils.writeBlockState`) e `CopycatRimItem`/`CopycatTopItem`, escritos só para a parte
+com material, então saves de mesas normais e antigos ficam idênticos. Sai no
+`getUpdateTag`. Uma mudança chama `setChanged`, `sendBlockUpdated` e, no cliente,
+`requestModelDataUpdate` (o redesenho da seção do chunk). Um bloco que deixou de existir
+(mod removido) deixa a parte sem material.
+
+### Modelo (cliente)
+
+`CopycatTableModel` embrulha o modelo de `copycat_modular_table` (como o `TableModel` da
+base, em `ModelEvent.ModifyBakingResult`). Recebe tudo pelo `ModelData`: `MASK` (vizinhos
+unidos, `TableConnections.mask`), `RIM_MATERIAL` e `TOP_MATERIAL`; não lê o mundo depois
+disso, então vale também num sublevel do Sable. Cada região vira um sub-quad cuja textura
+vem do quad do bloco-material na mesma direção, no mesmo ponto do plano (a UV relativa do
+README, `CopycatQuadMath`); parte vazia usa os sprites da própria mesa. `getRenderTypes` é a
+união dos tipos da base e dos dois materiais (opaco, cutout e translúcido). O `tintIndex`
+do aro é mantido e o do tampo soma `CopycatTableModel.TOP_TINT` (256); o `BlockColor` da
+mesa separa as duas faixas, então grama no aro e folhas no tampo são tingidas cada uma
+pelo seu bloco. A partícula é a do aro.
+
 ## Mesas unidas (painel)
 
 Mesas lado a lado no mesmo plano e montadas na mesma face (todas no chão, todas
@@ -299,9 +434,9 @@ consistente com o grid e a orientação da base.
 | `deleteWaypoint(column, row, id)` | Exclui waypoint e limpa o destino se necessário |
 | `selectWaypoint(column, row, id)` / `clearWaypointSelection(column, row)` | Seleciona ou limpa o destino ativo |
 | `getFmsSignals(column, row)` | Lê os canais do módulo indicado |
-| `getNetworkSignals()` | Lê canais tipados de endpoints na rede de aviônicos conectada |
+| `getNetworkSignals()` | Lê canais tipados de endpoints na rede de aviônicos conectada ao painel (um cabo em qualquer mesa unida, ou no Table Holder sob uma delas, serve); `x`, `y`, `z` são relativos a esta mesa |
 
-Módulos também incluem `source`, `alertChannel`, `minimumSeverity` e `buzzerVolume` na descrição e em `getOutputs()`; `getOutputs()` traz ainda `indication` e, nas lâmpadas, `color` (`red` ou `amber`). `signal` continua representando o sinal numérico local anterior; `severity` informa a severidade GPWS ativa. Módulo: `{occupied = true, type = "lamp", column = 1, row = 1, width = 1, height = 1, channel = "test", threshold = 0.5, source = "gpws", alertChannel = "gpws.any", minimumSeverity = 2, buzzerVolume = 100}`.
+Módulos também incluem `source`, `alertChannel`, `minimumSeverity`, `buzzerVolume` e `variant` (id do visual, `default` no padrão; somente leitura, ver [módulos: variantes](module-variants.md)) na descrição e em `getOutputs()`; `getOutputs()` traz ainda `indication` e, nas lâmpadas, `color` (`red` ou `amber`). `signal` continua representando o sinal numérico local anterior; `severity` informa a severidade GPWS ativa. Módulo: `{occupied = true, type = "lamp", column = 1, row = 1, width = 1, height = 1, channel = "test", threshold = 0.5, source = "gpws", alertChannel = "gpws.any", minimumSeverity = 2, buzzerVolume = 100}`.
 Uma célula livre retorna `{occupied = false, column = ..., row = ...}`.
 Coordenadas ou dimensões fora de 1–3 geram erro Lua; um footprint válido que
 ultrapasse a borda retorna `false`. `canFit` só consulta: não instala módulos.

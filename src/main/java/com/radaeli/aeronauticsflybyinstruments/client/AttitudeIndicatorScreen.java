@@ -2,6 +2,11 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 
 import com.radaeli.aeronauticsflybyinstruments.network.AttitudeIndicatorActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.AttitudeIndicatorScreenPayload;
+import com.radaeli.aeronauticsflybyinstruments.network.SetModuleVariantPayload;
+import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -13,13 +18,15 @@ import java.util.function.Consumer;
  * from on the cable network, and which tapes it draws. Every change applies at once; the server answers with the
  * fresh state, and the screen asks for it every half second while open.
  */
-public final class AttitudeIndicatorScreen extends HudScreen {
+public final class AttitudeIndicatorScreen extends HudScreen implements ModuleVariantHost {
     static final String KEY = "gui.aeronautics_fly_by_instruments.attitude_indicator.";
     private static final int WIDTH = 220;
     private static final int REFRESH_TICKS = 10;
     static final java.util.List<String> DISPLAY_MODES = java.util.List.of("auto", "day", "night");
 
     private final Consumer<AttitudeIndicatorActionPayload> sender;
+    /** Where a pick of the model picker goes; the tests swap it. */
+    Consumer<SetModuleVariantPayload> variantSender = PacketDistributor::sendToServer;
     private AttitudeIndicatorScreenPayload payload;
     private int ticks;
 
@@ -40,6 +47,36 @@ public final class AttitudeIndicatorScreen extends HudScreen {
     }
 
     void accept(AttitudeIndicatorScreenPayload updated) { payload = updated; }
+
+    boolean hasModelButton() { return ModuleVariantHost.offered(moduleType()); }
+
+    private void openVariantPicker() {
+        if (minecraft != null) minecraft.setScreen(new ModuleVariantPickerScreen(this));
+    }
+
+    // --- ModuleVariantHost -----------------------------------------------------------------
+
+    @Override public net.minecraft.client.gui.screens.Screen parentScreen() { return this; }
+
+    /**
+     * The payload does not say which size the module is: ask the table the screen belongs to (the client holds its
+     * modules for the renderer), the 2x2 indicator when it is not around. Both sizes offer the same looks.
+     */
+    @Override public String moduleType() {
+        var level = Minecraft.getInstance() == null ? null : Minecraft.getInstance().level;
+        if (level != null && level.getBlockEntity(payload.position()) instanceof ModularTableBlockEntity table) {
+            return table.grid().at(payload.column(), payload.row()).map(PanelGrid.Module::type)
+                    .filter(PanelCoordinates::isAttitudeIndicator).orElse(PanelCoordinates.ATTITUDE_INDICATOR);
+        }
+        return PanelCoordinates.ATTITUDE_INDICATOR;
+    }
+
+    @Override public String moduleName() { return tr(KEY + "title"); }
+    @Override public String variant() { return payload.variant(); }
+    @Override public void chooseVariant(String variant) {
+        ModuleVariantHost.send(variantSender, moduleType(), ModuleVariantHost.request(payload.position(),
+                payload.column(), payload.row(), variant, payload.interactionToken()));
+    }
 
     @Override
     public void tick() {
@@ -68,6 +105,11 @@ public final class AttitudeIndicatorScreen extends HudScreen {
                 : palette.error();
         HudPanel panel = new HudPanel(WIDTH).accent(accent)
                 .header(tr(KEY + "title"), tr(KEY + "status." + status));
+        if (hasModelButton()) {
+            panel.buttons(java.util.List.of(ModuleVariantHost.buttonLabel(payload.variant())),
+                    java.util.List.of(this::openVariantPicker));
+            panel.tooltip(tr(ModuleVariantPickerScreen.KEY + "button_tooltip"));
+        }
 
         panel.section(tr(KEY + "attitude"), tr(KEY + "info_attitude"));
         if (status.equals("no_data")) {

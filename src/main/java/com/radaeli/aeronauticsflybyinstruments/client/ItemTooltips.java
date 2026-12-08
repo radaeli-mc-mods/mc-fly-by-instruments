@@ -26,6 +26,8 @@ public final class ItemTooltips {
             guide(ModBlocks.TERRAIN_SCANNER.get());
             guide(ModBlocks.TERRAIN_SCANNER_ADVANCED.get());
             guide(ModBlocks.MODULAR_TABLE_BASE.get());
+            guide(ModBlocks.COPYCAT_MODULAR_TABLE.get());
+            guide(ModBlocks.TABLE_HOLDER.get());
             guide(ModBlocks.AVIONICS_WIRE.get());
             guide(ModBlocks.WIRE_CONNECTOR.get());
             guide(ModBlocks.WIRE_SUPPORT.get());

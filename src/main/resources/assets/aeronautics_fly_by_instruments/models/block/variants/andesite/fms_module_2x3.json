@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/fms_module_2x3",
+  "textures": {
+    "1": "aeronautics_fly_by_instruments:block/variants/andesite/fms_housing",
+    "particle": "aeronautics_fly_by_instruments:block/variants/andesite/fms_housing"
+  }
+}

@@ -446,6 +446,12 @@ modelo do cliente, sem estados de bloco extras. O miolo é função só do pixel
 tem arremate nas pontas, para emendar sem costura. Referência de implementação:
 [base da mesa](../blockbench/modular-table-base/README.md).
 
+**Mesa copycat (beta 6):** o visual vazio é um **copycat base opaco em andesito** (moldura de 2 px com X no miolo, nossa
+textura), nunca o `copycat_base` do Create, que tem miolo transparente: a mesa não pode ficar vazada sob os módulos.
+O material só troca as regiões de aro e tampo; geometria igual à da base ([README](../blockbench/copycat-modular-table/README.md)).
+**Table Holder:** pedestal de ferro industrial + pescoço de latão, flange de ferro recuada sob a mesa (uma flange de
+latão emendava com a borda e lia como mesa mais grossa) e sockets rentes à face ([README](../blockbench/table-holder/README.md)).
+
 ### 9.4 Peças funcionais dos módulos
 
 - **Lâmpada:** inspirada no **nixie tube** do Create (`create:block/nixie_tube`) e
@@ -497,19 +503,19 @@ tem arremate nas pontas, para emendar sem costura. Referência de implementaçã
 
 | Módulo | Divergências a corrigir no redesign |
 | --- | --- |
-| Lâmpada 1×1 | **v2.1 em 2026-10-27** (tubo nixie, 3 cubos, 4×4×4); faltam refino no Blockbench e validação no jogo: [README](../blockbench/lamp-module-1x1/README.md) |
-| Lâmpada 2×1 | **v2.1 em 2026-10-27** (tubo nixie horizontal, 3 cubos, 10×4×4, texturas da 1×1); faltam refino no Blockbench e validação no jogo: [README](../blockbench/lamp-module-2x1/README.md) |
-| Buzzer 1×1 | **v2.1 em 2026-10-29** (carcaça de metal escuro com aro de latão, tampa em degrau com grade pintada; 2 cubos, 4×4×3, atlas 16×16); faltam refino no Blockbench e validação no jogo: [README](../blockbench/buzzer-module-1x1/README.md) |
-| FMS 2×3 | **v2.1 em 2026-10-28** (carcaça de ferro industrial, tela em moldura de latão, 2 knobs de latão e 2 teclas, relevo de 1 unidade; 6 cubos, 10×3×14); faltam refino no Blockbench e validação no jogo: [README](../blockbench/fms-module-2x3/README.md) |
+| Lâmpada 1×1 | **v2.1 em 2026-10-27** (tubo nixie, 3 cubos, 4×4×4); faltam refino no Blockbench e validação no jogo: [README](../blockbench/lamp-module-1x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `jewel` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
+| Lâmpada 2×1 | **v2.1 em 2026-10-27** (tubo nixie horizontal, 3 cubos, 10×4×4, texturas da 1×1); faltam refino no Blockbench e validação no jogo: [README](../blockbench/lamp-module-2x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `annunciator` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
+| Buzzer 1×1 | **v2.1 em 2026-10-29** (carcaça de metal escuro com aro de latão, tampa em degrau com grade pintada; 2 cubos, 4×4×3, atlas 16×16); faltam refino no Blockbench e validação no jogo: [README](../blockbench/buzzer-module-1x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `horn` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
+| FMS 2×3 | **v2.1 em 2026-10-28** (carcaça de ferro industrial, tela em moldura de latão, 2 knobs de latão e 2 teclas, relevo de 1 unidade; 6 cubos, 10×3×14); faltam refino no Blockbench e validação no jogo: [README](../blockbench/fms-module-2x3/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
 | FMS Compass (item) | **v2.1 em 2026-10-28** (bússola de bolso redonda em degraus: aro de ferro, bezel de latão, lente com índice e ponteiro, alça de latão; 6 cubos; variante `_linked` acende a ponta do ponteiro e o reflexo da lente); faltam refino no Blockbench e validação no jogo: [README](../blockbench/fms-navigator/README.md) |
-| Attitude Indicator 2×2 | **v3 em 2026-11-07** (cunha de 5 cubos 10×12×10: plinto de 2, caixa e tampo a 22,5° em **ferro pintado** na linguagem do Avionics Computer, com bisel; rebites de latão e veneziana só nas laterais, tampo e traseira lisos; tela sólida com laterais de ferro e só o lábio da frente em latão polido, viseira de latão; placa de 2 cubos com aro de latão claro; atlas 32×32, 100% na paleta; display v2 com dia e noite). O volume de seleção alto vale só para a mesa de chão. Faltam refino no Blockbench e validação no jogo: [README](../blockbench/attitude-indicator-module/README.md) |
+| Attitude Indicator 2×2 | **v3 em 2026-11-07** (cunha de 5 cubos 10×12×10: plinto de 2, caixa e tampo a 22,5° em **ferro pintado** na linguagem do Avionics Computer, com bisel; rebites de latão e veneziana só nas laterais, tampo e traseira lisos; tela sólida com laterais de ferro e só o lábio da frente em latão polido, viseira de latão; placa de 2 cubos com aro de latão claro; atlas 32×32, 100% na paleta; display v2 com dia e noite). O volume de seleção alto vale só para a mesa de chão. Faltam refino no Blockbench e validação no jogo: [README](../blockbench/attitude-indicator-module/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
 | Attitude Indicator (item) | **v1 em 2026-11-06** (medidor de bolso próprio, deitado como o FMS Compass: placa de ferro 12×12 com cantos chanfrados, degrau de latão com lente 8×8 de horizonte pintado; 4 cubos, atlas 32×32). O item não herda mais o modelo da cunha; a mesa pede cunha e placa por `custom_model_data` 2 e 1; faltam refino no Blockbench e validação no jogo: [README](../blockbench/attitude-indicator-item/README.md) |
 | Base da mesa | **v2.1 em 2026-10-27** (latão + madeira escura, tampo rente, texturas conectadas); faltam refino no Blockbench e validação no jogo: [README](../blockbench/modular-table-base/README.md) |
-| Chave 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + aro de latão + fendas redstone norte e sul `_off`/`_on` (sul desde 2026-12-04) + passe emissivo `LampRenderTypes.EMISSIVE` compatível com shaders, alavanca articulada de ferro industrial + pá de latão 4×1×2; 3 cubos base + 2 overlays emissivos, atlas 16×16, 100% paleta): [README](../blockbench/switch-module-1x1/README.md) |
-| Botão 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + moldura de latão, tampa redstone 2×2×2 `_cap_off`/`_cap_on` que afunda 1 px ao pressionar; 2 cubos, atlas 16×16, 100% paleta): [README](../blockbench/button-module-1x1/README.md) |
-| Seletor 1×1 | **v2.2 em 2026-12-04** (carcaça 4×4×2 de metal escuro com aro de latão na faixa de cima das laterais e mostrador em anel de pergaminho de 12 texels: marcas cinza em mín. SW, meio N e máx. SE, vão escuro ao sul seguindo a varredura de ±135°; knob de ponteiro com base escura 2×2×1 e lâmina de latão assimétrica 2×1×3 com ponta de pergaminho; luz do noroeste em todas as faces; 3 cubos, atlas 16×16, 100% paleta). A v2.1 (cubo de latão 2×2×2 com xadrez de tons) não lia como dial. Falta validação no jogo: [README](../blockbench/dial-module-1x1/README.md) |
-| Attitude Indicator 3×3 | **v1 em 2026-12-07** (modelo próprio, não o 2×2 esticado: cunha de 5 cubos 14×12×15 + viseira, mesma pintura do 2×2 v3 redesenhada; tela 14×12 com lente 12×10; placa de 2 cubos 14×3×14 com 2 px de moldura acima e abaixo da lente; atlas 64×64, 100% na paleta). O item usa a placa (sem medidor de bolso próprio). Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/attitude-indicator-3x3-module/README.md) |
-| Gauge 2×1 | **v1 mínima em 2026-12-06** (carcaça 10×4×2 de metal escuro com aro de latão em volta de uma lente escura 8×2; a barra é display aceso desenhado pelo renderer em latão/âmbar/vermelho; 1 cubo, atlas 16×16). Provisória: será redesenhada. Falta validação no jogo: [README](../blockbench/gauge-module-2x1/README.md) |
+| Chave 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + aro de latão + fendas redstone norte e sul `_off`/`_on` (sul desde 2026-12-04) + passe emissivo `LampRenderTypes.EMISSIVE` compatível com shaders, alavanca articulada de ferro industrial + pá de latão 4×1×2; 3 cubos base + 2 overlays emissivos, atlas 16×16, 100% paleta): [README](../blockbench/switch-module-1x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `guarded` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
+| Botão 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + moldura de latão, tampa redstone 2×2×2 `_cap_off`/`_cap_on` que afunda 1 px ao pressionar; 2 cubos, atlas 16×16, 100% paleta): [README](../blockbench/button-module-1x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `mushroom` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
+| Seletor 1×1 | **v2.2 em 2026-12-04** (carcaça 4×4×2 de metal escuro com aro de latão na faixa de cima das laterais e mostrador em anel de pergaminho de 12 texels: marcas cinza em mín. SW, meio N e máx. SE, vão escuro ao sul seguindo a varredura de ±135°; knob de ponteiro com base escura 2×2×1 e lâmina de latão assimétrica 2×1×3 com ponta de pergaminho; luz do noroeste em todas as faces; 3 cubos, atlas 16×16, 100% paleta). A v2.1 (cubo de latão 2×2×2 com xadrez de tons) não lia como dial. Falta validação no jogo: [README](../blockbench/dial-module-1x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `chicken_head` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
+| Attitude Indicator 3×3 | **v1 em 2026-12-07** (modelo próprio, não o 2×2 esticado: cunha de 5 cubos 14×12×15 + viseira, mesma pintura do 2×2 v3 redesenhada; tela 14×12 com lente 12×10; placa de 2 cubos 14×3×14 com 2 px de moldura acima e abaixo da lente; atlas 64×64, 100% na paleta). O item usa a placa (sem medidor de bolso próprio). Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/attitude-indicator-3x3-module/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
+| Gauge 2×1 | **v1 mínima em 2026-12-06** (carcaça 10×4×2 de metal escuro com aro de latão em volta de uma lente escura 8×2; a barra é display aceso desenhado pelo renderer em latão/âmbar/vermelho; 1 cubo, atlas 16×16). Provisória: será redesenhada. Falta validação no jogo: [README](../blockbench/gauge-module-2x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `needle` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
 
 Variantes de tamanho de um módulo (como a lâmpada 2×1) são modelos próprios, nunca
 esticamentos: mesma linguagem, mesmas texturas, com regiões novas para as faces longas.
@@ -518,6 +524,54 @@ esticamentos: mesma linguagem, mesmas texturas, com regiões novas para as faces
 (cunha de pé, vista de trás no inventário), o item ganha um modelo próprio, deitado e visto de cima como o FMS e o FMS
 Compass, na mesma linguagem de material. A mesa passa a pedir os seus modelos por `custom_model_data` do item
 (Attitude Indicator: 1 = placa, 2 = cunha).
+
+### 9.6 Variantes visuais dos módulos
+
+Aprovado em 2026-12-08 (beta 6). Contrato de ids e nomes de arquivo: [module-variants.md](module-variants.md).
+
+**Acabamentos** seguem as famílias de casing do Create (§7), para o painel combinar com a nave:
+
+| Acabamento | Carcaça | Aro e contorno | Leitura |
+| --- | --- | --- | --- |
+| `default` | Metal escuro (FMS e Attitude: ferro pintado) | Latão 1 px | Visual atual |
+| `brass` | Rampa de latão; faces grandes com miolo de madeira escura (motivo brass casing) | Latão escuro `#724731`/`#592424` | Clássico, dirigíveis de madeira, combina com a base da mesa |
+| `andesite` | Rampa de andesito; faces grandes com madeira média | Andesito claro `#A8B3AB` com sombra `#505351` | Tier básico, builds de andesite casing |
+| `industrial` | Ferro industrial com rebites de 1 px onde couber | Ferro claro `#757171`; latão só na ponta funcional | Moderno, helicópteros |
+
+- A carcaça muda; a **peça funcional não** (cor com função, §6). Em 1×1, a carcaça de 4 px só tem espaço
+  para contorno e aro: o acabamento se lê pela cor dominante, não por motivo de textura.
+- Nada de cobre como acabamento: o cobre é a convenção de nariz e de fluidos (§6, §7).
+- **Latão é o inverso do padrão** (QA beta 6): o padrão é metal escuro com aro de latão claro; o acabamento `brass` é
+  carcaça de latão com **contorno de latão escuro** (`#9E6947`/`#724731`, canto `#592424`). Aro claro sobre latão some e
+  emenda com peças funcionais de latão (moldura da tela do FMS). Em ferro pintado (FMS, Attitude), a carcaça fica um tom
+  abaixo dos acentos polidos (lábio, rebites, viseira ≥ `#F7CB6C`), para os rebites não sumirem.
+- **Faixa de 1 px:** quando o acabamento só aparece numa faixa de 1 px (lateral do soquete da lâmpada, aro do seletor),
+  ela é **uniforme no tom mais claro** da família (`#F7CB6C`, `#A8B3AB`, `#757171`; no seletor de latão, o contorno
+  escuro acima). Mapear a rampa da carcaça tom a tom não se lê a 2 blocos. Mesmo assim, na lâmpada o vidro domina e o
+  acabamento é discreto de longe: aceito.
+- **`#592424` só em 1 px de canto:** em faixa ou linha ele lê como redstone apagado (cor com função).
+
+**Formas** trocam a peça funcional, sempre no acabamento padrão e dentro do orçamento da §9.2:
+
+| Módulo | Forma | Linha de design |
+| --- | --- | --- |
+| Lâmpada 1×1 | `jewel` | Lente de piloto em domo 2×2, baixa (altura 2), para painéis rasos; vidro translúcido como a nixie |
+| Lâmpada 2×1 | `annunciator` | Lente plana 8×2 em moldura, estilo "master caution"; sem texto |
+| Buzzer 1×1 | `horn` | Corneta pequena de latão sobre a carcaça |
+| Chave 1×1 | `guarded` | A mesma alavanca dentro de um guarda em U fixo |
+| Botão 1×1 | `mushroom` | Botão cogumelo de emergência, tampa redstone larga que afunda 1 px |
+| Seletor 1×1 | `chicken_head` | Knob "bico de pato" de rádio: silhueta assimétrica que mostra o ângulo (§9.4) |
+| Gauge 2×1 | `needle` | Mostrador de pergaminho em arco com ponteiro desenhado pelo renderer |
+
+Regras das formas (QA beta 6):
+
+- Uma forma **pode substituir uma peça móvel** (modelo próprio de alavanca, knob ou tampa) se mantiver o contrato com o
+  renderer: mesmo pivô, mesmo curso e mesmo eixo (chave ±28° em X por `(8, 2, 8)`; knob no eixo vertical em `(8, ·, 8)`).
+  Ex.: a ponta de 2 de largura da `guarded`, para o guarda caber fora do arco.
+- **Latão acima da carcaça é só da peça funcional.** Peças fixas da forma (guarda, moldura) ficam em metal escuro; com
+  topo de latão, o guarda da `guarded` virou três marcas de latão por chave e escondia a alavanca na mesa.
+- **Vidro de forma usa os alfas do nixie** (`0x48`/`0x80`/`0xB0`), nunca mais denso: a cor vem do vidro e do
+  filamento, não da opacidade.
 
 ## 10. Fluxo de entrega
 

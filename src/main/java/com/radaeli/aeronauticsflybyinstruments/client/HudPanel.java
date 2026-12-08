@@ -387,13 +387,7 @@ public final class HudPanel {
                 for (int index = 0; index < count; index++) {
                     int bx = left + index * (buttonWidth + gap);
                     boolean hover = mouseX >= bx && mouseX < bx + buttonWidth && mouseY >= y && mouseY < y + 14;
-                    g.fill(bx, y, bx + buttonWidth, y + 14, hover ? palette.buttonHover() : palette.button());
-                    // A metal key: lit top edge, shaded bottom, brass outline that brightens under the mouse.
-                    g.fill(bx + 1, y + 1, bx + buttonWidth - 1, y + 2, FbiTheme.IRON_PALE);
-                    g.fill(bx + 1, y + 12, bx + buttonWidth - 1, y + 13, FbiTheme.METAL_DEEP);
-                    g.renderOutline(bx, y, buttonWidth, 14, hover ? FbiTheme.BRASS_LIGHT : palette.border());
-                    String label = fit(font, buttons.labels().get(index), buttonWidth - 6);
-                    g.drawString(font, label, bx + (buttonWidth - font.width(label)) / 2, y + 3, palette.text(), false);
+                    key(g, font, bx, y, buttonWidth, 14, buttons.labels().get(index), hover, false);
                     hits.add(new Hit(bx, y, bx + buttonWidth, y + 14, buttons.actions().get(index)));
                 }
                 y += 16;
@@ -511,6 +505,22 @@ public final class HudPanel {
         // Brass rivets in the right-hand corners, clear of the accent strip and the text.
         g.fill(x1 - 5, y0 + 3, x1 - 3, y0 + 5, FbiTheme.BRASS_LIGHT);
         g.fill(x1 - 5, y1 - 5, x1 - 3, y1 - 3, FbiTheme.BRASS_SHADE);
+    }
+
+    /**
+     * A metal key: lit top edge, shaded bottom, brass outline that brightens under the mouse. {@code lit} draws it
+     * pressed in (a toggle that is on): the brass edge stays bright and the label turns brass.
+     */
+    static void key(GuiGraphics g, Font font, int x, int y, int width, int height, String text, boolean hover,
+                    boolean lit) {
+        var palette = palette();
+        g.fill(x, y, x + width, y + height, lit ? FbiTheme.METAL_MID : hover ? palette.buttonHover() : palette.button());
+        g.fill(x + 1, y + 1, x + width - 1, y + 2, lit ? FbiTheme.METAL_DEEP : FbiTheme.IRON_PALE);
+        g.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, lit ? FbiTheme.IRON : FbiTheme.METAL_DEEP);
+        g.renderOutline(x, y, width, height, hover || lit ? FbiTheme.BRASS_LIGHT : palette.border());
+        String label = fit(font, text, width - 6);
+        g.drawString(font, label, x + (width - font.width(label)) / 2, y + (height - 8) / 2,
+                lit ? FbiTheme.BRASS_BRIGHT : palette.text(), false);
     }
 
     /** Status socket of the header: dark ring and a lit core with a glint, steady in every state. */

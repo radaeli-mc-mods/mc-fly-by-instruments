@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/switch_module_1x1_on",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/industrial/switch_module_on",
+    "particle": "aeronautics_fly_by_instruments:block/variants/industrial/switch_module_on"
+  }
+}

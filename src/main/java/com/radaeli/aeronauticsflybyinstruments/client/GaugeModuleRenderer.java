@@ -30,11 +30,38 @@ final class GaugeModuleRenderer {
     /** Palette colours with a function (guide §6, §9.4): brass, caution amber, warning redstone. */
     static final int NORMAL = 0xE4B763, CAUTION = 0xFFEB8C, WARNING = 0xFD0000, NO_DATA = 0x5A5A5A;
 
+    /** The shape variant whose pointer the renderer draws instead of the fill bar (docs/module-variants.md). */
+    static final String NEEDLE_VARIANT = "needle";
+    // Pointer of the needle variant, model units, as declared by blockbench/gauge-module-2x1/variants/needle/README.md:
+    // pivot under the hub, radius to the tip, angle 0 straight to the north rim (-Z), positive towards +X.
+    static final float NEEDLE_PIVOT_X = 8, NEEDLE_PIVOT_Z = 9.4f, NEEDLE_RADIUS = 2.4f, NEEDLE_WIDTH = 0.5f;
+    static final float NEEDLE_MIN_DEGREES = -65, NEEDLE_MAX_DEGREES = 65;
+    /** Pointer colours on the parchment dial: dark metal while normal, dark brass at caution, redstone at warning. */
+    static final int NEEDLE_NORMAL = 0x2B2B2B, NEEDLE_CAUTION = 0x724731;
+
     private GaugeModuleRenderer() {}
+
+    /** Whether a module of this variant gets the pointer: only when its own housing model exists. */
+    static boolean needle(String variant) {
+        return NEEDLE_VARIANT.equals(variant) && ModuleVariantModels.hasOwnModel(variant,
+                ModuleVariantModels.GAUGE_HOUSING);
+    }
+
+    /** Angle of the pointer for a fill ratio, degrees from straight ahead (towards the table's top edge). */
+    static float needleAngle(GaugeModuleLogic.Display display) {
+        float ratio = display.ok() ? Math.clamp(display.ratio(), 0f, 1f) : 0f;
+        return NEEDLE_MIN_DEGREES + (NEEDLE_MAX_DEGREES - NEEDLE_MIN_DEGREES) * ratio;
+    }
 
     static int color(GaugeModuleLogic.Display display) {
         if (!display.ok()) return NO_DATA;
         return display.severity() >= 3 ? WARNING : display.severity() >= 2 ? CAUTION : NORMAL;
+    }
+
+    /** Colour of the pointer: the bright bar colours read poorly on parchment, so the needle has its own ramp. */
+    static int needleColor(GaugeModuleLogic.Display display) {
+        if (!display.ok()) return NO_DATA;
+        return display.severity() >= 3 ? WARNING : display.severity() >= 2 ? NEEDLE_CAUTION : NEEDLE_NORMAL;
     }
 
     /** Length of the lit part of the bar, in model units. */
@@ -45,13 +72,15 @@ final class GaugeModuleRenderer {
     /**
      * @param poses positioned at the module origin (the model's own frame, in blocks), already turned
      */
-    static void render(PoseStack poses, MultiBufferSource buffers, GaugeModuleLogic.Display display) {
+    static void render(PoseStack poses, MultiBufferSource buffers, GaugeModuleLogic.Display display, String variant) {
         poses.pushPose();
         poses.scale(1 / 16f, 1 / 16f, 1 / 16f);
         var pose = poses.last();
         var flat = buffers.getBuffer(FLAT);
         int color = color(display);
-        if (!display.ok()) {
+        if (needle(variant)) {
+            needle(flat, pose, display, needleColor(display));
+        } else if (!display.ok()) {
             // No reading: three dim dashes across the lens, like "---" on a display.
             for (int dash = 0; dash < 3; dash++) {
                 float west = LENS_WEST + 1 + dash * 2.25f;
@@ -68,6 +97,20 @@ final class GaugeModuleRenderer {
             }
         }
         poses.popPose();
+    }
+
+    /** A thin pointer from the pivot, turned by the fill ratio; dim and parked at the minimum without a reading. */
+    private static void needle(VertexConsumer buffer, PoseStack.Pose pose, GaugeModuleLogic.Display display, int color) {
+        double radians = Math.toRadians(needleAngle(display));
+        float dx = (float) Math.sin(radians), dz = (float) -Math.cos(radians);
+        float tipX = NEEDLE_PIVOT_X + dx * NEEDLE_RADIUS, tipZ = NEEDLE_PIVOT_Z + dz * NEEDLE_RADIUS;
+        // Half the width to each side, perpendicular to the pointer.
+        float px = -dz * NEEDLE_WIDTH / 2, pz = dx * NEEDLE_WIDTH / 2;
+        int r = color >> 16 & 0xFF, g = color >> 8 & 0xFF, b = color & 0xFF, alpha = display.ok() ? 255 : 200;
+        buffer.addVertex(pose, NEEDLE_PIVOT_X - px, SURFACE, NEEDLE_PIVOT_Z - pz).setColor(r, g, b, alpha);
+        buffer.addVertex(pose, NEEDLE_PIVOT_X + px, SURFACE, NEEDLE_PIVOT_Z + pz).setColor(r, g, b, alpha);
+        buffer.addVertex(pose, tipX + px, SURFACE, tipZ + pz).setColor(r, g, b, alpha);
+        buffer.addVertex(pose, tipX - px, SURFACE, tipZ - pz).setColor(r, g, b, alpha);
     }
 
     private static void quad(VertexConsumer buffer, PoseStack.Pose pose, float x0, float z0, float x1, float z1,

@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/attitude_indicator_3x3_desk",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/andesite/attitude_indicator_3x3_module",
+    "particle": "create:block/andesite_casing"
+  }
+}

@@ -29,7 +29,10 @@ public final class PanelNetwork {
     private PanelNetwork() { }
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("4");
+        // 5: SetModuleVariantPayload, and the variant and owner reference in PanelScreenPayload.
+        var registrar = event.registrar("5");
+        registrar.playToServer(SetModuleVariantPayload.TYPE, SetModuleVariantPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> ModuleVariantNetwork.handle(payload, context.player())));
         registrar.playToServer(SetModuleRotationPayload.TYPE, SetModuleRotationPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     // A placement preference only: not checked against the hand, which may still be catching up
@@ -123,7 +126,10 @@ public final class PanelNetwork {
                 general ? active : placed.owner().isModuleActive(module) ? 1 : 0, summary,
                 general ? table.interactionToken() : placed.owner().moduleToken(module.column(), module.row()),
                 link.frequencies().first(), link.frequencies().second(), link.minPower(),
-                link.color().name().toLowerCase(Locale.ROOT), table.probeLabels()));
+                link.color().name().toLowerCase(Locale.ROOT), table.probeLabels(),
+                general ? com.radaeli.aeronauticsflybyinstruments.panel.ModuleVariants.DEFAULT : module.variant(),
+                general ? table.getBlockPos() : placed.owner().getBlockPos(),
+                general ? -1 : module.column(), general ? -1 : module.row()));
     }
 
     /** Wrench scroll: lamps/buzzers configure; dial steps with anything but a module in hand. */

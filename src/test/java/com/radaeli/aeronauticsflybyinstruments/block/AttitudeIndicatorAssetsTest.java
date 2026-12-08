@@ -52,6 +52,9 @@ class AttitudeIndicatorAssetsTest {
         var overrides = new java.util.HashMap<Integer, String>();
         for (var entry : item.getAsJsonArray("overrides")) {
             var override = entry.getAsJsonObject();
+            // Variant looks (docs/module-variants.md) add overrides on the variant predicate: this checks the standard ones.
+            if (!override.getAsJsonObject("predicate").has("custom_model_data")
+                    || override.getAsJsonObject("predicate").has("aeronautics_fly_by_instruments:variant")) continue;
             overrides.put(override.getAsJsonObject("predicate").get("custom_model_data").getAsInt(),
                     override.get("model").getAsString());
         }

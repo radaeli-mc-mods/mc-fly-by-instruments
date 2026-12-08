@@ -33,6 +33,9 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import com.radaeli.aeronauticsflybyinstruments.block.CopycatModelData;
+import com.radaeli.aeronauticsflybyinstruments.block.CopycatPart;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -83,6 +86,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private NetworkStatus alertNetworkStatus = NetworkStatus.DISCONNECTED;
     private boolean gpwsAvailable;
     private boolean muted;
+    /** The rim and top materials of a Copycat Modular Table; {@link CopycatTableData#EMPTY} on normal tables. */
+    private CopycatTableData copycat = CopycatTableData.EMPTY;
     private long testPanelUntil;
     private Map<String, Integer> activeSoundAlerts = Map.of();
     private final PeripheralBinding<PeripheralEvents.Table> peripheral =
@@ -257,6 +262,67 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         }
         if (!previous.equals(current)) changed("configured", current);
         return true;
+    }
+
+    // --- Copycat materials -----------------------------------------------------------------
+
+    public CopycatTableData copycat() { return copycat; }
+
+    /**
+     * Dresses one part of the table in {@code material}, paid with {@code item}.
+     *
+     * @return the item that part held before (empty when it was bare), for the caller to give back
+     */
+    public ItemStack setCopycatMaterial(CopycatPart part, BlockState material, ItemStack item) {
+        var previous = copycat.item(part);
+        updateCopycat(copycat.with(part, material, item));
+        return previous;
+    }
+
+    /** Strips one part back to the bare look; returns the item it held (empty when it was bare). */
+    public ItemStack clearCopycatMaterial(CopycatPart part) {
+        if (copycat.material(part) == null) return ItemStack.EMPTY;
+        var previous = copycat.item(part);
+        updateCopycat(copycat.without(part));
+        return previous;
+    }
+
+    /**
+     * Takes the items of both parts out, to drop them when the table goes. The materials stay, so a repeated teardown
+     * callback finds nothing left to drop and the table keeps its look until it is gone.
+     */
+    public java.util.List<ItemStack> drainCopycatItems() {
+        var items = copycat.items();
+        if (items.isEmpty()) return items;
+        copycat = new CopycatTableData(copycat.rimMaterial(), ItemStack.EMPTY, copycat.topMaterial(), ItemStack.EMPTY);
+        setChanged();
+        return items;
+    }
+
+    private void updateCopycat(CopycatTableData updated) {
+        if (updated.equals(copycat)) return;
+        copycat = updated;
+        setChanged();
+        refreshCopycatLook();
+    }
+
+    /** Tells the clients (and the chunk mesh, on the client) that the table looks different now. */
+    private void refreshCopycatLook() {
+        if (level == null) return;
+        if (level.isClientSide) {
+            requestModelDataUpdate();
+        }
+        // Server: the update packet carries the materials. Client: redraw the chunk section.
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    @Override
+    public ModelData getModelData() {
+        if (copycat.isEmpty()) return ModelData.EMPTY;
+        var builder = ModelData.builder();
+        if (copycat.rimMaterial() != null) builder.with(CopycatModelData.RIM_MATERIAL, copycat.rimMaterial());
+        if (copycat.topMaterial() != null) builder.with(CopycatModelData.TOP_MATERIAL, copycat.topMaterial());
+        return builder.build();
     }
 
     /** Drain before dropping, making repeated teardown callbacks harmless. */
@@ -680,15 +746,16 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     }
 
     public boolean placeFmsModule(int column, int row, FmsModuleData data) {
-        return placeFms(column, row, 0, Direction.NORTH, data, false);
+        return placeFms(column, row, 0, Direction.NORTH, data, false, ModuleVariants.DEFAULT);
     }
 
     private boolean placeFms(int column, int row, int rotation, Direction view, FmsModuleData data,
-                             boolean spanning) {
+                             boolean spanning, String variant) {
         if (data == null) return false;
         var size = ModuleRotation.footprint("fms", rotation);
         var module = new PanelGrid.Module("fms", column, row, size.width(), size.height(),
-                "test", 0.5, "test", "gpws.any", 2, 100, view, rotation);
+                "test", 0.5, "test", "gpws.any", 2, 100, view, rotation,
+                ModuleVariants.resolve("fms", variant));
         if (!spanning && !grid.canFit(column, row, size.width(), size.height())) return false;
         FmsModuleData installed = data.copy();
         if (level != null && FmsModuleIndex.hasIdentity(level, installed.id())) {
@@ -720,7 +787,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     public boolean placeSpanning(String type, int column, int row, int width, int height, FmsModuleData fms,
                                  Direction view) {
         if (type.equals("fms")) {
-            return width == 2 && height == 3 && placeFms(column, row, 0, view, fms, true);
+            return width == 2 && height == 3 && placeFms(column, row, 0, view, fms, true, ModuleVariants.DEFAULT);
         }
         return placeModule(defaultAlertModule(type, column, row, width, height, view), true);
     }
@@ -730,10 +797,40 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
      * rotation and, as in {@link #placeSpanning}, may run into the joined tables after this one.
      */
     public boolean placeRotated(String type, int column, int row, int rotation, FmsModuleData fms, Direction view) {
-        if (type.equals("fms")) return placeFms(column, row, rotation, view, fms, true);
+        return placeRotated(type, column, row, rotation, fms, view, ModuleVariants.DEFAULT);
+    }
+
+    /** As above, with the visual variant of the item being mounted (an id the type does not offer mounts the default). */
+    public boolean placeRotated(String type, int column, int row, int rotation, FmsModuleData fms, Direction view,
+                                String variant) {
+        if (type.equals("fms")) return placeFms(column, row, rotation, view, fms, true, variant);
         var size = ModuleRotation.footprint(type, rotation);
         return placeModule(new PanelGrid.Module(type, column, row, size.width(), size.height(),
-                "test", 0.5, "gpws", "gpws.any", 2, 100, view, rotation), true);
+                "test", 0.5, "gpws", "gpws.any", 2, 100, view, rotation, ModuleVariants.resolve(type, variant)), true);
+    }
+
+    // --- Module variants -------------------------------------------------------------------
+
+    /** Visual variant of the module covering this cell of this table, or empty without one. */
+    public java.util.Optional<String> moduleVariantAt(int column, int row) {
+        return grid.at(column, row).map(PanelGrid.Module::variant);
+    }
+
+    /**
+     * Changes the look of the module covering this cell in place: footprint, indication, links, waypoints and every
+     * other setting stay. False when there is no module or its type does not offer the variant.
+     */
+    public boolean setModuleVariant(int column, int row, String variant) {
+        var previous = grid.at(column, row).orElse(null);
+        if (previous == null || !grid.setVariantAt(column, row, variant)) return false;
+        var current = grid.at(column, row).orElseThrow();
+        if (previous.equals(current)) return true;
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            peripheral.events().moduleChanged("variant_changed", current);
+        }
+        return true;
     }
 
     private boolean placeModule(PanelGrid.Module module) {
@@ -1112,20 +1209,26 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     }
 
     /** The cable network a panel is read from: where it was discovered and what it holds. */
-    record NetworkSource(BlockPos position, com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot topology) {}
+    public record NetworkSource(BlockPos position, com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot topology) {}
 
     /**
      * A cable on any joined table feeds the whole panel: the leader's network, or else the first member's that is
      * complete. When none is, the leader's incomplete network stands (its status is what the panel reports).
      */
-    static NetworkSource connectedSource(ServerLevel serverLevel, TablePanel panel) {
+    public static NetworkSource connectedSource(ServerLevel serverLevel, TablePanel panel) {
+        return pickSource(panel, position -> AvionicsNetworkManager.snapshot(serverLevel, position));
+    }
+
+    /** {@link #connectedSource} over any way of asking for a table's network (tests swap it). */
+    static NetworkSource pickSource(TablePanel panel,
+            java.util.function.Function<BlockPos, com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot> snapshots) {
         var leader = panel.leader();
         BlockPos source = leader.worldPosition;
-        var topology = AvionicsNetworkManager.snapshot(serverLevel, source);
+        var topology = snapshots.apply(source);
         for (var member : panel.members()) {
             if (topology.status() == NetworkStatus.CONNECTED) break;
             if (member == leader) continue;
-            var candidate = AvionicsNetworkManager.snapshot(serverLevel, member.worldPosition);
+            var candidate = snapshots.apply(member.worldPosition);
             if (candidate.status() == NetworkStatus.CONNECTED) {
                 topology = candidate;
                 source = member.worldPosition;
@@ -1285,6 +1388,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         ItemStack stack = new ItemStack(ModBlocks.FMS_MODULE.get());
         var data = fmsModules.get(cellKey(module.column(), module.row()));
         if (data != null) FmsModuleItem.store(stack, data);
+        ModuleVariantStacks.write(stack, module.variant());
         return stack;
     }
 
@@ -1378,6 +1482,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             entry.putInt("BuzzerVolume", module.buzzerVolume());
             entry.putString("View", module.view().getName());
             entry.putInt("Rotation", module.rotation());
+            // Only a look other than the default is written, so old readers and plain saves stay identical.
+            if (!ModuleVariants.isDefault(module.variant())) entry.putString("Variant", module.variant());
             if (module.type().equals("fms")) {
                 var data = fmsModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("FmsData", data.save());
@@ -1403,6 +1509,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             list.add(entry);
         }
         tag.put("Modules", list);
+        copycat.save(tag, registries);
         var signals = new CompoundTag();
         testSignals.forEach(signals::putDouble);
         tag.put("TestSignals", signals);
@@ -1411,6 +1518,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        var loadedCopycat = CopycatTableData.load(tag, registries);
+        boolean copycatChanged = !loadedCopycat.equals(copycat);
+        copycat = loadedCopycat;
+        if (copycatChanged && level != null && level.isClientSide) refreshCopycatLook();
         grid = new PanelGrid();
         installationTokens.clear();
         fmsModules.clear();
@@ -1458,6 +1569,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 int rotation = entry.contains("Rotation", Tag.TAG_INT)
                         ? ModuleRotation.reconcile(type, width, height, entry.getInt("Rotation"))
                         : ModuleRotation.implied(type, width, height);
+                // Saves from before variants have none; one the type no longer offers falls back to the default.
+                String variant = ModuleVariants.resolve(type, entry.getString("Variant"));
                 if (!channel.isBlank() && channel.length() <= 64 && Double.isFinite(threshold)
                         && (outputSource.equals("test") || outputSource.equals("gpws")
                             || (!validBuzzer && (outputSource.equals(LampIndication.SOURCE_REDSTONE_LINK)
@@ -1469,7 +1582,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     // Spanning footprints restore as saved; serverTick drops them if a table is gone.
                     boolean restored = grid.placeAnchored(new PanelGrid.Module(type, column, row, width, height,
                             channel, threshold, outputSource, alertChannel, minimumSeverity, buzzerVolume, view,
-                            rotation));
+                            rotation, variant));
                     if (restored && validFms) {
                         fmsModules.put(cellKey(column, row), entry.contains("FmsData", Tag.TAG_COMPOUND)
                                 ? FmsModuleData.load(entry.getCompound("FmsData")) : new FmsModuleData());
@@ -1505,7 +1618,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             int height = grid.canFit(module.column(), module.row(), 2, 3) ? 3 : 2;
             grid.place(new PanelGrid.Module(module.type(), module.column(), module.row(), 2, height,
                     module.channel(), module.threshold(), module.outputSource(), module.alertChannel(),
-                    module.minimumSeverity(), module.buzzerVolume(), module.view(), module.rotation()));
+                    module.minimumSeverity(), module.buzzerVolume(), module.view(), module.rotation(),
+                    module.variant()));
         }
         testSignals.clear();
         if (tag.contains("TestSignals", Tag.TAG_COMPOUND)) {
@@ -1667,6 +1781,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     @Override
     public void onLoad() {
         super.onLoad();
+        requestModelDataUpdate();
         TablePanel.invalidate(level);
         FmsModuleIndex.register(this);
         sampleFmsSignals(false);

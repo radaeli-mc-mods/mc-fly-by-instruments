@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/gauge_module_2x1",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/gauge_module",
+    "particle": "aeronautics_fly_by_instruments:block/variants/brass/gauge_module"
+  }
+}

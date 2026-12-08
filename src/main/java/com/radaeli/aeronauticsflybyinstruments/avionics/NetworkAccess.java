@@ -24,6 +24,14 @@ public interface NetworkAccess {
         return List.of();
     }
 
+    /**
+     * Blocks a device is mounted on, whose faces carry the wire connectors that belong to the device: the Table Holder
+     * under a Modular Table. Mounts are not endpoints. Only called for loaded positions.
+     */
+    default List<BlockPos> wiringMounts(BlockPos device) {
+        return List.of();
+    }
+
     /** A connector joins the block it is mounted on and the far ends of its wires (absolute positions). */
     record WireConnectorView(BlockPos host, List<BlockPos> farEnds) {
         public WireConnectorView {

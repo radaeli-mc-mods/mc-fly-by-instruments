@@ -16,21 +16,15 @@ public final class PanelClient {
         bus.addListener(PanelClient::registerModels);
         bus.addListener(PanelClient::registerRenderBuffers);
         bus.addListener(ModuleConfigLabel::register);
+        bus.addListener(ModuleVariantModels::registerItemProperties);
+        ModuleVariantTooltips.register();
     }
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlocks.MODULAR_TABLE_ENTITY.get(), ModularTableRenderer::new);
     }
+    /** The standard parts plus every variant part the assets have: see ModuleVariantModels. */
     private static void registerModels(ModelEvent.RegisterAdditional event) {
-        event.register(ModularTableRenderer.SWITCH_OFF);
-        event.register(ModularTableRenderer.SWITCH_ON);
-        event.register(ModularTableRenderer.SWITCH_LEVER);
-        event.register(ModularTableRenderer.SWITCH_INDICATOR);
-        event.register(ModularTableRenderer.BUTTON_HOUSING);
-        event.register(ModularTableRenderer.BUTTON_CAP_OFF);
-        event.register(ModularTableRenderer.BUTTON_CAP_ON);
-        event.register(ModularTableRenderer.DIAL_HOUSING);
-        event.register(ModularTableRenderer.DIAL_KNOB);
-        event.register(ModularTableRenderer.GAUGE_HOUSING);
+        ModuleVariantModels.registerModels(event);
     }
     private static void registerRenderBuffers(RegisterRenderBuffersEvent event) {
         event.registerRenderBuffer(LampModuleRenderer.EMISSIVE);
@@ -42,6 +36,10 @@ public final class PanelClient {
         } else if (minecraft.screen instanceof FrequencyPickerScreen picker
                 && picker.parentScreen() instanceof PanelScreen open && open.isFor(payload)) {
             open.accept(payload);
+        } else if (minecraft.screen instanceof ModuleVariantPickerScreen picker
+                && picker.parentScreen() instanceof PanelScreen open && open.isFor(payload)) {
+            // The server answers a pick of the model picker with the module's fresh state.
+            open.accept(payload);
         } else {
             minecraft.setScreen(new PanelScreen(payload));
         }
@@ -51,6 +49,9 @@ public final class PanelClient {
         if (minecraft.screen instanceof PanelInputScreen open && open.isFor(payload)) {
             open.accept(payload);
         } else if (minecraft.screen instanceof FrequencyPickerScreen picker
+                && picker.parentScreen() instanceof PanelInputScreen open && open.isFor(payload)) {
+            open.accept(payload);
+        } else if (minecraft.screen instanceof ModuleVariantPickerScreen picker
                 && picker.parentScreen() instanceof PanelInputScreen open && open.isFor(payload)) {
             open.accept(payload);
         } else {

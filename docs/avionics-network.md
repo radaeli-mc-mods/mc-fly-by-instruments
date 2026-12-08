@@ -4,7 +4,7 @@ The avionics network carries data only. Devices join it through the
 [Avionics Wire](avionics-wire.md): hanging wires between Wire Connectors mounted
 on their faces, with connectors on plain blocks acting as junctions. There are
 no ports, frequencies or wireless links. The Modular Table Base, Network Bridge,
-flight sensors and the [Avionics Computer](avionics-computer.md) are endpoints.
+flight sensors and the [Avionics Computer](avionics-computer.md) are endpoints (the [Table Holder](#table-holder) is a mount, not an endpoint).
 The old Avionics Cable block was removed in 0.2.0.
 
 A Modular Table Base mounted directly on any face of an Avionics Computer (on top
@@ -14,6 +14,24 @@ blocks link them to the rest of the network.
 
 The `Network Bridge` is the dedicated CC:Tweaked gateway; endpoint peripherals
 remain independent.
+
+## Table Holder
+
+The **Table Holder** carries a Modular Table (and, through it, a cantilevered panel; see
+[modular-table.md](modular-table.md) (Portuguese)). It is **not an endpoint**: it adds no device, no count and no ghost
+device to an Avionics Computer, a Network Bridge or the Wiring View. It is a mount that relays the table it holds:
+
+- **Connector to network.** A Wire Connector seated on a holder has the held table as its host
+  (`TableHolderBlock.resolveHost`; the connector's own block position stays the holder). Discovery reaches that
+  `modular_table`, and `withJoinedTables` expands it to every joined table of the panel: **one wire on the holder
+  connects the whole multi-table panel**. A holder with no table on it (or pointing elsewhere) is not a device, so the
+  Wiring View marks its connector as unconnected until a table is mounted.
+- **Table to connector.** `NetworkAccess.wiringMounts(device)` gives the holder under a table. Discovery from a table
+  also looks for connectors on the 6 neighbours of each mount (`incomplete` on an unloaded chunk). Joined tables are
+  asked one by one (`connectedSource`), so any table of the panel, and a CC:Tweaked computer beside any of them
+  (`getNetworkSignals`), reads the network wired to the one on the holder.
+- **Cache.** Mount, unmount, wrench turn and the fall of a held panel are block changes and invalidate the cache at
+  tick end like any other.
 
 ## Lua API
 
@@ -118,7 +136,7 @@ bridge separate levels, dimensions, or sublevels.
 
 ## Test status
 
-Automated tests cover graph lines, branches, cycles, endpoints, disconnection,
+Automated tests cover graph lines, branches, cycles, endpoints, disconnection, Table Holder relaying in both directions (`TableHolderNetworkTest`, and game tests with a real wire),
 unloaded boundaries, visit limits, rediscovery after removal/reconnection,
 typed reading invariants, bridge methods/events, and the table's lack of
 aggregate network methods. In-game validation should connect a bridge, table,

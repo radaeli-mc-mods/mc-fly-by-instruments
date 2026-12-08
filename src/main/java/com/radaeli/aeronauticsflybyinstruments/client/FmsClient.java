@@ -31,6 +31,9 @@ public final class FmsClient {
             screen.acceptServerState(payload);
         } else if (minecraft.screen instanceof FmsWaypointScreen editor && editor.parent().matches(payload)) {
             editor.parent().acceptServerState(payload);
+        } else if (minecraft.screen instanceof ModuleVariantPickerScreen picker
+                && picker.parentScreen() instanceof FmsScreen open && open.matches(payload)) {
+            open.acceptServerState(payload);
         } else {
             minecraft.setScreen(new FmsScreen(payload));
         }

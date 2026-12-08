@@ -17,7 +17,7 @@ public final class AttitudeIndicatorNetwork {
     private AttitudeIndicatorNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("3");
+        var registrar = event.registrar("4");
         registrar.playToClient(AttitudeDisplayPayload.TYPE, AttitudeDisplayPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -43,12 +43,13 @@ public final class AttitudeIndicatorNetwork {
     private static void send(ServerPlayer player, ModularTableBlockEntity table, int column, int row) {
         var data = table.attitudeIndicatorAt(column, row).orElse(null);
         var token = table.moduleToken(column, row);
-        if (data == null || token == null) return;
+        var module = table.grid().at(column, row).orElse(null);
+        if (data == null || token == null || module == null) return;
         var sample = table.attitudeSample(column, row);
         PacketDistributor.sendToPlayer(player, new AttitudeIndicatorScreenPayload(table.getBlockPos(), column, row,
                 token, sample.status().id(), sample.attitude().id(), sample.altimeter().id(), sample.pitch(),
                 sample.roll(), sample.agl(), data.altitudeTape(), sample.velocity().id(), sample.speed(),
-                data.speedTape(), data.displayMode().id()));
+                data.speedTape(), data.displayMode().id(), module.variant()));
     }
 
     private static void handle(AttitudeIndicatorActionPayload payload, Player player) {

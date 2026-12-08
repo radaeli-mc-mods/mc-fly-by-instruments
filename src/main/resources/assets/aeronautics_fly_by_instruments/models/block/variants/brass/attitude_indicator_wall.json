@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/attitude_indicator_wall",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/attitude_indicator_module",
+    "particle": "create:block/brass_casing"
+  }
+}

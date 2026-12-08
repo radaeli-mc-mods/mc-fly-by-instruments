@@ -2,6 +2,7 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 
 import com.radaeli.aeronauticsflybyinstruments.network.GaugeActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.GaugeScreenPayload;
+import com.radaeli.aeronauticsflybyinstruments.network.SetModuleVariantPayload;
 import com.radaeli.aeronauticsflybyinstruments.systems.GaugeModuleLogic;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -16,12 +17,14 @@ import java.util.function.Consumer;
  * (probes by name, then Stressometers, then Speedometers); a probe name follows every System Probe with that name.
  * Picks apply at once; the screen asks for a fresh state every half second.
  */
-public final class GaugeScreen extends HudScreen {
+public final class GaugeScreen extends HudScreen implements ModuleVariantHost {
     static final String KEY = "gui.aeronautics_fly_by_instruments.gauge.";
     private static final int WIDTH = 220;
     private static final int REFRESH_TICKS = 10;
 
     private final Consumer<GaugeActionPayload> sender;
+    /** Where a pick of the model picker goes; the tests swap it. */
+    Consumer<SetModuleVariantPayload> variantSender = PacketDistributor::sendToServer;
     private GaugeScreenPayload payload;
     private int ticks;
 
@@ -38,6 +41,8 @@ public final class GaugeScreen extends HudScreen {
     public static void openOrUpdate(GaugeScreenPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof GaugeScreen open && open.same(payload)) open.accept(payload);
+        else if (minecraft.screen instanceof ModuleVariantPickerScreen picker
+                && picker.parentScreen() instanceof GaugeScreen open && open.same(payload)) open.accept(payload);
         else minecraft.setScreen(new GaugeScreen(payload));
     }
 
@@ -47,6 +52,23 @@ public final class GaugeScreen extends HudScreen {
     }
 
     BlockPos position() { return payload.position(); }
+
+    boolean hasModelButton() { return ModuleVariantHost.offered(moduleType()); }
+
+    private void openVariantPicker() {
+        if (minecraft != null) minecraft.setScreen(new ModuleVariantPickerScreen(this));
+    }
+
+    // --- ModuleVariantHost -----------------------------------------------------------------
+
+    @Override public net.minecraft.client.gui.screens.Screen parentScreen() { return this; }
+    @Override public String moduleType() { return "gauge"; }
+    @Override public String moduleName() { return tr(KEY + "title"); }
+    @Override public String variant() { return payload.variant(); }
+    @Override public void chooseVariant(String variant) {
+        ModuleVariantHost.send(variantSender, moduleType(), ModuleVariantHost.request(payload.position(),
+                payload.column(), payload.row(), variant, payload.moduleToken()));
+    }
 
     void accept(GaugeScreenPayload updated) { payload = updated; }
 
@@ -63,6 +85,11 @@ public final class GaugeScreen extends HudScreen {
     protected HudPanel build() {
         var display = payload.display();
         HudPanel panel = new HudPanel(WIDTH).header(tr(KEY + "title"), reading(display));
+        if (hasModelButton()) {
+            panel.buttons(java.util.List.of(ModuleVariantHost.buttonLabel(payload.variant())),
+                    java.util.List.of(this::openVariantPicker));
+            panel.tooltip(tr(ModuleVariantPickerScreen.KEY + "button_tooltip"));
+        }
         if (display.ok() && display.severity() >= 2) panel.accent(display.severity() >= 3
                 ? HudPanel.palette().error() : HudPanel.palette().warning());
         panel.row(tr(KEY + "showing"), sourceName(display), color(display), null);

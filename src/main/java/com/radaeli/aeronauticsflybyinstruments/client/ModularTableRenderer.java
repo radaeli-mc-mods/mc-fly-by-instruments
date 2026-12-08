@@ -3,8 +3,11 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.radaeli.aeronauticsflybyinstruments.AeronauticsFlyByInstruments;
+import com.radaeli.aeronauticsflybyinstruments.block.CopycatMaterialRules;
+import com.radaeli.aeronauticsflybyinstruments.block.CopycatModularTableBlock;
+import com.radaeli.aeronauticsflybyinstruments.block.CopycatPartition;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
+import com.radaeli.aeronauticsflybyinstruments.block.TableConnections;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModuleRotation;
@@ -12,8 +15,6 @@ import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -35,60 +36,50 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
-import java.util.List;
 import java.util.function.Consumer;
 
 public final class ModularTableRenderer implements BlockEntityRenderer<ModularTableBlockEntity> {
-    public static final ModelResourceLocation SWITCH_OFF = standalone("switch_module_1x1_off");
-    public static final ModelResourceLocation SWITCH_ON = standalone("switch_module_1x1_on");
-    public static final ModelResourceLocation SWITCH_LEVER = standalone("switch_module_1x1_lever");
-    public static final ModelResourceLocation SWITCH_INDICATOR = standalone("switch_module_1x1_indicator");
-    public static final ModelResourceLocation BUTTON_HOUSING = standalone("button_module_1x1_housing");
-    public static final ModelResourceLocation BUTTON_CAP_OFF = standalone("button_module_1x1_cap_off");
-    public static final ModelResourceLocation BUTTON_CAP_ON = standalone("button_module_1x1_cap_on");
-    public static final ModelResourceLocation DIAL_HOUSING = standalone("dial_module_1x1_housing");
-    public static final ModelResourceLocation DIAL_KNOB = standalone("dial_module_1x1_knob");
-    public static final ModelResourceLocation GAUGE_HOUSING = standalone("gauge_module_2x1");
+    // Part names of the standalone models; the variant of each module picks the file (see ModuleVariantModels).
+    private static final String SWITCH_OFF = ModuleVariantModels.SWITCH_OFF;
+    private static final String SWITCH_ON = ModuleVariantModels.SWITCH_ON;
+    private static final String SWITCH_LEVER = ModuleVariantModels.SWITCH_LEVER;
+    private static final String SWITCH_INDICATOR = ModuleVariantModels.SWITCH_INDICATOR;
+    private static final String BUTTON_HOUSING = ModuleVariantModels.BUTTON_HOUSING;
+    private static final String BUTTON_CAP_OFF = ModuleVariantModels.BUTTON_CAP_OFF;
+    private static final String BUTTON_CAP_ON = ModuleVariantModels.BUTTON_CAP_ON;
+    private static final String DIAL_HOUSING = ModuleVariantModels.DIAL_HOUSING;
+    private static final String DIAL_KNOB = ModuleVariantModels.DIAL_KNOB;
+    private static final String GAUGE_HOUSING = ModuleVariantModels.GAUGE_HOUSING;
 
     private static final double SURFACE = PanelCoordinates.SURFACE;
     private static final double CELL = 1.0 / PanelGrid.SIZE;
     private static final double GHOST_LIFT = 0.012;
     private static final float GHOST_ALPHA = 0.6f;
 
-    private static ModelResourceLocation standalone(String name) {
-        return ModelResourceLocation.standalone(
-                ResourceLocation.fromNamespaceAndPath(AeronauticsFlyByInstruments.MOD_ID, "block/" + name));
-    }
     private final BlockRenderDispatcher blocks;
     private final LampModuleRenderer lamps1x1 = new LampModuleRenderer(ModBlocks.LAMP_MODULE.get());
     private final LampModuleRenderer lamps2x1 = new LampModuleRenderer(ModBlocks.LAMP_MODULE_2X1.get());
-    private final ItemStack buzzerStack = new ItemStack(ModBlocks.BUZZER_MODULE.get());
-    private final ItemStack fmsStack = new ItemStack(ModBlocks.FMS_MODULE.get());
     /**
-     * Attitude indicator: the item's own model is the pocket gauge, so the table asks for its models through custom
-     * model data: 2 = the wedge for tables facing up, 1 = the flat plate for the others.
+     * Modules drawn through their item model ask for it with the module's variant (the item model files override on
+     * the {@code aeronautics_fly_by_instruments:variant} predicate, see ModuleVariantModels).
      */
-    private final ItemStack attitudeWedgeStack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
-    private final ItemStack attitudePlateStack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
-    /** The 3x3 attitude indicator asks its own item the same way. */
-    private final ItemStack attitudeWedge3x3Stack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
-    private final ItemStack attitudePlate3x3Stack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
-    {
-        for (var stack : List.of(attitudeWedgeStack, attitudeWedge3x3Stack)) {
-            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
-                    new net.minecraft.world.item.component.CustomModelData(2));
-        }
-        for (var stack : List.of(attitudePlateStack, attitudePlate3x3Stack)) {
-            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
-                    new net.minecraft.world.item.component.CustomModelData(1));
-        }
+    private static ItemStack buzzerStack(String variant) {
+        return ModuleVariantModels.stack(ModBlocks.BUZZER_MODULE.get(), variant, 0);
     }
 
-    /** Housing model of an attitude indicator of this type: wedge on floor tables, plate on the others. */
-    private ItemStack attitudeStack(String type, boolean wedge) {
-        boolean large = PanelCoordinates.ATTITUDE_INDICATOR_3X3.equals(type);
-        return wedge ? (large ? attitudeWedge3x3Stack : attitudeWedgeStack)
-                : (large ? attitudePlate3x3Stack : attitudePlateStack);
+    private static ItemStack fmsStack(String variant) {
+        return ModuleVariantModels.stack(ModBlocks.FMS_MODULE.get(), variant, 0);
+    }
+
+    /**
+     * Housing model of an attitude indicator of this type: wedge on floor tables, plate on the others. The item's own
+     * model is the pocket gauge, so the table asks for its models through custom model data: 2 = the wedge for tables
+     * facing up, 1 = the flat plate for the others.
+     */
+    private static ItemStack attitudeStack(String type, boolean wedge, String variant) {
+        var item = PanelCoordinates.ATTITUDE_INDICATOR_3X3.equals(type)
+                ? ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get() : ModBlocks.ATTITUDE_INDICATOR_MODULE.get();
+        return ModuleVariantModels.stack(item, variant, wedge ? 2 : 1);
     }
     /** Per table and FMS origin cell: when the lock was first drawn, for the compass boot-in. */
     private final java.util.Map<ModularTableBlockEntity, java.util.Map<Integer, Double>> compassLocks =
@@ -187,13 +178,51 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                     // asked the way the click asks it: on a Sable contraption the context answers in the
                     // contraption's own frame, which player.getDirection() (world frame) does not.
                     var view = new UseOnContext(player, InteractionHand.MAIN_HAND, hit).getHorizontalDirection();
+                    // The held stack decides the variant the preview shows, as it decides the one a click installs.
+                    var heldVariant = com.radaeli.aeronauticsflybyinstruments.panel.ModuleVariantStacks.read(
+                            player.getMainHandItem(), held.type());
                     var preview = new PanelGrid.Module(held.type(), column, row, width, height, "test", 0.5, "test",
-                            "gpws.any", 2, 100, view, held.rotation());
+                            "gpws.any", 2, 100, view, held.rotation(), heldVariant);
                     renderGhost(preview, facing, valid, poses, buffers, overlay);
                 }
             }
         }
+        highlightCopycatPart(table, facing, poses, buffers, light, overlay);
         poses.popPose();
+    }
+
+    /**
+     * Holding a block that would dress the aimed part of a Copycat Modular Table (or the wrench, over a dressed part),
+     * outlines the part: its regions of the front face, so the player sees whether rim or top will take the click.
+     * Nothing over a module: its click belongs to the module.
+     */
+    private void highlightCopycatPart(ModularTableBlockEntity table, Direction facing, PoseStack poses,
+                                      MultiBufferSource buffers, int light, int overlay) {
+        var minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        var level = table.getLevel();
+        if (player == null || level == null || minecraft.screen != null
+                || !(table.getBlockState().getBlock() instanceof CopycatModularTableBlock)
+                || !(minecraft.hitResult instanceof BlockHitResult hit) || level.getBlockEntity(hit.getBlockPos()) != table) return;
+        var held = player.getMainHandItem();
+        boolean wrench = ModularTableBaseBlock.isCreateWrench(held);
+        if (!wrench && !CopycatMaterialRules.accepts(level, table.getBlockPos(), held)) return;
+        if (com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction.target(table, hit.getDirection(), hit.getLocation())
+                .module() != null) return;
+        var part = CopycatModularTableBlock.zone(table, hit);
+        if (wrench && table.copycat().material(part) == null) return;
+        var color = (wrench ? Blocks.RED_CONCRETE : Blocks.LIME_CONCRETE).defaultBlockState();
+        int mask = TableConnections.mask(level, table.getBlockPos(), table.getBlockState());
+        for (var region : CopycatPartition.front(CopycatPartition.panelJoined(facing, mask))) {
+            if (region.part() != part) continue;
+            double x0 = region.u0() / 16.0 + 0.004, z0 = region.v0() / 16.0 + 0.004;
+            double x1 = region.u1() / 16.0 - 0.004, z1 = region.v1() / 16.0 - 0.004;
+            double y = SURFACE + 0.004, width = 0.008;
+            cube(poses, buffers, color, x0, y, z0, x1 - x0, 0.003, width, light, overlay);
+            cube(poses, buffers, color, x0, y, z1 - width, x1 - x0, 0.003, width, light, overlay);
+            cube(poses, buffers, color, x0, y, z0, width, 0.003, z1 - z0, light, overlay);
+            cube(poses, buffers, color, x1 - width, y, z0, width, 0.003, z1 - z0, light, overlay);
+        }
     }
 
     /** Moves to a module's footprint centre on the table and turns it; models are authored unturned. */
@@ -218,14 +247,19 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.translate(-0.5, 0, -0.5);
     }
 
-    private static void tiltLever(PoseStack poses, boolean on) {
+    static void tiltLever(PoseStack poses, boolean on) {
         poses.translate(0.5, 2.0 / 16.0, 0.5);
         poses.mulPose(Axis.XP.rotationDegrees(on ? -28f : 28f));
         poses.translate(-0.5, -2.0 / 16.0, -0.5);
     }
 
     private static void turnKnob(PoseStack poses, PanelInputData data) {
-        float angle = -135f + 270f * (data.dialValue() / (float) Math.max(1, data.effectiveDialSteps()));
+        turnKnob(poses, data.dialValue() / (float) Math.max(1, data.effectiveDialSteps()));
+    }
+
+    /** Turns the knob to a position along its 270 degree travel, 0 at the minimum and 1 at the maximum. */
+    static void turnKnob(PoseStack poses, float fraction) {
+        float angle = -135f + 270f * fraction;
         poses.translate(0.5, 0, 0.5);
         poses.mulPose(Axis.YP.rotationDegrees(-angle));
         poses.translate(-0.5, 0, -0.5);
@@ -236,8 +270,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.pushPose();
         mount(poses, module, facing);
         var renderer = module.type().equals("lamp_2x1") ? lamps2x1 : lamps1x1;
-        renderer.render(table.lampRenderIntensity(module), table.lampColor(module), table.getLevel(), poses, buffers,
-                light, overlay);
+        renderer.render(module.variant(), table.lampRenderIntensity(module), table.lampColor(module), table.getLevel(),
+                poses, buffers, light, overlay);
         poses.popPose();
     }
 
@@ -247,8 +281,9 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         // Render raw model quads: item display transforms must not shift mounted modules.
         mount(poses, module, facing);
         var items = Minecraft.getInstance().getItemRenderer();
-        var model = items.getModel(buzzerStack, table.getLevel(), null, 0);
-        items.renderModelLists(model, buzzerStack, light, overlay, poses,
+        var stack = buzzerStack(module.variant());
+        var model = items.getModel(stack, table.getLevel(), null, 0);
+        items.renderModelLists(model, stack, light, overlay, poses,
                 buffers.getBuffer(Sheets.cutoutBlockSheet()));
         poses.popPose();
     }
@@ -259,8 +294,9 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         mount(poses, module, facing);
         fitFms(poses, module);
         var items = Minecraft.getInstance().getItemRenderer();
-        var model = items.getModel(fmsStack, table.getLevel(), null, 0);
-        items.renderModelLists(model, fmsStack, light, overlay, poses,
+        var stack = fmsStack(module.variant());
+        var model = items.getModel(stack, table.getLevel(), null, 0);
+        items.renderModelLists(model, stack, light, overlay, poses,
                 buffers.getBuffer(Sheets.solidBlockSheet()));
         poses.popPose();
         renderFmsCompass(table, module, partialTick, poses, buffers);
@@ -278,7 +314,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         // Housing and display turn together about the footprint centre (see PanelCoordinates.moduleTurn).
         mount(poses, module, facing);
         var items = Minecraft.getInstance().getItemRenderer();
-        var stack = attitudeStack(module.type(), wedge);
+        var stack = attitudeStack(module.type(), wedge, module.variant());
         var model = items.getModel(stack, table.getLevel(), null, 0);
         items.renderModelLists(model, stack, light, overlay, poses, buffers.getBuffer(Sheets.solidBlockSheet()));
         // The pilot may hold the palette on day or night; auto follows the sky (synced with the table's data).
@@ -296,7 +332,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
         poses.pushPose();
         mount(poses, module, facing);
-        renderStandalone(data.switchOn() ? SWITCH_ON : SWITCH_OFF, poses, buffers, light, overlay);
+        String variant = module.variant();
+        renderStandalone(variant, data.switchOn() ? SWITCH_ON : SWITCH_OFF, poses, buffers, light, overlay);
         if (data.switchOn()) {
             poses.pushPose();
             // The glow sits on both the north and south lips (z 6 and z 10): stretch it 0.002 outwards on Z
@@ -304,12 +341,12 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
             poses.translate(0.5f, 0.002f, 0.5f);
             poses.scale(1, 1, 1 + 0.002f / (2 / 16f));
             poses.translate(-0.5f, 0, -0.5f);
-            renderEmissive(SWITCH_INDICATOR, poses, buffers, overlay);
+            renderEmissive(variant, SWITCH_INDICATOR, poses, buffers, overlay);
             poses.popPose();
         }
         poses.pushPose();
         tiltLever(poses, data.switchOn());
-        renderStandalone(SWITCH_LEVER, poses, buffers, light, overlay);
+        renderStandalone(variant, SWITCH_LEVER, poses, buffers, light, overlay);
         poses.popPose();
         poses.popPose();
     }
@@ -319,10 +356,10 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         boolean pressed = table.isButtonPressed(module);
         poses.pushPose();
         mount(poses, module, facing);
-        renderStandalone(BUTTON_HOUSING, poses, buffers, light, overlay);
+        renderStandalone(module.variant(), BUTTON_HOUSING, poses, buffers, light, overlay);
         poses.pushPose();
         if (pressed) poses.translate(0, -1.0 / 16.0, 0);
-        renderStandalone(pressed ? BUTTON_CAP_ON : BUTTON_CAP_OFF, poses, buffers, light, overlay);
+        renderStandalone(module.variant(), pressed ? BUTTON_CAP_ON : BUTTON_CAP_OFF, poses, buffers, light, overlay);
         poses.popPose();
         poses.popPose();
     }
@@ -332,10 +369,10 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
         poses.pushPose();
         mount(poses, module, facing);
-        renderStandalone(DIAL_HOUSING, poses, buffers, light, overlay);
+        renderStandalone(module.variant(), DIAL_HOUSING, poses, buffers, light, overlay);
         poses.pushPose();
         turnKnob(poses, data);
-        renderStandalone(DIAL_KNOB, poses, buffers, light, overlay);
+        renderStandalone(module.variant(), DIAL_KNOB, poses, buffers, light, overlay);
         poses.popPose();
         poses.popPose();
     }
@@ -345,8 +382,9 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                              PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         poses.pushPose();
         mount(poses, module, facing);
-        renderStandalone(GAUGE_HOUSING, poses, buffers, light, overlay);
-        GaugeModuleRenderer.render(poses, buffers, table.gaugeDisplayAt(module.column(), module.row()));
+        renderStandalone(module.variant(), GAUGE_HOUSING, poses, buffers, light, overlay);
+        GaugeModuleRenderer.render(poses, buffers, table.gaugeDisplayAt(module.column(), module.row()),
+                module.variant());
         poses.popPose();
     }
 
@@ -361,38 +399,39 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         // Clear of the grid lines and, when it does not fit, of the module already there.
         poses.translate(0, GHOST_LIFT, 0);
         mount(poses, module, facing);
+        String variant = module.variant();
         switch (module.type()) {
-            case "lamp" -> ghost.item(new ItemStack(ModBlocks.LAMP_MODULE.get()));
-            case "lamp_2x1" -> ghost.item(new ItemStack(ModBlocks.LAMP_MODULE_2X1.get()));
-            case "buzzer" -> ghost.item(buzzerStack);
+            case "lamp" -> ghost.item(ModuleVariantModels.stack(ModBlocks.LAMP_MODULE.get(), variant, 0));
+            case "lamp_2x1" -> ghost.item(ModuleVariantModels.stack(ModBlocks.LAMP_MODULE_2X1.get(), variant, 0));
+            case "buzzer" -> ghost.item(buzzerStack(variant));
             case "fms" -> {
                 fitFms(poses, module);
-                ghost.item(fmsStack);
+                ghost.item(fmsStack(variant));
             }
             case PanelCoordinates.ATTITUDE_INDICATOR, PanelCoordinates.ATTITUDE_INDICATOR_3X3 -> {
                 boolean wedge = facing == Direction.UP;
-                ghost.item(attitudeStack(module.type(), wedge));
+                ghost.item(attitudeStack(module.type(), wedge, variant));
                 // The flat plate looks the same any way up: its screen shows which way it is turned.
                 AttitudeDisplayRenderer.render(poses, buffers, AttitudeDisplayRenderer.Lens.of(module.type()), wedge,
                         AttitudeDisplayFeed.NO_DATA, 0);
             }
             case PanelInputData.SWITCH -> {
-                ghost.standalone(SWITCH_OFF);
+                ghost.standalone(variant, SWITCH_OFF);
                 poses.pushPose();
                 tiltLever(poses, false);
-                ghost.standalone(SWITCH_LEVER);
+                ghost.standalone(variant, SWITCH_LEVER);
                 poses.popPose();
             }
             case PanelInputData.BUTTON -> {
-                ghost.standalone(BUTTON_HOUSING);
-                ghost.standalone(BUTTON_CAP_OFF);
+                ghost.standalone(variant, BUTTON_HOUSING);
+                ghost.standalone(variant, BUTTON_CAP_OFF);
             }
-            case ModularTableBlockEntity.GAUGE -> ghost.standalone(GAUGE_HOUSING);
+            case ModularTableBlockEntity.GAUGE -> ghost.standalone(variant, GAUGE_HOUSING);
             case PanelInputData.DIAL -> {
-                ghost.standalone(DIAL_HOUSING);
+                ghost.standalone(variant, DIAL_HOUSING);
                 poses.pushPose();
                 turnKnob(poses, new PanelInputData());
-                ghost.standalone(DIAL_KNOB);
+                ghost.standalone(variant, DIAL_KNOB);
                 poses.popPose();
             }
             default -> { }
@@ -406,8 +445,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
             model(minecraft.getItemRenderer().getModel(stack, minecraft.level, null, 0));
         }
 
-        void standalone(ModelResourceLocation id) {
-            model(Minecraft.getInstance().getModelManager().getModel(id));
+        void standalone(String variant, String part) {
+            model(Minecraft.getInstance().getModelManager().getModel(ModuleVariantModels.model(variant, part)));
         }
 
         private void model(BakedModel model) {
@@ -417,7 +456,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         }
     }
 
-    private static void forEachQuad(BakedModel model, Consumer<BakedQuad> action) {
+    static void forEachQuad(BakedModel model, Consumer<BakedQuad> action) {
         var random = RandomSource.create(42);
         for (var direction : Direction.values()) {
             random.setSeed(42);
@@ -427,15 +466,15 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         model.getQuads(null, null, random, ModelData.EMPTY, null).forEach(action);
     }
 
-    private void renderStandalone(ModelResourceLocation id, PoseStack poses, MultiBufferSource buffers,
+    private void renderStandalone(String variant, String part, PoseStack poses, MultiBufferSource buffers,
                                   int light, int overlay) {
-        var model = Minecraft.getInstance().getModelManager().getModel(id);
+        var model = Minecraft.getInstance().getModelManager().getModel(ModuleVariantModels.model(variant, part));
         blocks.getModelRenderer().renderModel(poses.last(), buffers.getBuffer(Sheets.cutoutBlockSheet()),
                 null, model, 1f, 1f, 1f, light, overlay);
     }
 
-    private void renderEmissive(ModelResourceLocation id, PoseStack poses, MultiBufferSource buffers, int overlay) {
-        var model = Minecraft.getInstance().getModelManager().getModel(id);
+    private void renderEmissive(String variant, String part, PoseStack poses, MultiBufferSource buffers, int overlay) {
+        var model = Minecraft.getInstance().getModelManager().getModel(ModuleVariantModels.model(variant, part));
         var emissive = buffers.getBuffer(LampRenderTypes.EMISSIVE);
         forEachQuad(model, quad -> emissive.putBulkData(poses.last(), quad, 1.0f, 1.0f, 1.0f, 1.0f,
                 LightTexture.FULL_BRIGHT, overlay));

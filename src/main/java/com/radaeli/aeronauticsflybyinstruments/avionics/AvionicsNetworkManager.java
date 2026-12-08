@@ -2,6 +2,7 @@ package com.radaeli.aeronauticsflybyinstruments.avionics;
 
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
+import com.radaeli.aeronauticsflybyinstruments.block.TableHolderBlock;
 import com.radaeli.aeronauticsflybyinstruments.config.ModConfig;
 import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
@@ -177,7 +178,9 @@ public final class AvionicsNetworkManager {
             if (!isLoaded(pos) || !(level.getBlockEntity(pos) instanceof WireNodeBlockEntity node) || !node.isConnector()) {
                 return null;
             }
-            return new WireConnectorView(node.wireHost(), node.farEnds());
+            // A connector on a Table Holder stands for the table the holder carries (none: the holder, no device).
+            return new WireConnectorView(TableHolderBlock.resolveHost(level, node.wireHost(), this::isLoaded),
+                    node.farEnds());
         }
         @Override public List<BlockPos> docked(BlockPos pos) {
             if (!isLoaded(pos)) return List.of();
@@ -197,6 +200,9 @@ public final class AvionicsNetworkManager {
                         && ModularTableBaseBlock.support(table, neighbor).equals(pos)) tables.add(neighbor);
             }
             return tables;
+        }
+        @Override public List<BlockPos> wiringMounts(BlockPos pos) {
+            return TableHolderBlock.holderMounts(level, pos, this::isLoaded);
         }
         @Override public String endpointType(BlockPos pos) {
             if (!isLoaded(pos)) return null;
