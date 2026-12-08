@@ -161,7 +161,9 @@ class ModuleVariantAssetsTest {
             for (String variant : entry.getValue()) {
                 if (variant.equals("default")) continue;
                 for (int c : byData.keySet()) {
-                    expected.add(NUMBERS.get(variant) + "/" + c + " -> " + target(variant, byData.get(c)));
+                    expected.add(NUMBERS.get(variant) + "/" + c + " -> " + (c == 0
+                            ? MOD + ":item/variants/" + variant + "/" + item
+                            : target(variant, byData.get(c))));
                 }
             }
             var actual = new ArrayList<String>();
@@ -181,6 +183,22 @@ class ModuleVariantAssetsTest {
                 actual.add(number + "/" + data + " -> " + override.get("model").getAsString());
             }
             assertEquals(expected, actual, item + ": one override per catalog variant and custom_model_data");
+        }
+    }
+
+    @Test
+    void variantIconWrappersKeepTheItemDisplay() throws Exception {
+        // An override replaces the whole model: the c = 0 target must carry the item's GUI/hand transforms.
+        for (var entry : CATALOG.entrySet()) {
+            String item = entry.getKey();
+            var model = json("models/item/" + item + ".json");
+            String parent = model.get("parent").getAsString().substring(NS.length());
+            for (String variant : entry.getValue()) {
+                if (variant.equals("default")) continue;
+                var wrapper = json("models/item/variants/" + variant + "/" + item + ".json");
+                assertEquals(target(variant, parent), wrapper.get("parent").getAsString(), item + "/" + variant);
+                assertEquals(model.get("display"), wrapper.get("display"), item + "/" + variant + ": display");
+            }
         }
     }
 
