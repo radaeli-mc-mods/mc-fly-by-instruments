@@ -132,6 +132,9 @@ em {
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: var(--gap);
 }
+.grid > .panel {
+  grid-column: span var(--span, 1);
+}
 .panel {
   display: flex;
   gap: 32px;
@@ -315,6 +318,9 @@ footer {
   }
   .grid {
     grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr));
+  }
+  .grid > .panel {
+    grid-column: auto;
   }
   .panel.row {
     flex-direction: column;

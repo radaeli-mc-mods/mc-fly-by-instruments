@@ -6,7 +6,7 @@ if (!process.argv[2] || process.argv[2] === "help") {
   console.log(`Fly by Instruments media kit (Node.js 22+)
 
   node tools/media-kit/prepare-assets.mjs     Prepare model renders (JDK 21+)
-  node tools/media-kit/cli.mjs render --all    Export all five sections
+  node tools/media-kit/cli.mjs render --all    Export all seven sections
   node tools/media-kit/cli.mjs render --section sensors
   node tools/media-kit/verify.mjs             Render and inspect the integration
 

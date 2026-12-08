@@ -20,6 +20,7 @@ const ids = [
   "sensors",
   "instruments",
   "controls",
+  "customization",
   "system",
   "computer-craft",
 ];
@@ -90,7 +91,7 @@ try {
     await Promise.all([...document.images].map((i) => i.decode()));
   });
   assert.equal(await page.locator("section.card").count(), ids.length);
-  assert.equal(await page.locator("article").count(), 14);
+  assert.equal(await page.locator("article").count(), 19);
   assert.ok(
     await page.evaluate(() => document.fonts.check("800 60px Montserrat")),
   );
