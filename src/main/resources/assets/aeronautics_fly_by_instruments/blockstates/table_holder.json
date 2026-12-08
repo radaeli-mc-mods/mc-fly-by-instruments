@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder"
+    },
+    "facing=down": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -56,6 +56,18 @@ public final class ModBlocks {
                             .lightLevel(state -> state.getValue(ModularTableBaseBlock.LIGHT))));
     public static final DeferredItem<BlockItem> MODULAR_TABLE_BASE_ITEM =
             ITEMS.registerSimpleBlockItem(MODULAR_TABLE_BASE);
+    /** The table dressed in blocks: rim and top take their own material (see CopycatModularTableBlock). */
+    public static final DeferredBlock<CopycatModularTableBlock> COPYCAT_MODULAR_TABLE =
+            BLOCKS.register("copycat_modular_table", () -> new CopycatModularTableBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().dynamicShape()
+                            .lightLevel(state -> state.getValue(ModularTableBaseBlock.LIGHT))));
+    public static final DeferredItem<BlockItem> COPYCAT_MODULAR_TABLE_ITEM =
+            ITEMS.registerSimpleBlockItem(COPYCAT_MODULAR_TABLE);
+    /** Structural mount of a table (and cantilever root of a joined panel); not a network device. */
+    public static final DeferredBlock<TableHolderBlock> TABLE_HOLDER =
+            BLOCKS.register("table_holder", () -> new TableHolderBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(2.0f).noOcclusion()));
+    public static final DeferredItem<BlockItem> TABLE_HOLDER_ITEM = ITEMS.registerSimpleBlockItem(TABLE_HOLDER);
     public static final DeferredBlock<NetworkBridgeBlock> NETWORK_BRIDGE =
             BLOCKS.register("network_bridge", () -> new NetworkBridgeBlock(
                     BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(2.0f).noOcclusion()));
@@ -117,7 +129,7 @@ public final class ModBlocks {
                     .component(SimDataComponents.TARGET, FmsRegistries.NAVIGATOR_TARGET)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModularTableBlockEntity>> MODULAR_TABLE_ENTITY =
             BLOCK_ENTITIES.register("modular_table", () -> BlockEntityType.Builder.of(
-                    ModularTableBlockEntity::new, MODULAR_TABLE_BASE.get()).build(null));
+                    ModularTableBlockEntity::new, MODULAR_TABLE_BASE.get(), COPYCAT_MODULAR_TABLE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NetworkBridgeBlockEntity>> NETWORK_BRIDGE_ENTITY =
             BLOCK_ENTITIES.register("network_bridge", () -> BlockEntityType.Builder.of(
                     NetworkBridgeBlockEntity::new, NETWORK_BRIDGE.get()).build(null));
@@ -143,6 +155,14 @@ public final class ModBlocks {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WireRouteInProgress>> WIRE_ROUTE =
             DATA_COMPONENTS.registerComponentType("wire_route", builder -> builder
                     .persistent(WireRouteInProgress.CODEC).networkSynchronized(WireRouteInProgress.STREAM_CODEC));
+    /**
+     * Visual variant of a module item (see ModuleVariants). Absent on the default look, so plain stacks keep
+     * stacking; removed modules carry it back to the player and installing reads it.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> MODULE_VARIANT =
+            DATA_COMPONENTS.registerComponentType("module_variant", builder -> builder
+                    .persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
     /** Worlds saved with the old GPWS Computer (renamed 2026-10-28) load it as the Avionics Computer. */
     public static void registerAliases() {
         var old = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(AeronauticsFlyByInstruments.MOD_ID,

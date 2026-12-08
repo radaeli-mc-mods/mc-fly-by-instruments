@@ -516,4 +516,47 @@ public final class TableInteractionGameTests {
         h.assertTrue(f.table.gaugeDisplayAt(0, 0).status().equals("no_source"), "no cable, no source");
         h.succeed();
     }
+
+    /** A module item installs with its look, the picker changes it in place, the wrench hands it back with it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void moduleVariantInstallsChangesAndReturnsWithTheItem(GameTestHelper h) {
+        var f = setup(h, Direction.UP, GameType.SURVIVAL);
+        var lamp = new ItemStack(ModBlocks.LAMP_MODULE.get(), 2);
+        lamp.set(ModBlocks.MODULE_VARIANT.get(), "jewel");
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, lamp);
+        f.click(InteractionHand.MAIN_HAND, 0, 0);
+        h.assertTrue(f.table.moduleVariantAt(0, 0).orElse("").equals("jewel"), "installing reads the item's look");
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.LAMP_MODULE.get()));
+        f.click(InteractionHand.MAIN_HAND, 1, 0);
+        h.assertTrue(f.table.moduleVariantAt(1, 0).orElse("").equals("default"), "a plain item installs the default");
+
+        UUID token = f.table.moduleToken(0, 0);
+        ModuleVariantNetwork.handle(new SetModuleVariantPayload(f.pos, 0, 0, "brass", UUID.randomUUID()), f.player);
+        h.assertTrue(f.table.moduleVariantAt(0, 0).orElse("").equals("jewel"), "a wrong token changes nothing");
+        ModuleVariantNetwork.handle(new SetModuleVariantPayload(f.pos, 0, 0, "horn", token), f.player);
+        h.assertTrue(f.table.moduleVariantAt(0, 0).orElse("").equals("jewel"), "a look the type lacks changes nothing");
+        ModuleVariantNetwork.handle(new SetModuleVariantPayload(f.pos, 0, 0, "brass", token), f.player);
+        h.assertTrue(f.table.moduleVariantAt(0, 0).orElse("").equals("brass"), "the picker changes it in place");
+        h.assertTrue(sent.get(f.player.getUUID()).getLast() instanceof PanelScreenPayload p
+                && p.variant().equals("brass") && p.column() == 0 && p.row() == 0
+                && p.ownerPos().equals(f.pos), "the open screen is told");
+        f.player.moveTo(f.pos.getX() + 1000, f.pos.getY(), f.pos.getZ());
+        ModuleVariantNetwork.handle(new SetModuleVariantPayload(f.pos, 0, 0, "andesite", token), f.player);
+        h.assertTrue(f.table.moduleVariantAt(0, 0).orElse("").equals("brass"), "out of reach changes nothing");
+        f.player.setPos(f.pos.getX() + .5, f.pos.getY() + 1, f.pos.getZ() + .5);
+
+        f.player.setItemInHand(InteractionHand.MAIN_HAND, wrench());
+        f.click(InteractionHand.MAIN_HAND, 0, 0);
+        f.click(InteractionHand.MAIN_HAND, 1, 0);
+        int brass = 0, plain = 0;
+        for (int i = 0; i < 36; i++) {
+            var stack = f.player.getInventory().getItem(i);
+            if (!stack.is(ModBlocks.LAMP_MODULE.get())) continue;
+            if ("brass".equals(stack.get(ModBlocks.MODULE_VARIANT.get()))) brass += stack.getCount();
+            else if (!stack.has(ModBlocks.MODULE_VARIANT.get())) plain += stack.getCount();
+        }
+        h.assertTrue(f.table.grid().modules().isEmpty() && brass == 1 && plain == 1,
+                "the wrench returns the look only when it is not the default");
+        h.succeed();
+    }
 }

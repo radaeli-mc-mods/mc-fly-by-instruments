@@ -23,7 +23,7 @@ public final class FmsNetwork {
     private FmsNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("3");
+        var registrar = event.registrar("4");
         registrar.playToServer(FmsActionPayload.TYPE, FmsActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> handle(payload, context.player())));
         registrar.playToClient(FmsScreenPayload.TYPE, FmsScreenPayload.STREAM_CODEC,
@@ -44,12 +44,14 @@ public final class FmsNetwork {
     private static void sendScreen(ServerPlayer player, BlockPos position, int column, int row,
                                    ModularTableBlockEntity table) {
         FmsModuleData data = table.fmsAt(column, row).map(ModularTableBlockEntity.FmsModuleAt::data).orElse(null);
-        if (data == null) return;
+        var module = table.grid().at(column, row).orElse(null);
+        if (data == null || module == null) return;
         var bound = navigatorInInventory(player.getInventory());
         Vec3 current = FmsLocation.forEntity(player);
         PacketDistributor.sendToPlayer(player, new FmsScreenPayload(position, column, row, data,
                 player.level().dimension().location().toString(), current.x, current.y, current.z,
-                bound.displaySlot(), bound.id() == null ? "" : bound.id().toString(), table.moduleToken(column, row)));
+                bound.displaySlot(), bound.id() == null ? "" : bound.id().toString(), table.moduleToken(column, row),
+                module.variant()));
     }
 
     private static void handle(FmsActionPayload payload, net.minecraft.world.entity.player.Player player) {

@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/switch_module_1x1_item",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/switch_module",
+    "particle": "aeronautics_fly_by_instruments:block/variants/brass/switch_module"
+  }
+}

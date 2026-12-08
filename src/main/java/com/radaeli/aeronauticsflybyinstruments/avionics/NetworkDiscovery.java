@@ -96,14 +96,22 @@ public final class NetworkDiscovery {
             // A device that is its own connector (the System Probe) carries its wires itself.
             var own = world.wireConnector(device);
             if (own != null && own.host().equals(device)) visit(connectors, device);
-            for (Direction direction : Direction.values()) {
-                BlockPos adjacent = device.relative(direction);
-                if (!world.isLoaded(adjacent)) {
-                    incomplete = true;
-                    continue;
+            // Connectors seat on the device's own faces and on those of whatever it is mounted on (a table's holder).
+            var sources = new ArrayList<BlockPos>();
+            sources.add(device);
+            for (BlockPos mount : world.wiringMounts(device)) {
+                if (world.isLoaded(mount)) sources.add(mount); else incomplete = true;
+            }
+            for (BlockPos source : sources) {
+                for (Direction direction : Direction.values()) {
+                    BlockPos adjacent = source.relative(direction);
+                    if (!world.isLoaded(adjacent)) {
+                        incomplete = true;
+                        continue;
+                    }
+                    var connector = world.wireConnector(adjacent);
+                    if (connector != null && connector.host().equals(device)) visit(connectors, adjacent);
                 }
-                var connector = world.wireConnector(adjacent);
-                if (connector != null && connector.host().equals(device)) visit(connectors, adjacent);
             }
         }
 

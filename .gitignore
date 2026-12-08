@@ -21,3 +21,5 @@ reference/visual/
 reference/create-textures/
 reference/minecraft-textures/
 /tools/media-kit/.cache/
+# Local visual QA sheets (regenerate with blockbench/_tools/qa-beta6.mjs)
+docs/gallery/*-qa/

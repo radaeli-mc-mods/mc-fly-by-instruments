@@ -3,6 +3,7 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 import com.radaeli.aeronauticsflybyinstruments.network.ConfigureLampLinkPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelScreenPayload;
+import com.radaeli.aeronauticsflybyinstruments.network.SetModuleVariantPayload;
 import com.radaeli.aeronauticsflybyinstruments.panel.LampIndication;
 import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
 import net.minecraft.client.Minecraft;
@@ -20,13 +21,15 @@ import java.util.function.Supplier;
  * and one module (what it indicates; buzzers also volume; lamps in Redstone Link mode also
  * frequency pair, minimum power and lens color). Every choice applies immediately.
  */
-public final class PanelScreen extends HudScreen implements FrequencyPickerHost {
+public final class PanelScreen extends HudScreen implements FrequencyPickerHost, ModuleVariantHost {
     private static final String KEY = "gui.aeronautics_fly_by_instruments.panel.";
     private static final int WIDTH = 220;
     private PanelScreenPayload payload;
     private final Consumer<PanelActionPayload> sender;
     private final Consumer<ConfigureLampLinkPayload> linkSender;
     private final Runnable closeAction;
+    /** Where a pick of the model picker goes; the tests swap it. */
+    Consumer<SetModuleVariantPayload> variantSender = PacketDistributor::sendToServer;
     private final Supplier<List<ItemStack>> inventory;
     private int volume;
     private int sentVolume;
@@ -57,6 +60,11 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
     }
 
     boolean isFor(PanelScreenPayload other) {
+        // A module is the same module whichever table of a joined panel the screen was opened from.
+        if (payload.localColumn() >= 0 && other.localColumn() >= 0) {
+            return payload.ownerPos().equals(other.ownerPos())
+                    && payload.localColumn() == other.localColumn() && payload.localRow() == other.localRow();
+        }
         return payload.position().equals(other.position())
                 && payload.column() == other.column()
                 && payload.row() == other.row();
@@ -158,6 +166,10 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
         HudPanel panel = new HudPanel(WIDTH)
                 .accent(colorOf(current, linkColor))
                 .header(title, tr(active ? KEY + "state_on" : KEY + "state_off"));
+        if (hasModelButton()) {
+            panel.buttons(List.of(ModuleVariantHost.buttonLabel(payload.variant())), List.of(this::openVariantPicker));
+            panel.tooltip(tr(ModuleVariantPickerScreen.KEY + "button_tooltip"));
+        }
         panel.section(tr(buzzer ? KEY + "sounds_when" : KEY + "lights_when"));
         if (current.equals(LampIndication.TEST)) {
             panel.choice(tr(KEY + "indication.test"), tr(KEY + "lua"), true, true, null);
@@ -204,6 +216,15 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
             panel.buttons(List.of(tr(KEY + "test_sound")), List.of(() -> send("test_buzzer")));
         }
         return panel;
+    }
+
+    /** A module of a type with more than one look gets the "Model" button; the general panel has none. */
+    boolean hasModelButton() {
+        return !general() && ModuleVariantHost.offered(payload.moduleType());
+    }
+
+    private void openVariantPicker() {
+        if (minecraft != null) minecraft.setScreen(new ModuleVariantPickerScreen(this));
     }
 
     private void openPicker(boolean first) {
@@ -259,6 +280,16 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost 
                     + indication.substring(LampIndication.FUNCTION.length()));
         }
         return tr(KEY + "indication." + indication);
+    }
+
+    // --- ModuleVariantHost -----------------------------------------------------------------
+
+    @Override public String moduleType() { return payload.moduleType(); }
+    @Override public String moduleName() { return tr(KEY + "module." + payload.moduleType()); }
+    @Override public String variant() { return payload.variant(); }
+    @Override public void chooseVariant(String variant) {
+        ModuleVariantHost.send(variantSender, payload.moduleType(), ModuleVariantHost.request(payload.ownerPos(),
+                payload.localColumn(), payload.localRow(), variant, payload.interactionToken()));
     }
 
     // --- FrequencyPickerHost ---------------------------------------------------------------

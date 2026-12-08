@@ -1,0 +1,77 @@
+{
+  "credit": "Made with Blockbench for Aeronautics: Fly by Instruments",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "1": "aeronautics_fly_by_instruments:block/variants/guarded/switch_module_on",
+    "particle": "aeronautics_fly_by_instruments:block/variants/guarded/switch_module"
+  },
+  "elements": [
+    {
+      "name": "indicator_glow",
+      "from": [
+        7,
+        1,
+        6
+      ],
+      "to": [
+        9,
+        2,
+        7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            8,
+            6,
+            9
+          ],
+          "texture": "#1"
+        },
+        "up": {
+          "uv": [
+            4,
+            8,
+            6,
+            9
+          ],
+          "texture": "#1"
+        }
+      }
+    },
+    {
+      "name": "indicator_glow_south",
+      "from": [
+        7,
+        1,
+        9
+      ],
+      "to": [
+        9,
+        2,
+        10
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            4,
+            8,
+            6,
+            9
+          ],
+          "texture": "#1"
+        },
+        "up": {
+          "uv": [
+            6,
+            8,
+            4,
+            9
+          ],
+          "texture": "#1"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/button_module_1x1_cap_off",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/button_module",
+    "particle": "aeronautics_fly_by_instruments:block/variants/brass/button_module"
+  }
+}

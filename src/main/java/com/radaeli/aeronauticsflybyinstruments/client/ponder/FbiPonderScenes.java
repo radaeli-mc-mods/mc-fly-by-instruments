@@ -4,11 +4,13 @@ import com.almostreliable.ponderjs.PonderItemTagEventJS;
 import com.almostreliable.ponderjs.PonderRegistryEventJS;
 import com.radaeli.aeronauticsflybyinstruments.attitude.AttitudeOrientation;
 import com.radaeli.aeronauticsflybyinstruments.attitude.AttitudeReferenceUnitBlock;
+import com.radaeli.aeronauticsflybyinstruments.block.CopycatPart;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.client.AttitudeDisplayClient;
 import com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorFeed.Status;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
+import com.radaeli.aeronauticsflybyinstruments.block.TableHolderBlock;
 import com.radaeli.aeronauticsflybyinstruments.block.AvionicsComputerBlock;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleData;
@@ -26,6 +28,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -63,7 +66,7 @@ public final class FbiPonderScenes {
     private static final String[] WIRE_INSTALL = {"avionics_wire", "wire_connector", "wire_support",
             "create:speedometer", "create:stressometer"};
     private static final String[] SYSTEMS = {"system_probe", "gauge_module"};
-    private static final String[] CABIN = {"avionics_computer", "modular_table_base", "lamp_module",
+    private static final String[] CABIN = {"avionics_computer", "modular_table_base", "copycat_modular_table", "table_holder", "lamp_module",
             "lamp_module_2x1", "buzzer_module", "fms_module", "fms_navigator", "attitude_reference_unit",
             "attitude_indicator_module", "attitude_indicator_3x3_module"};
 
@@ -79,6 +82,8 @@ public final class FbiPonderScenes {
         entry(event, "first_gpws", FbiPonderScenes::firstGpws, "avionics_computer", "modular_table_base");
         entry(event, "expand_gpws", FbiPonderScenes::expandGpws, "avionics_computer", "terrain_scanner", "terrain_scanner_advanced");
         entry(event, "panel", FbiPonderScenes::panel, "modular_table_base", "lamp_module", "lamp_module_2x1", "buzzer_module", "fms_module");
+        entry(event, "table_holder", FbiPonderScenes::tableHolder, "table_holder", "modular_table_base");
+        entry(event, "copycat_table", FbiPonderScenes::copycatTable, "copycat_modular_table", "modular_table_base");
         entry(event, "alerts", FbiPonderScenes::alerts, "avionics_computer", "lamp_module", "lamp_module_2x1", "buzzer_module");
         entry(event, "fms", FbiPonderScenes::fms, "fms_module", "fms_navigator");
         // Attitude Reference Unit and Attitude Indicator.
@@ -426,6 +431,53 @@ public final class FbiPonderScenes {
         click(s, TABLE, "create:wrench", false);
         s.world().modifyBlockEntity(TABLE, ModularTableBlockEntity.class, t -> t.removeModule(0, 0));
         say(s, "panel.remove", TABLE);
+        end(s);
+    }
+    private static void copycatTable(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        BlockPos left = p(4, 3, 4), right = left.east();
+        var copycat = ModBlocks.COPYCAT_MODULAR_TABLE.get().defaultBlockState().setValue(ModularTableBaseBlock.FACING, Direction.UP);
+        put(s, u, left.below(), Blocks.IRON_BLOCK);
+        put(s, u, left, copycat);
+        say(s, "copycat_table.intro", left);
+        click(s, left, "minecraft:stripped_oak_log", false);
+        s.world().modifyBlockEntity(left, ModularTableBlockEntity.class, t -> t.setCopycatMaterial(
+                CopycatPart.TOP, Blocks.STRIPPED_OAK_LOG.defaultBlockState(), new ItemStack(Items.STRIPPED_OAK_LOG)));
+        say(s, "copycat_table.top", left);
+        click(s, left, "minecraft:polished_andesite", false);
+        s.world().modifyBlockEntity(left, ModularTableBlockEntity.class, t -> t.setCopycatMaterial(
+                CopycatPart.RIM, Blocks.POLISHED_ANDESITE.defaultBlockState(), new ItemStack(Items.POLISHED_ANDESITE)));
+        say(s, "copycat_table.rim", left);
+        s.world().modifyBlockEntity(left, ModularTableBlockEntity.class, t -> t.placeLamp(0, 0));
+        click(s, left, "minecraft:stone", false);
+        say(s, "copycat_table.modules", left);
+        put(s, u, right.below(), Blocks.IRON_BLOCK);
+        put(s, u, right, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState().setValue(ModularTableBaseBlock.FACING, Direction.UP));
+        say(s, "copycat_table.join", right);
+        click(s, left, "create:wrench", false);
+        s.world().modifyBlockEntity(left, ModularTableBlockEntity.class, t -> t.clearCopycatMaterial(CopycatPart.TOP));
+        say(s, "copycat_table.wrench", left);
+        end(s);
+    }
+    private static void tableHolder(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        BlockPos holder = p(4, 2, 4), left = holder.above().west(), mid = holder.above(), right = holder.above().east();
+        var table = ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState().setValue(ModularTableBaseBlock.FACING, Direction.UP);
+        put(s, u, holder, ModBlocks.TABLE_HOLDER.get().defaultBlockState().setValue(TableHolderBlock.FACING, Direction.UP));
+        say(s, "table_holder.mount", holder);
+        put(s, u, mid, table);
+        say(s, "table_holder.hold", mid);
+        put(s, u, left, table); put(s, u, right, table);
+        s.world().modifyBlockEntity(left, ModularTableBlockEntity.class, t -> t.placeLamp(0, 0));
+        s.world().modifyBlockEntity(right, ModularTableBlockEntity.class, t -> t.placeBuzzer(0, 0));
+        say(s, "table_holder.cantilever", mid);
+        BlockPos onHolder = holder.south(), onComputer = p(6, 2, 5);
+        put(s, u, p(7, 2, 5), ModBlocks.AVIONICS_COMPUTER.get());
+        node(s, u, onHolder, true, Direction.SOUTH); node(s, u, onComputer, true, Direction.WEST);
+        route(s, onHolder, onComputer);
+        say(s, "table_holder.network", onHolder, PonderPalette.OUTPUT);
+        click(s, holder, "create:wrench", false);
+        say(s, "table_holder.wrench", holder);
         end(s);
     }
     private static void alerts(SceneBuilder s, SceneBuildingUtil u) {

@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/button_module_1x1_cap_on",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/andesite/button_module_on",
+    "particle": "aeronautics_fly_by_instruments:block/variants/andesite/button_module_on"
+  }
+}

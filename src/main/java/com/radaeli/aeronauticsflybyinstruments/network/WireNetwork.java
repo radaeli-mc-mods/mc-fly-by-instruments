@@ -2,6 +2,7 @@ package com.radaeli.aeronauticsflybyinstruments.network;
 
 import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsEndpoints;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
+import com.radaeli.aeronauticsflybyinstruments.block.TableHolderBlock;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireMaintenance;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.wire.WirePath;
@@ -80,7 +81,8 @@ public final class WireNetwork {
 
     /** Whether a connector's host is a device (for the Wiring View markers). */
     public static boolean hostIsDevice(net.minecraft.world.level.Level level, WireNodeBlockEntity node) {
-        var host = node.wireHost();
+        // On a Table Holder the host is the table it carries; an empty holder is no device.
+        var host = TableHolderBlock.resolveHost(level, node.wireHost(), level::hasChunkAt);
         return level.isLoaded(host) && AvionicsEndpoints.typeOf(level.getBlockEntity(host)) != null;
     }
 }

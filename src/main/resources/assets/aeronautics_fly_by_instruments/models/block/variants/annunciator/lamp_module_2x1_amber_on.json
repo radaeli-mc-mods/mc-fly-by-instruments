@@ -1,0 +1,311 @@
+{
+  "credit": "Made with Blockbench for Aeronautics: Fly by Instruments",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/annunciator/lamp_socket",
+    "1": "aeronautics_fly_by_instruments:block/variants/annunciator/lamp_glass_amber",
+    "2": "aeronautics_fly_by_instruments:block/variants/annunciator/lamp_filament_on_amber",
+    "particle": "aeronautics_fly_by_instruments:block/variants/annunciator/lamp_socket"
+  },
+  "elements": [
+    {
+      "name": "frame_north",
+      "from": [
+        3,
+        0,
+        6
+      ],
+      "to": [
+        13,
+        3,
+        7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            10,
+            3
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            13,
+            0,
+            14,
+            3
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            7,
+            10,
+            10
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            10,
+            0,
+            11,
+            3
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            3,
+            10,
+            4
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            0,
+            10,
+            10,
+            11
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "frame_south",
+      "from": [
+        3,
+        0,
+        9
+      ],
+      "to": [
+        13,
+        3,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            7,
+            10,
+            10
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            10,
+            0,
+            11,
+            3
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            10,
+            3
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            13,
+            0,
+            14,
+            3
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            0,
+            13,
+            10,
+            14
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "frame_west",
+      "from": [
+        3,
+        0,
+        7
+      ],
+      "to": [
+        4,
+        3,
+        9
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            3,
+            12,
+            6
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            11,
+            0,
+            13,
+            3
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            1,
+            6
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            0,
+            11,
+            1,
+            13
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "frame_east",
+      "from": [
+        12,
+        0,
+        7
+      ],
+      "to": [
+        13,
+        3,
+        9
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            11,
+            0,
+            13,
+            3
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            10,
+            3,
+            12,
+            6
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            9,
+            4,
+            10,
+            6
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            9,
+            11,
+            10,
+            13
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "filament",
+      "from": [
+        4,
+        0,
+        7
+      ],
+      "to": [
+        12,
+        2,
+        9
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            2
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            1,
+            11,
+            9,
+            13
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "from": [
+        4,
+        2,
+        7
+      ],
+      "to": [
+        12,
+        3,
+        9
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            2
+          ],
+          "texture": "#1"
+        }
+      }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleData;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsWaypoint;
 import com.radaeli.aeronauticsflybyinstruments.network.FmsActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.FmsScreenPayload;
+import com.radaeli.aeronauticsflybyinstruments.network.SetModuleVariantPayload;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -23,12 +24,14 @@ import java.util.function.Supplier;
  * The bearing reads from north or, live, from the heading of the airship ({@link FmsPanelPose}),
  * as chosen per module.
  */
-public final class FmsScreen extends HudScreen {
+public final class FmsScreen extends HudScreen implements ModuleVariantHost {
     static final String KEY = "gui.aeronautics_fly_by_instruments.fms.";
     private static final int WIDTH = 210;
     static final int VISIBLE_WAYPOINTS = 7;
 
     private final Consumer<FmsActionPayload> sender;
+    /** Where a pick of the model picker goes; the tests swap it. */
+    Consumer<SetModuleVariantPayload> variantSender = PacketDistributor::sendToServer;
     /** Live pose of the module, or null while its table is not there; read every frame. */
     private final Supplier<FmsPanelPose> pose;
     private FmsScreenPayload payload;
@@ -57,6 +60,23 @@ public final class FmsScreen extends HudScreen {
 
     FmsScreenPayload payload() { return payload; }
 
+    boolean hasModelButton() { return ModuleVariantHost.offered(moduleType()); }
+
+    private void openVariantPicker() {
+        if (minecraft != null) minecraft.setScreen(new ModuleVariantPickerScreen(this));
+    }
+
+    // --- ModuleVariantHost -----------------------------------------------------------------
+
+    @Override public net.minecraft.client.gui.screens.Screen parentScreen() { return this; }
+    @Override public String moduleType() { return "fms"; }
+    @Override public String moduleName() { return tr(KEY + "title"); }
+    @Override public String variant() { return payload.variant(); }
+    @Override public void chooseVariant(String variant) {
+        ModuleVariantHost.send(variantSender, moduleType(), ModuleVariantHost.request(payload.position(),
+                payload.column(), payload.row(), variant, payload.interactionToken()));
+    }
+
     @Override
     protected HudPanel build() {
         var palette = HudPanel.palette();
@@ -65,6 +85,11 @@ public final class FmsScreen extends HudScreen {
         FmsWaypoint target = data.selectedWaypoint().orElse(null);
         HudPanel panel = new HudPanel(WIDTH).header(tr(KEY + "title"), waypoints.isEmpty() ? ""
                 : tr(KEY + (waypoints.size() == 1 ? "waypoint_count.one" : "waypoint_count.other"), waypoints.size()));
+        if (hasModelButton()) {
+            panel.buttons(java.util.List.of(ModuleVariantHost.buttonLabel(payload.variant())),
+                    java.util.List.of(this::openVariantPicker));
+            panel.tooltip(tr(ModuleVariantPickerScreen.KEY + "button_tooltip"));
+        }
 
         if (target == null) {
             panel.highlight(tr(KEY + "no_destination"), palette.mutedText());

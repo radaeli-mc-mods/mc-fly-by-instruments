@@ -42,6 +42,7 @@ public final class ModularTableModels {
 
     public static void register(IEventBus bus) {
         bus.addListener(ModularTableModels::wrapModels);
+        CopycatTableModel.register(bus);
     }
 
     private static ResourceLocation texture(String name) {
@@ -55,8 +56,20 @@ public final class ModularTableModels {
                     texture("modular_table_top" + tile.suffix))));
         }
         var tableId = ModBlocks.MODULAR_TABLE_BASE.getId();
-        event.getModels().replaceAll((id, baked) -> id.id().equals(tableId) && !id.getVariant().equals("inventory")
-                ? new TableModel(baked, tiles) : baked);
+        var copycatId = ModBlocks.COPYCAT_MODULAR_TABLE.getId();
+        var copycatTop = event.getTextureGetter().apply(new Material(InventoryMenu.BLOCK_ATLAS,
+                texture("copycat_modular_table_top")));
+        event.getModels().replaceAll((id, baked) -> {
+            if (id.getVariant().equals("inventory")) return baked;
+            if (id.id().equals(tableId)) return new TableModel(baked, tiles);
+            if (id.id().equals(copycatId)) {
+                // The blockstate only turns the model: the variant ("facing=north") names the face of the front.
+                var facing = id.getVariant().startsWith("facing=")
+                        ? Direction.byName(id.getVariant().substring("facing=".length())) : null;
+                return facing == null ? baked : new CopycatTableModel(baked, facing, copycatTop);
+            }
+            return baked;
+        });
     }
 
     private static final class TableModel extends BakedModelWrapper<BakedModel> {

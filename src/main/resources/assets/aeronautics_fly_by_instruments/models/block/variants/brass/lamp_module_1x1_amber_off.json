@@ -1,0 +1,8 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/lamp_module_1x1_amber_off",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/lamp_socket",
+    "particle": "aeronautics_fly_by_instruments:block/variants/brass/lamp_socket"
+  }
+}

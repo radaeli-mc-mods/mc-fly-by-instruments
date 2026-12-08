@@ -295,18 +295,31 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
 
     @LuaFunction(mainThread = true)
     public List<Map<String, Object>> getNetworkSignals() {
-        if (table.getLevel() == null) return List.of();
-        return AvionicsNetworkManager.connectedSignals(table.getLevel(), table.getBlockPos()).stream()
+        if (!(table.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return List.of();
+        // A cable on any joined table (or on the Table Holder under one) feeds the whole panel, so read it from
+        // wherever the panel is connected; offsets stay relative to this table.
+        var source = ModularTableBlockEntity.connectedSource(level, TablePanel.of(table)).position();
+        return AvionicsNetworkManager.connectedSignals(level, source).stream()
                 .map(signal -> {
                     var result = new java.util.HashMap<>(describeReading(signal.channel().reading()));
-                    result.put("type", signal.device().type());
-                    result.put("x", signal.device().x());
-                    result.put("y", signal.device().y());
-                    result.put("z", signal.device().z());
+                    var device = relativeTo(signal.device(), source, table.getBlockPos());
+                    result.put("type", device.type());
+                    result.put("x", device.x());
+                    result.put("y", device.y());
+                    result.put("z", device.z());
                     result.put("channel", signal.channel().name());
                     result.putAll(signal.channel().metadata());
                     return Map.copyOf(result);
                 }).toList();
+    }
+
+    /** A device found from {@code source} (offsets relative to it) as seen from the table at {@code table}. */
+    public static com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice relativeTo(
+            com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice device, net.minecraft.core.BlockPos source,
+            net.minecraft.core.BlockPos table) {
+        var shift = source.subtract(table);
+        return new com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice(device.type(),
+                device.x() + shift.getX(), device.y() + shift.getY(), device.z() + shift.getZ());
     }
 
     @LuaFunction(mainThread = true)
@@ -456,7 +469,8 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
                 Map.entry("width", module.width()), Map.entry("height", module.height()),
                 Map.entry("channel", module.channel()), Map.entry("threshold", module.threshold()),
                 Map.entry("source", module.outputSource()), Map.entry("alertChannel", module.alertChannel()),
-                Map.entry("minimumSeverity", module.minimumSeverity()), Map.entry("buzzerVolume", module.buzzerVolume()));
+                Map.entry("minimumSeverity", module.minimumSeverity()), Map.entry("buzzerVolume", module.buzzerVolume()),
+                Map.entry("variant", module.variant()));
     }
 
     public void moduleChanged(String action, PanelGrid.Module module) {

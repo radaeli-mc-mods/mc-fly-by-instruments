@@ -32,7 +32,8 @@ public final class LampModuleItem extends Item {
         if (!level.isClientSide) {
             boolean placed = table.placeRotated(type, column, row, held.rotation(),
                     type.equals("fms") ? FmsModuleItem.load(context.getItemInHand()) : null,
-                    context.getHorizontalDirection());
+                    context.getHorizontalDirection(),
+                    com.radaeli.aeronauticsflybyinstruments.panel.ModuleVariantStacks.read(context.getItemInHand(), type));
             if (!placed) return InteractionResult.FAIL;
             context.getItemInHand().consume(1, context.getPlayer());
             context.getPlayer().getInventory().setChanged();

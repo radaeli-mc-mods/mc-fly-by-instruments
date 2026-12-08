@@ -1,0 +1,8 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/lamp_module_2x1_on",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/andesite/lamp_socket",
+    "particle": "aeronautics_fly_by_instruments:block/variants/andesite/lamp_socket"
+  }
+}

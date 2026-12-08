@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "aeronautics_fly_by_instruments:modular_table_base",
+    "aeronautics_fly_by_instruments:copycat_modular_table",
+    "aeronautics_fly_by_instruments:table_holder",
     "aeronautics_fly_by_instruments:wire_connector",
     "aeronautics_fly_by_instruments:wire_support",
     "aeronautics_fly_by_instruments:system_probe"

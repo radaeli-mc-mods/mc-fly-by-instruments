@@ -46,8 +46,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.shapes.Shapes;
 
-/** Thin mounting surface with a persistent virtual grid. */
-public final class ModularTableBaseBlock extends Block implements EntityBlock, AvionicsWrenchable {
+/**
+ * Thin mounting surface with a persistent virtual grid. Not final: variants (the Copycat table) extend it and join
+ * the same panels, supports and network ({@link TableConnections#joins} matches any subclass).
+ */
+public class ModularTableBaseBlock extends Block implements EntityBlock, AvionicsWrenchable {
     public static final MapCodec<ModularTableBaseBlock> CODEC = simpleCodec(ModularTableBaseBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     /** Block light from the brightest lit lamp; shaders light the surroundings from it. */
@@ -80,16 +83,20 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace());
+        Direction face = context.getClickedFace();
+        // The side edge of a table extends it: same mounting face, whatever the edge clicked.
+        BlockState clicked = context.getLevel().getBlockState(context.getClickedPos().relative(face.getOpposite()));
+        if (clicked.getBlock() instanceof ModularTableBaseBlock
+                && face.getAxis() != clicked.getValue(FACING).getAxis()) {
+            return defaultBlockState().setValue(FACING, clicked.getValue(FACING));
+        }
+        return defaultBlockState().setValue(FACING, face);
     }
 
+    /** Structural rules in {@link TableSupport}: direct support, or a cantilever from a joined table on a holder. */
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        Direction facing = state.getValue(FACING);
-        BlockPos supportPos = support(state, pos);
-        BlockState support = level.getBlockState(supportPos);
-        // Any face of the Avionics Computer, recessed sides included: the table docks to it (one network device).
-        return support.is(ModBlocks.AVIONICS_COMPUTER.get()) || support.isFaceSturdy(level, supportPos, facing);
+        return TableSupport.canSurvive(state, pos, level, level::hasChunkAt);
     }
 
     /** The block the table is mounted on. */
@@ -236,12 +243,21 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
                                      net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return direction == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos)
+        Direction facing = state.getValue(FACING);
+        // Support below, or a neighbour in the table's plane: a joined table that went may have been its cantilever root.
+        return TableSupport.watches(facing, direction) && !canSurvive(state, level, pos)
                 ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
                 : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
+    /** The module as an item, carrying its visual variant when it is not the default. */
     public static ItemStack itemStack(PanelGrid.Module module) {
+        var stack = plainItemStack(module);
+        com.radaeli.aeronauticsflybyinstruments.panel.ModuleVariantStacks.write(stack, module.variant());
+        return stack;
+    }
+
+    private static ItemStack plainItemStack(PanelGrid.Module module) {
         return switch (module.type()) {
             case "lamp" -> new ItemStack(ModBlocks.LAMP_MODULE.get());
             case "lamp_2x1" -> new ItemStack(ModBlocks.LAMP_MODULE_2X1.get());

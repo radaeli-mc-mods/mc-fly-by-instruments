@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    { "item": "aeronautics_fly_by_instruments:modular_table_base" },
+    { "item": "create:copycat_panel" }
+  ],
+  "result": {
+    "id": "aeronautics_fly_by_instruments:copycat_modular_table",
+    "count": 1
+  }
+}

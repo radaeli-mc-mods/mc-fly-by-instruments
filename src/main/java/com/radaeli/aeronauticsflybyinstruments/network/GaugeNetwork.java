@@ -15,7 +15,7 @@ public final class GaugeNetwork {
     private GaugeNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar("2");
         registrar.playToClient(GaugeScreenPayload.TYPE, GaugeScreenPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -35,8 +35,10 @@ public final class GaugeNetwork {
 
     static GaugeScreenPayload snapshot(ModularTableBlockEntity owner, int column, int row) {
         String source = owner.gaugeSourceAt(column, row).orElse(GaugeModuleLogic.AUTO);
+        var module = owner.grid().at(column, row).orElseThrow();
         return new GaugeScreenPayload(owner.getBlockPos(), column, row, source,
-                GaugeModuleLogic.withCurrent(owner.gaugeOptions(), source), owner.gaugeDisplayAt(column, row));
+                GaugeModuleLogic.withCurrent(owner.gaugeOptions(), source), owner.gaugeDisplayAt(column, row),
+                module.variant(), owner.moduleToken(column, row));
     }
 
     private static void handle(GaugeActionPayload payload, Player player) {
