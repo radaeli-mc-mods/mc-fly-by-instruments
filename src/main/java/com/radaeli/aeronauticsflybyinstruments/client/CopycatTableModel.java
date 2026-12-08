@@ -6,6 +6,7 @@ import com.radaeli.aeronauticsflybyinstruments.block.CopycatPartition;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.TableConnections;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.simibubi.create.AllBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.QuadTransformers;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -29,29 +31,38 @@ import java.util.List;
 
 /**
  * The Copycat Modular Table baked into the chunk mesh: the static model of the empty table, cut into the parts of
- * {@link CopycatPartition} and each part re-textured from the material block of its part (or left in the empty
- * table's own sprites). Everything it needs comes through {@link ModelData}: the joined neighbours
- * ({@link #MASK}, computed like the base table's) and the two materials of {@link CopycatModelData}; it reads no level
- * after that, so it draws the same in a Sable sub-level.
+ * {@link CopycatPartition} and each part re-textured from the material block of its part. A bare part takes Create's
+ * copycat base block ({@code create:copycat_base}) as its material, as Create's copycats and Aeroworks' copycat desk
+ * do, so the empty table shows Create's own copycat texture, cut out. Everything it needs comes
+ * through {@link ModelData}: the joined neighbours ({@link #MASK}, computed like the base table's), the two materials
+ * of {@link CopycatModelData} and each material's own model data, gathered against {@link CopycatMaterialView} so
+ * connected textures (Create casings, glass) join across joined tables; it reads no level after that, so it draws the
+ * same in a Sable sub-level.
  *
  * <p>Re-texturing follows Create's copycats: each part takes the material's quad for the same world direction, and
  * the texel under every point of the table is the material's texel at that point of the plane. The top of an oak log
- * on the 12x12 centre shows the middle of the log's top; the sides show the log's bottom 4 px. Tint indices of the
+ * on the 12x12 centre shows the middle of the log's top. The 4 px sides are two 2 px bands, as Create's copycat panel
+ * builds its thin sides: the half next to the front shows the material's top edge (rows 0-2), the half next to the
+ * back its bottom edge (rows 14-16), so the frame of a framed texture wraps over the slab. Tint indices of the
  * material are kept for the rim and shifted by {@link #TOP_TINT} for the top, and {@link #tint} splits them back, so a
  * grass rim and a leaves top are each tinted for their own block.</p>
  */
 public final class CopycatTableModel extends BakedModelWrapper<BakedModel> {
     static final ModelProperty<Integer> MASK = new ModelProperty<>();
+    /** Each part's material's own model data (connected textures), gathered in {@link #getModelData}. */
+    static final ModelProperty<ModelData> RIM_DATA = new ModelProperty<>(), TOP_DATA = new ModelProperty<>();
+    /** Each part's material draws at full brightness (glowstone, sea lantern), as the block would. */
+    static final ModelProperty<Boolean> RIM_EMISSIVE = new ModelProperty<>(), TOP_EMISSIVE = new ModelProperty<>();
+    /** How far the front half of a side samples the material: from the cube's slice next to the front face. */
+    private static final float FRONT_BAND_SHIFT = 12 / 16f;
     /** Added to the tint indices of the top material's quads: the rim keeps its own, below this. */
     public static final int TOP_TINT = 1 << 8;
 
     private final Direction front;
-    private final TextureAtlasSprite topSprite;
 
-    CopycatTableModel(BakedModel original, Direction front, TextureAtlasSprite topSprite) {
+    CopycatTableModel(BakedModel original, Direction front) {
         super(original);
         this.front = front;
-        this.topSprite = topSprite;
     }
 
     // --- Colours -----------------------------------------------------------------------------
@@ -78,17 +89,37 @@ public final class CopycatTableModel extends BakedModelWrapper<BakedModel> {
 
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-        return data.derive().with(MASK, TableConnections.mask(level, pos, state)).build();
+        int mask = TableConnections.mask(level, pos, state);
+        var builder = data.derive().with(MASK, mask);
+        for (var part : CopycatPart.values()) {
+            var material = data.get(materialProperty(part));
+            if (material == null) continue;
+            var view = new CopycatMaterialView(level, pos, part, material, mask);
+            builder.with(part == CopycatPart.RIM ? RIM_DATA : TOP_DATA,
+                    model(material).getModelData(view, pos, material, ModelData.EMPTY));
+            builder.with(part == CopycatPart.RIM ? RIM_EMISSIVE : TOP_EMISSIVE, material.emissiveRendering(level, pos));
+        }
+        return builder.build();
     }
 
-    /** The empty table's own types plus those of both materials: opaque, cutout and translucent blocks all draw. */
+    private static ModelProperty<BlockState> materialProperty(CopycatPart part) {
+        return part == CopycatPart.RIM ? CopycatModelData.RIM_MATERIAL : CopycatModelData.TOP_MATERIAL;
+    }
+
+    /** What a bare part wears: Create's copycat base block, so the texture is Create's own. */
+    static BlockState bare() {
+        return AllBlocks.COPYCAT_BASE.getDefaultState();
+    }
+
+    /** The types of both parts' materials (the copycat base's cutout when bare): every kind of block draws. */
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
-        var sets = new ArrayList<ChunkRenderTypeSet>(3);
-        sets.add(super.getRenderTypes(state, random, data));
-        for (var property : List.of(CopycatModelData.RIM_MATERIAL, CopycatModelData.TOP_MATERIAL)) {
-            var material = data.get(property);
-            if (material != null) sets.add(model(material).getRenderTypes(material, random, ModelData.EMPTY));
+        var sets = new ArrayList<ChunkRenderTypeSet>(2);
+        for (var part : CopycatPart.values()) {
+            var material = data.get(materialProperty(part));
+            var donor = material == null ? bare() : material;
+            var donorData = material == null ? null : data.get(part == CopycatPart.RIM ? RIM_DATA : TOP_DATA);
+            sets.add(model(donor).getRenderTypes(donor, random, donorData == null ? ModelData.EMPTY : donorData));
         }
         return ChunkRenderTypeSet.union(sets);
     }
@@ -106,33 +137,40 @@ public final class CopycatTableModel extends BakedModelWrapper<BakedModel> {
     // --- Quads ---------------------------------------------------------------------------------
 
     /** A material block, ready to give its quads for a face. */
-    private record Material(BlockState state, BakedModel model, ChunkRenderTypeSet types, int tintOffset) {
-        @Nullable
-        static Material of(@Nullable BlockState state, RandomSource random, int tintOffset) {
-            if (state == null) return null;
+    private record Material(BlockState state, BakedModel model, ModelData data, ChunkRenderTypeSet types,
+                            int tintOffset, boolean emissive) {
+        /** The part's material, or the copycat base when the part is bare. */
+        static Material of(ModelData table, CopycatPart part, RandomSource random) {
+            var material = table.get(materialProperty(part));
+            boolean rim = part == CopycatPart.RIM;
+            var state = material == null ? bare() : material;
+            var data = material == null ? null : table.get(rim ? RIM_DATA : TOP_DATA);
+            if (data == null) data = ModelData.EMPTY;
             var model = CopycatTableModel.model(state);
-            return new Material(state, model, model.getRenderTypes(state, random, ModelData.EMPTY), tintOffset);
+            return new Material(state, model, data, model.getRenderTypes(state, random, data),
+                    material == null ? 0 : rim ? 0 : TOP_TINT,
+                    material != null && Boolean.TRUE.equals(table.get(rim ? RIM_EMISSIVE : TOP_EMISSIVE)));
         }
 
         /** The material's quads on the face of {@code direction}, with the map from plane position to their UV. */
         List<Retexture> face(Direction direction, RandomSource random, @Nullable RenderType renderType) {
             if (renderType != null && !types.contains(renderType)) return List.of();
-            var quads = new ArrayList<>(model.getQuads(state, direction, random, ModelData.EMPTY, renderType));
-            for (var quad : model.getQuads(state, null, random, ModelData.EMPTY, renderType)) {
+            var quads = new ArrayList<>(model.getQuads(state, direction, random, data, renderType));
+            for (var quad : model.getQuads(state, null, random, data, renderType)) {
                 if (quad.getDirection() == direction) quads.add(quad);
             }
             var maps = new ArrayList<Retexture>(quads.size());
             int axis = direction.getAxis().ordinal();
             for (var quad : quads) {
                 var map = uvMap(quad, axis);
-                if (map != null) maps.add(new Retexture(quad, map, tintOffset));
+                if (map != null) maps.add(new Retexture(quad, map, tintOffset, emissive));
             }
             return maps;
         }
     }
 
     /** A quad of a material and where on its face each texel lies. */
-    private record Retexture(BakedQuad quad, CopycatQuadMath.UvMap map, int tintOffset) {
+    private record Retexture(BakedQuad quad, CopycatQuadMath.UvMap map, int tintOffset, boolean emissive) {
         int tint() {
             return quad.getTintIndex() < 0 ? -1 : quad.getTintIndex() + tintOffset;
         }
@@ -161,45 +199,58 @@ public final class CopycatTableModel extends BakedModelWrapper<BakedModel> {
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random,
                                     ModelData data, @Nullable RenderType renderType) {
         var quads = super.getQuads(state, side, random, data, renderType);
-        var rimState = data.get(CopycatModelData.RIM_MATERIAL);
-        var topState = data.get(CopycatModelData.TOP_MATERIAL);
         Integer joinedMask = data.get(MASK);
         int mask = joinedMask == null ? 0 : joinedMask;
-        // Bare and alone: the static quads, as baked.
-        if (rimState == null && topState == null && mask == 0) return quads;
-        // The empty table's own quads belong to its own render types: a pass for a material's type must not repeat them.
+        // The static quads only give the geometry; a quad that cannot be re-textured is kept only in its own pass.
         boolean own = renderType == null || state == null || super.getRenderTypes(state, random, data).contains(renderType);
-        var rim = Material.of(rimState, random, 0);
-        var top = Material.of(topState, random, TOP_TINT);
+        var rim = Material.of(data, CopycatPart.RIM, random);
+        var top = Material.of(data, CopycatPart.TOP, random);
         var result = new ArrayList<BakedQuad>(quads.size() + 12);
         for (var quad : quads) {
             Direction direction = quad.getDirection();
             if (direction == front) {
                 frontFace(quad, mask, rim, top, own, random, renderType, result);
-            } else if (direction == front.getOpposite() || !TableConnections.joined(mask, direction)) {
-                // Underside and free sides: all rim. Sides toward a joined table are dropped.
-                rimWhole(quad, rim, own, random, renderType, result);
+            } else if (direction == front.getOpposite()) {
+                rimWhole(quad, rim, null, random, renderType, result);
+            } else if (!TableConnections.joined(mask, direction)) {
+                // Free sides: rim. Sides toward a joined table are dropped.
+                rimWhole(quad, rim, sideShift(quad), random, renderType, result);
             }
         }
         return result;
     }
 
-    private static void rimWhole(BakedQuad quad, @Nullable Material rim, boolean own, RandomSource random,
-                                 @Nullable RenderType renderType, List<BakedQuad> output) {
-        if (rim == null) {
-            if (own) output.add(quad);
-            return;
+    /**
+     * Where a side quad samples the material, as Create's copycat panel: the band next to the front reads the cube's
+     * slice next to the front face (the texture's top edge), so it is moved there; the band next to the back stays.
+     */
+    @Nullable
+    private float[] sideShift(BakedQuad quad) {
+        int[] data = quad.getVertices();
+        var normal = front.getNormal();
+        float along = 0;
+        for (int i = 0; i < 4; i++) {
+            float[] p = position(data, i * IQuadTransformer.STRIDE);
+            along += (p[0] - 0.5f) * normal.getX() + (p[1] - 0.5f) * normal.getY() + (p[2] - 0.5f) * normal.getZ();
         }
+        // The slab spans -8/16 (back) to -4/16 (front) along the normal: the front band's centre is above -6/16.
+        if (along / 4 < -6 / 16f) return null;
+        return new float[]{normal.getX() * FRONT_BAND_SHIFT, normal.getY() * FRONT_BAND_SHIFT,
+                normal.getZ() * FRONT_BAND_SHIFT};
+    }
+
+    private static void rimWhole(BakedQuad quad, Material rim, @Nullable float[] shift, RandomSource random,
+                                 @Nullable RenderType renderType, List<BakedQuad> output) {
         int[] data = quad.getVertices();
         float[][] positions = new float[4][];
         for (int i = 0; i < 4; i++) positions[i] = position(data, i * IQuadTransformer.STRIDE);
         int axis = quad.getDirection().getAxis().ordinal();
         for (var retexture : rim.face(quad.getDirection(), random, renderType)) {
-            output.add(retextured(quad, positions, retexture, axis));
+            output.add(retextured(quad, positions, shift, retexture, axis));
         }
     }
 
-    private void frontFace(BakedQuad quad, int mask, @Nullable Material rim, @Nullable Material top, boolean own,
+    private void frontFace(BakedQuad quad, int mask, Material rim, Material top, boolean own,
                            RandomSource random, @Nullable RenderType renderType, List<BakedQuad> output) {
         var sprite = quad.getSprite();
         int[] data = quad.getVertices();
@@ -236,45 +287,38 @@ public final class CopycatTableModel extends BakedModelWrapper<BakedModel> {
             return TableConnections.joined(mask, c.getX(), c.getY(), c.getZ());
         };
         int axis = quad.getDirection().getAxis().ordinal();
-        List<Retexture> rimFaces = rim == null ? List.of() : rim.face(quad.getDirection(), random, renderType);
-        List<Retexture> topFaces = top == null ? List.of() : top.face(quad.getDirection(), random, renderType);
+        List<Retexture> rimFaces = rim.face(quad.getDirection(), random, renderType);
+        List<Retexture> topFaces = top.face(quad.getDirection(), random, renderType);
         for (var region : CopycatPartition.front(joined)) {
-            boolean isRim = region.part() == CopycatPart.RIM;
             float[][] positions = new float[4][];
-            float[] fs = new float[4], ft = new float[4];
             for (int i = 0; i < 4; i++) {
-                fs[i] = (s[i] == 0 ? region.u0() : region.u1()) / (float) CopycatPartition.SIZE;
-                ft[i] = (t[i] == 0 ? region.v0() : region.v1()) / (float) CopycatPartition.SIZE;
-                positions[i] = CopycatQuadMath.bilinear(corner, fs[i], ft[i]);
+                float fs = (s[i] == 0 ? region.u0() : region.u1()) / (float) CopycatPartition.SIZE;
+                float ft = (t[i] == 0 ? region.v0() : region.v1()) / (float) CopycatPartition.SIZE;
+                positions[i] = CopycatQuadMath.bilinear(corner, fs, ft);
             }
-            if ((isRim ? rim : top) == null) {
-                // Bare part: the empty table's sprite (the top's own sprite for a bare top), at the region's texels.
-                if (!own) continue;
-                var bare = isRim ? sprite : topSprite;
-                float[][] uvs = new float[4][];
-                for (int i = 0; i < 4; i++) {
-                    uvs[i] = new float[]{bare.getU0() + (bare.getU1() - bare.getU0()) * fs[i],
-                            bare.getV0() + (bare.getV1() - bare.getV0()) * ft[i]};
-                }
-                output.add(build(quad, positions, uvs, bare, quad.getTintIndex(), quad.isShade(),
-                        quad.hasAmbientOcclusion()));
-                continue;
-            }
-            for (var retexture : isRim ? rimFaces : topFaces) {
-                output.add(retextured(quad, positions, retexture, axis));
+            for (var retexture : region.part() == CopycatPart.RIM ? rimFaces : topFaces) {
+                output.add(retextured(quad, positions, null, retexture, axis));
             }
         }
     }
 
-    /** {@code template}'s shape at {@code positions}, showing the material quad's texels at those points. */
-    private static BakedQuad retextured(BakedQuad template, float[][] positions, Retexture material, int axis) {
+    /**
+     * {@code template}'s shape at {@code positions}, showing the material quad's texels at those points (moved by
+     * {@code shift} first, when the texels come from another slice of the material's cube).
+     */
+    private static BakedQuad retextured(BakedQuad template, float[][] positions, @Nullable float[] shift,
+                                        Retexture material, int axis) {
         float[][] uvs = new float[4][];
         for (int i = 0; i < 4; i++) {
-            float[] plane = CopycatQuadMath.project(positions[i], axis);
+            float[] at = positions[i];
+            if (shift != null) at = new float[]{at[0] + shift[0], at[1] + shift[1], at[2] + shift[2]};
+            float[] plane = CopycatQuadMath.project(at, axis);
             uvs[i] = material.map().at(plane[0], plane[1]);
         }
-        return build(template, positions, uvs, material.quad().getSprite(), material.tint(),
+        var quad = build(template, positions, uvs, material.quad().getSprite(), material.tint(),
                 material.quad().isShade(), material.quad().hasAmbientOcclusion());
+        if (material.emissive()) QuadTransformers.settingMaxEmissivity().processInPlace(quad);
+        return quad;
     }
 
     private static BakedQuad build(BakedQuad template, float[][] positions, float[][] uvs, TextureAtlasSprite sprite,
