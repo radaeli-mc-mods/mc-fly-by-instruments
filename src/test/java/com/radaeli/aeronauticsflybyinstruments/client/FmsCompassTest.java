@@ -42,6 +42,28 @@ class FmsCompassTest {
     }
 
     @Test
+    void theAircraftIsSymmetricPointsAtTheIndexAndStaysInsideTheLetters() {
+        float letters = 1.5f / 2.45f - 0.25f / 2.45f;   // inner edge of the letters, in card units
+        float nose = Float.NEGATIVE_INFINITY, tail = Float.POSITIVE_INFINITY;
+        for (float[] part : FmsCompass.AIRCRAFT) {
+            assertEquals(-part[0], part[2], 1e-6, "Symmetric about the heading");
+            assertTrue(part[0] < part[2] && part[1] < part[3]);
+            for (float x : new float[]{part[0], part[2]}) {
+                for (float y : new float[]{part[1], part[3]}) {
+                    assertTrue(Math.hypot(x, y) + FmsCompass.AIRCRAFT_OUTLINE < letters, "Clear of the letters");
+                }
+            }
+            nose = Math.max(nose, part[3]);
+            tail = Math.min(tail, part[1]);
+        }
+        assertTrue(nose > -tail, "The nose is longer than the tail: it points at the index");
+        // The bug sits on the ring and its tip clears the long ticks; the line starts past the aircraft.
+        assertEquals(1, FmsCompass.BUG_BASE, 1e-6);
+        assertTrue(FmsCompass.BUG_TIP < 1 - FmsCompass.POINT_LENGTH + 0.05f);
+        assertTrue(FmsCompass.BEARING_LINE_START > nose);
+    }
+
+    @Test
     void relativeBearingIsTheShortTurnPositiveToTheRight() {
         assertEquals(0, FmsCompass.relativeDegrees(Math.PI / 2, Math.PI / 2));
         assertEquals(90, FmsCompass.relativeDegrees(Math.PI / 2, 0));

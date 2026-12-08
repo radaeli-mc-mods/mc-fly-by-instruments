@@ -164,7 +164,7 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
             var owner = placed.get().owner();
             FmsNetwork.open(serverPlayer, owner.getBlockPos(), module.get().column(), module.get().row(), owner);
         }
-        boolean attitude = module.filter(value -> value.type().equals(PanelCoordinates.ATTITUDE_INDICATOR)).isPresent();
+        boolean attitude = module.filter(value -> PanelCoordinates.isAttitudeIndicator(value.type())).isPresent();
         if (attitude && !level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             var owner = placed.get().owner();
             com.radaeli.aeronauticsflybyinstruments.network.AttitudeIndicatorNetwork.open(serverPlayer, owner,
@@ -249,6 +249,8 @@ public final class ModularTableBaseBlock extends Block implements EntityBlock, A
             case "fms" -> new ItemStack(ModBlocks.FMS_MODULE.get());
             case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ATTITUDE_INDICATOR ->
                     new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ATTITUDE_INDICATOR_3X3 ->
+                    new ItemStack(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
             case PanelInputData.SWITCH -> new ItemStack(ModBlocks.SWITCH_MODULE.get());
             case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
             case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());

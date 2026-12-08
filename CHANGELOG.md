@@ -5,6 +5,18 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Added the craftable **Attitude Indicator 3×3**, a table module that fills a whole Modular Table with a wider display, a finer pitch ladder with numbered lines, and its own desk and wall models; it is crafted from the 2×2 module and covered in the Attitude Indicator Ponder scenes.
+- Added a **Day / Night / Auto** display setting to Attitude Indicators, chosen on the module screen or from CC:Tweaked (`getAttitudeDisplayMode`, `setAttitudeDisplayMode`); existing modules keep following the day cycle.
+
+### Changed
+
+- Restyled every mod screen and module label with a brass and industrial-iron theme: framed panels, title plates with a status light, and brass section titles.
+- Redrew the Attitude Indicator display with a bezel and clearer speed and altitude tapes, and the FMS compass as a compass card with a brass heading bug and an aircraft symbol.
+
 ## [0.5.0-beta.4] - 2026-12-06
 
 ### Added

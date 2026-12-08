@@ -35,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 public final class ModularTableRenderer implements BlockEntityRenderer<ModularTableBlockEntity> {
@@ -69,11 +70,25 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
      */
     private final ItemStack attitudeWedgeStack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
     private final ItemStack attitudePlateStack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
+    /** The 3x3 attitude indicator asks its own item the same way. */
+    private final ItemStack attitudeWedge3x3Stack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
+    private final ItemStack attitudePlate3x3Stack = new ItemStack(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
     {
-        attitudeWedgeStack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
-                new net.minecraft.world.item.component.CustomModelData(2));
-        attitudePlateStack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
-                new net.minecraft.world.item.component.CustomModelData(1));
+        for (var stack : List.of(attitudeWedgeStack, attitudeWedge3x3Stack)) {
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                    new net.minecraft.world.item.component.CustomModelData(2));
+        }
+        for (var stack : List.of(attitudePlateStack, attitudePlate3x3Stack)) {
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                    new net.minecraft.world.item.component.CustomModelData(1));
+        }
+    }
+
+    /** Housing model of an attitude indicator of this type: wedge on floor tables, plate on the others. */
+    private ItemStack attitudeStack(String type, boolean wedge) {
+        boolean large = PanelCoordinates.ATTITUDE_INDICATOR_3X3.equals(type);
+        return wedge ? (large ? attitudeWedge3x3Stack : attitudeWedgeStack)
+                : (large ? attitudePlate3x3Stack : attitudePlateStack);
     }
     /** Per table and FMS origin cell: when the lock was first drawn, for the compass boot-in. */
     private final java.util.Map<ModularTableBlockEntity, java.util.Map<Integer, Double>> compassLocks =
@@ -102,7 +117,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderBuzzer(table, module, facing, poses, buffers, light, overlay);
             } else if (module.type().equals("fms")) {
                 renderFms(table, module, partialTick, facing, poses, buffers, light, overlay);
-            } else if (module.type().equals(PanelCoordinates.ATTITUDE_INDICATOR)) {
+            } else if (PanelCoordinates.isAttitudeIndicator(module.type())) {
                 renderAttitudeIndicator(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.SWITCH.equals(module.type())) {
                 renderSwitch(table, module, facing, poses, buffers, light, overlay);
@@ -263,12 +278,16 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         // Housing and display turn together about the footprint centre (see PanelCoordinates.moduleTurn).
         mount(poses, module, facing);
         var items = Minecraft.getInstance().getItemRenderer();
-        var stack = wedge ? attitudeWedgeStack : attitudePlateStack;
+        var stack = attitudeStack(module.type(), wedge);
         var model = items.getModel(stack, table.getLevel(), null, 0);
         items.renderModelLists(model, stack, light, overlay, poses, buffers.getBuffer(Sheets.solidBlockSheet()));
-        AttitudeDisplayRenderer.render(poses, buffers, wedge,
+        // The pilot may hold the palette on day or night; auto follows the sky (synced with the table's data).
+        var mode = table.attitudeIndicatorAt(module.column(), module.row())
+                .map(com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData::displayMode)
+                .orElse(com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData.DisplayMode.AUTO);
+        AttitudeDisplayRenderer.render(poses, buffers, AttitudeDisplayRenderer.Lens.of(module.type()), wedge,
                 AttitudeDisplayClient.state(table.getLevel(), table.getBlockPos(), module.column(), module.row()),
-                AttitudeDisplayRenderer.night(table.getLevel(), partialTick));
+                mode.night(AttitudeDisplayRenderer.night(table.getLevel(), partialTick)));
         poses.popPose();
     }
 
@@ -350,11 +369,12 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 fitFms(poses, module);
                 ghost.item(fmsStack);
             }
-            case PanelCoordinates.ATTITUDE_INDICATOR -> {
+            case PanelCoordinates.ATTITUDE_INDICATOR, PanelCoordinates.ATTITUDE_INDICATOR_3X3 -> {
                 boolean wedge = facing == Direction.UP;
-                ghost.item(wedge ? attitudeWedgeStack : attitudePlateStack);
+                ghost.item(attitudeStack(module.type(), wedge));
                 // The flat plate looks the same any way up: its screen shows which way it is turned.
-                AttitudeDisplayRenderer.render(poses, buffers, wedge, AttitudeDisplayFeed.NO_DATA, 0);
+                AttitudeDisplayRenderer.render(poses, buffers, AttitudeDisplayRenderer.Lens.of(module.type()), wedge,
+                        AttitudeDisplayFeed.NO_DATA, 0);
             }
             case PanelInputData.SWITCH -> {
                 ghost.standalone(SWITCH_OFF);

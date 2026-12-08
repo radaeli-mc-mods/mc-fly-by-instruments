@@ -24,11 +24,12 @@ import java.util.UUID;
  * @param velocity the same for the Velocity Sensor
  * @param speed    speed along the sensor's face in blocks per second, NaN without a reading
  * @param speedTape the module's setting (the tape also needs a velocity sensor on the network)
+ * @param displayMode the display palette: {@code auto}, {@code day} or {@code night}
  */
 public record AttitudeIndicatorScreenPayload(BlockPos position, int column, int row, UUID interactionToken,
                                              String status, String attitude, String altimeter, double pitch,
                                              double roll, double agl, boolean altitudeTape, String velocity,
-                                             double speed, boolean speedTape)
+                                             double speed, boolean speedTape, String displayMode)
         implements CustomPacketPayload {
     public static final Type<AttitudeIndicatorScreenPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             AeronauticsFlyByInstruments.MOD_ID, "attitude_indicator_screen"));
@@ -48,6 +49,7 @@ public record AttitudeIndicatorScreenPayload(BlockPos position, int column, int 
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.velocity);
                 ByteBufCodecs.DOUBLE.encode(buf, payload.speed);
                 ByteBufCodecs.BOOL.encode(buf, payload.speedTape);
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.displayMode);
             },
             buf -> new AttitudeIndicatorScreenPayload(BlockPos.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
@@ -56,7 +58,7 @@ public record AttitudeIndicatorScreenPayload(BlockPos position, int column, int 
                     ByteBufCodecs.DOUBLE.decode(buf), ByteBufCodecs.DOUBLE.decode(buf),
                     ByteBufCodecs.DOUBLE.decode(buf), ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.DOUBLE.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf)));
+                    ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf)));
 
     public AttitudeIndicatorScreenPayload {
         position = position.immutable();

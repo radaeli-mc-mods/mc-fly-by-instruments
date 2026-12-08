@@ -9,10 +9,12 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 
 /**
- * Draws {@link FmsCompass} on the FMS lens: black lens, white card and letters, brass waypoint dot,
- * all in one flat pass (the letters too, so they never fight the lens for depth).
- * Unlit (reads like a lit display in any light), no allocation per frame, and every size is fixed
- * in model units so the card keeps the same proportions as the brass frame around it.
+ * Draws {@link FmsCompass} on the FMS lens in the Attitude Indicator's display language (v2, beta 5): slate lens with
+ * a recessed bezel, a dark card with cream ticks and letters, the ownship as a cream aircraft outlined in lead, and
+ * the waypoint as a brass bug on the ring with a brass bearing line to it (brass marks the one thing that matters,
+ * guide §9.4). All in one flat pass (the letters too, so they never fight the lens for depth). Unlit (reads like a
+ * lit display in any light), no allocation per frame, and every size is fixed in model units so the card keeps the
+ * same proportions as the brass frame around it.
  */
 final class FmsCompassRenderer {
     /** Unlit flat colour, alpha blended, no depth write, offset above the lens to avoid z-fighting. */
@@ -31,16 +33,16 @@ final class FmsCompassRenderer {
     /** Card radius: leaves room above the ring for the fixed heading index. */
     private static final float RADIUS = 2.45f;
     private static final float INDEX_GAP = 0.08f, INDEX_HEIGHT = 0.32f, INDEX_HALF_WIDTH = 0.17f;
-    /** Ownship triangle (outline) and its stroke. */
-    private static final float TRIANGLE_TIP = 0.42f, TRIANGLE_BASE = -0.3f, TRIANGLE_HALF_WIDTH = 0.26f,
-            STROKE = 0.07f;
-    /** Waypoint dot: a marker on the ring, wider than a tick but not a disc. */
-    private static final float DOT_RADIUS = 0.17f;
-    private static final int DOT_SIDES = 14;
     /** Letter cap height and the radius of the letter centres. */
     private static final float LETTER_HEIGHT = 0.5f, LETTER_RADIUS = 1.5f;
+    /** Bezel width around the lens, and the sides of the card disc. */
+    private static final float BEZEL = 0.12f;
+    private static final int CARD_SIDES = 48;
 
-    private static final int WHITE = 0xF2F2EA, BRASS = 0xE4B763;
+    /** The Attitude Indicator's display colours (AttitudeDisplayLayout): slate lens, card, marks, brass, lead. */
+    private static final int LENS = AttitudeDisplayLayout.PANEL, CARD = AttitudeDisplayLayout.BAND,
+            RIM = AttitudeDisplayLayout.BEZEL, CREAM = AttitudeDisplayLayout.CREAM, BRASS = AttitudeDisplayLayout.BRASS,
+            OUTLINE = AttitudeDisplayLayout.OUTLINE;
 
     private FmsCompassRenderer() {}
 
@@ -63,10 +65,19 @@ final class FmsCompassRenderer {
         var pose = poses.last();
         var flat = buffers.getBuffer(FLAT);
 
-        // Blank the lens to black, hiding its painted glint, as the compass boots in.
+        // Cover the lens, hiding its painted glint, as the compass boots in: a recessed rim, then the slate lens.
         float lensNorth = 8 + (CENTER_Z - LENS_HALF - 8) * depth, lensSouth = 8 + (CENTER_Z + LENS_HALF - 8) * depth;
         quad(flat, pose, CENTER_X - LENS_HALF, lensNorth, CENTER_X - LENS_HALF, lensSouth,
-                CENTER_X + LENS_HALF, lensSouth, CENTER_X + LENS_HALF, lensNorth, 0, alpha);
+                CENTER_X + LENS_HALF, lensSouth, CENTER_X + LENS_HALF, lensNorth, RIM, alpha);
+        quad(flat, pose, CENTER_X - LENS_HALF + BEZEL, lensNorth + BEZEL, CENTER_X - LENS_HALF + BEZEL, lensSouth - BEZEL,
+                CENTER_X + LENS_HALF - BEZEL, lensSouth - BEZEL, CENTER_X + LENS_HALF - BEZEL, lensNorth + BEZEL, LENS, alpha);
+        // The card: a dark disc under the ring, so the rose reads as one instrument on the lens.
+        for (int i = 0; i < CARD_SIDES; i++) {
+            double a = i * Math.PI * 2 / CARD_SIDES, b = (i + 1) * Math.PI * 2 / CARD_SIDES;
+            quad(flat, pose, CENTER_X, centerZ, CENTER_X, centerZ,
+                    CENTER_X + radius * (float) Math.cos(a), centerZ + radius * (float) Math.sin(a),
+                    CENTER_X + radius * (float) Math.cos(b), centerZ + radius * (float) Math.sin(b), CARD, alpha);
+        }
 
         // The card turns against the heading, so the heading reads at the top index.
         float headingSin = (float) Math.sin(heading), headingCos = (float) Math.cos(heading);
@@ -76,33 +87,29 @@ final class FmsCompassRenderer {
             float cos = FmsCompass.TICK_COS[i] * headingCos + FmsCompass.TICK_SIN[i] * headingSin;
             stroke(flat, pose, centerZ, sin * radius, cos * radius,
                     sin * radius * FmsCompass.TICK_INNER[i], cos * radius * FmsCompass.TICK_INNER[i],
-                    FmsCompass.TICK_WIDTH[i] * RADIUS * size, WHITE, alpha);
+                    FmsCompass.TICK_WIDTH[i] * RADIUS * size, CREAM, alpha);
         }
 
         // Fixed heading index above the ring, pointing down at it.
         float indexBase = radius + INDEX_GAP + INDEX_HEIGHT;
         quad(flat, pose, CENTER_X - INDEX_HALF_WIDTH * size, centerZ - indexBase,
                 CENTER_X, centerZ - radius - INDEX_GAP, CENTER_X, centerZ - radius - INDEX_GAP,
-                CENTER_X + INDEX_HALF_WIDTH * size, centerZ - indexBase, WHITE, alpha);
-
-        // Ownship: hollow triangle at the centre, always pointing at the index.
-        float tipY = TRIANGLE_TIP * size, baseY = TRIANGLE_BASE * size, half = TRIANGLE_HALF_WIDTH * size;
-        stroke(flat, pose, centerZ, 0, tipY, -half, baseY, STROKE * size, WHITE, alpha);
-        stroke(flat, pose, centerZ, 0, tipY, half, baseY, STROKE * size, WHITE, alpha);
-        stroke(flat, pose, centerZ, -half, baseY, half, baseY, STROKE * size, WHITE, alpha);
+                CENTER_X + INDEX_HALF_WIDTH * size, centerZ - indexBase, CREAM, alpha);
 
         if (!Double.isNaN(bearing)) {
+            // Brass bearing line from the aircraft to the bug, then the bug on the ring pointing in, outlined.
             double relative = bearing - heading;
-            // Centred on the band of the degree ticks, so it marks the ring and not a new angle.
-            float ring = radius * (1 - FmsCompass.DEGREE_LENGTH / 2);
-            float x = CENTER_X + (float) Math.sin(relative) * ring, z = centerZ - (float) Math.cos(relative) * ring;
-            float dot = DOT_RADIUS * size;
-            for (int i = 0; i < DOT_SIDES; i++) {
-                double a = i * Math.PI * 2 / DOT_SIDES, b = (i + 1) * Math.PI * 2 / DOT_SIDES;
-                quad(flat, pose, x, z, x, z, x + dot * (float) Math.cos(a), z + dot * (float) Math.sin(a),
-                        x + dot * (float) Math.cos(b), z + dot * (float) Math.sin(b), BRASS, alpha);
-            }
+            float sin = (float) Math.sin(relative), cos = (float) Math.cos(relative);
+            stroke(flat, pose, centerZ, sin * FmsCompass.BEARING_LINE_START * radius,
+                    cos * FmsCompass.BEARING_LINE_START * radius, sin * FmsCompass.BUG_TIP * radius,
+                    cos * FmsCompass.BUG_TIP * radius, FmsCompass.BEARING_LINE_WIDTH * radius, BRASS, alpha);
+            bug(flat, pose, centerZ, sin, cos, radius, FmsCompass.AIRCRAFT_OUTLINE * radius, OUTLINE, alpha);
+            bug(flat, pose, centerZ, sin, cos, radius, 0, BRASS, alpha);
         }
+
+        // Ownship: a cream aircraft from above at the centre, nose to the index, outlined in lead.
+        for (float[] part : FmsCompass.AIRCRAFT) rect(flat, pose, centerZ, part, radius, FmsCompass.AIRCRAFT_OUTLINE * radius, OUTLINE, alpha);
+        for (float[] part : FmsCompass.AIRCRAFT) rect(flat, pose, centerZ, part, radius, 0, CREAM, alpha);
 
         // Letters turn with the card, tops pointing outward like on a heading indicator. They are
         // geometry in this same pass, so they sort and depth-test exactly like the ticks.
@@ -123,10 +130,31 @@ final class FmsCompassRenderer {
                         lensX(centerX, rightX, outX, u0, v1), lensZ(centerZ, centerY, rightY, outY, u0, v1),
                         lensX(centerX, rightX, outX, u1, v1), lensZ(centerZ, centerY, rightY, outY, u1, v1),
                         lensX(centerX, rightX, outX, u1, v0), lensZ(centerZ, centerY, rightY, outY, u1, v0),
-                        WHITE, alpha);
+                        CREAM, alpha);
             }
         }
         poses.popPose();
+    }
+
+    /** The waypoint bug along the bearing ({@code sin}, {@code cos}), grown by {@code grow} for its outline. */
+    private static void bug(VertexConsumer buffer, PoseStack.Pose pose, float centerZ, float sin, float cos,
+                            float radius, float grow, int color, int alpha) {
+        float base = FmsCompass.BUG_BASE * radius + grow, tip = FmsCompass.BUG_TIP * radius - grow;
+        float half = FmsCompass.BUG_HALF_WIDTH * radius + grow;
+        // Across the bearing: (cos, -sin) in lens x right / y up.
+        float tipX = sin * tip, tipY = cos * tip;
+        float leftX = sin * base - cos * half, leftY = cos * base + sin * half;
+        float rightX = sin * base + cos * half, rightY = cos * base - sin * half;
+        quad(buffer, pose, CENTER_X + tipX, centerZ - tipY, CENTER_X + tipX, centerZ - tipY,
+                CENTER_X + leftX, centerZ - leftY, CENTER_X + rightX, centerZ - rightY, color, alpha);
+    }
+
+    /** An upright rectangle given in card units ({x0, y0, x1, y1}), grown by {@code grow} model units. */
+    private static void rect(VertexConsumer buffer, PoseStack.Pose pose, float centerZ, float[] part, float radius,
+                             float grow, int color, int alpha) {
+        float x0 = CENTER_X + part[0] * radius - grow, x1 = CENTER_X + part[2] * radius + grow;
+        float zTop = centerZ - part[3] * radius - grow, zBottom = centerZ - part[1] * radius + grow;
+        quad(buffer, pose, x0, zTop, x0, zBottom, x1, zBottom, x1, zTop, color, alpha);
     }
 
     /** Model X of a letter point given in letter space (u right, v up). */

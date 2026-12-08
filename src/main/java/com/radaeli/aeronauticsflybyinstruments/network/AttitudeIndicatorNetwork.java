@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.network;
 
+import com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
 import com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction;
@@ -16,7 +17,7 @@ public final class AttitudeIndicatorNetwork {
     private AttitudeIndicatorNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("2");
+        var registrar = event.registrar("3");
         registrar.playToClient(AttitudeDisplayPayload.TYPE, AttitudeDisplayPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -47,7 +48,7 @@ public final class AttitudeIndicatorNetwork {
         PacketDistributor.sendToPlayer(player, new AttitudeIndicatorScreenPayload(table.getBlockPos(), column, row,
                 token, sample.status().id(), sample.attitude().id(), sample.altimeter().id(), sample.pitch(),
                 sample.roll(), sample.agl(), data.altitudeTape(), sample.velocity().id(), sample.speed(),
-                data.speedTape()));
+                data.speedTape(), data.displayMode().id()));
     }
 
     private static void handle(AttitudeIndicatorActionPayload payload, Player player) {
@@ -63,6 +64,12 @@ public final class AttitudeIndicatorNetwork {
         switch (payload.action()) {
             case "altitude_tape" -> table.setAttitudeAltitudeTape(payload.column(), payload.row(), payload.value());
             case "speed_tape" -> table.setAttitudeSpeedTape(payload.column(), payload.row(), payload.value());
+            case "display_auto" -> table.setAttitudeDisplayMode(payload.column(), payload.row(),
+                    AttitudeIndicatorData.DisplayMode.AUTO);
+            case "display_day" -> table.setAttitudeDisplayMode(payload.column(), payload.row(),
+                    AttitudeIndicatorData.DisplayMode.DAY);
+            case "display_night" -> table.setAttitudeDisplayMode(payload.column(), payload.row(),
+                    AttitudeIndicatorData.DisplayMode.NIGHT);
             case "refresh" -> { }
             default -> { return; }
         }

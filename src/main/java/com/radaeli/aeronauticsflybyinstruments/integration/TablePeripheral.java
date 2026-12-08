@@ -346,6 +346,31 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         }
     }
 
+    /** Display palette of the Attitude Indicator covering this cell: {@code auto}, {@code day} or {@code night}. */
+    @LuaFunction(mainThread = true)
+    public String getAttitudeDisplayMode(int column, int row) throws LuaException {
+        validateCell(column, row);
+        return table.attitudeIndicatorAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no attitude indicator at that cell"))
+                .displayMode().id();
+    }
+
+    /**
+     * Holds the display of the Attitude Indicator covering this cell on {@code day} or {@code night}, or gives it
+     * back to the sky with {@code auto}. Returns whether the setting changed.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean setAttitudeDisplayMode(int column, int row, String mode) throws LuaException {
+        validateCell(column, row);
+        var resolved = com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData.DisplayMode
+                .byId(mode == null ? "" : mode.toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new LuaException("Display mode must be auto, day, or night"));
+        var current = table.attitudeIndicatorAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no attitude indicator at that cell"));
+        if (current.displayMode() == resolved) return false;
+        return table.setAttitudeDisplayMode(column - 1, row - 1, resolved);
+    }
+
     private PanelGrid.Module requireLuaLamp(int column, int row) throws LuaException {
         validateCell(column, row);
         var module = table.grid().at(column - 1, row - 1).filter(ModularTableBlockEntity::isLampModule)

@@ -71,7 +71,7 @@ public final class TableInteraction {
                 : item instanceof LampModule2x1Item ? "lamp_2x1"
                 : item instanceof BuzzerModuleItem ? "buzzer"
                 : item instanceof FmsModuleItem ? "fms"
-                : item instanceof AttitudeIndicatorModuleItem ? PanelCoordinates.ATTITUDE_INDICATOR
+                : item instanceof AttitudeIndicatorModuleItem attitude ? attitude.moduleType()
                 : item instanceof SwitchModuleItem ? PanelInputData.SWITCH
                 : item instanceof ButtonModuleItem ? PanelInputData.BUTTON
                 : item instanceof DialModuleItem ? PanelInputData.DIAL

@@ -416,13 +416,13 @@ entre módulos vizinhos:
 | 2×1 | 10×4 | lâmpada longa |
 | 2×3 | 10×14 | FMS |
 | 2×2 | 10×10 | Attitude Indicator (cunha na mesa de chão, placa fina em parede e teto) |
-| 3×3 | 14×14 | — |
+| 3×3 | 14×14 | Attitude Indicator 3×3 (cunha de 12 de altura com tela 14×12 e lente 12×10; placa 14×14×3) |
 
-- **Altura:** 2–4 unidades acima da mesa. **Exceção "módulo de display de pé" (2026-11-05, revista na v2 2×2):** a cunha do Attitude Indicator tem 12, e o topo da tela encosta no topo do bloco (4 da mesa + 12); seu volume de seleção vai até o topo do bloco (`PanelCoordinates.moduleTop`). Tela de pé é **um cubo sólido** com a moldura pintada, nunca barras soltas em volta de uma lente de uma face: o display é desenhado sem cull e apareceria por qualquer fresta. Em módulo grande (FMS), detalhes sobre a carcaça
+- **Altura:** 2–4 unidades acima da mesa. **Exceção "módulo de display de pé" (2026-11-05, revista na v2 2×2):** a cunha do Attitude Indicator tem 12, e o topo da tela encosta no topo do bloco (4 da mesa + 12); seu volume de seleção vai até o topo do bloco (`PanelCoordinates.moduleTop`). Tela de pé é **um cubo sólido** com a moldura pintada, nunca barras soltas em volta de uma lente de uma face: o display é desenhado sem cull e apareceria por qualquer fresta. O 3×3 mantém os 12: o espaço a mais vai para a largura da tela, não para a altura. Em módulo grande (FMS), detalhes sobre a carcaça
   sobem só 1 unidade: relevos de 2 ou mais ficaram estranhos no jogo. Até 6 só para peça funcional que precisa
   ser vista de lado (alavanca, knob). Base/aro de 1 unidade + corpo/face.
 - **Elementos:** 1×1 com 2–5 cubos; 2×1 até 8; módulo de tela (2×3) até ~15.
-- **Texturas:** um atlas 16×16 por módulo pequeno, 32×32 para o de tela. Materiais
+- **Texturas:** um atlas 16×16 por módulo pequeno, 32×32 para o de tela, 64×64 para o de tela 3×3. Materiais
   compartilhados entre módulos (aro, carcaça) vivem numa textura comum, para que as
   variantes troquem só a peça funcional.
 - **Orientação:** Z baixo é o topo do painel (longe do piloto), como no FMS: a tela
@@ -480,13 +480,15 @@ tem arremate nas pontas, para emendar sem costura. Referência de implementaçã
   apagada em preto. Grafia e marcas em branco (`#F2F2EA`); latão (`#E4B763`) só para o
   marcador que importa. Texto só com a fonte do Minecraft. Tamanhos fixos em unidades do
   modelo, proporcionais à lente. Primeiro uso: bússola do FMS
-  ([README](../blockbench/fms-module-2x3/README.md)).
+  ([README](../blockbench/fms-module-2x3/README.md)). **Bússola v2 (2026-12-07):** segue as cores do Attitude
+  em vez do preto: lente ardósia com aro `#13161D`, cartão escuro `#20232A`, marcas e letras creme, linha de rumo e
+  bug em latão contornado em chumbo, aeronave creme contornada no centro.
 - **Estado em tela de bloco** (decisão de 2026-10-28, Avionics Computer): um indicador simples
   de estado numa tela de bloco (cursor em operação normal, `!` âmbar ou vermelho, `x` de INOP) é
   **textura animada vanilla**
   (faixa de quadros quadrados + `.mcmeta`), dentro da paleta, trocada por uma propriedade de
   blockstate com a mesma geometria. Sem renderer nem emissão. É a técnica do CC:Tweaked.
-- **Display de horizonte artificial** (2026-11-05, revisto em 2026-11-07, Attitude Indicator): mesma exceção, também geometria em um passe plano e sem luz do mundo (como a bússola), com fonte própria em polígonos (5×7 para números e letras, 3×5 para unidades). **Grade de display:** a lente tem 48 pixels de display (`DP`); traços e símbolos do horizonte medem múltiplos inteiros de `DP` (mínimo 1), e a faixa de leituras usa frações declaradas (números a 0,75 `DP`, unidades a 0,5). **Menos é mais:** escada sem números, bank só com índice, 30° e 60°, leituras de até 3 dígitos com unidade (`b`, `b/s`). **Cores com dia e noite:** de dia, céu azul claro dos schematics do Create (`#9FB0E8`), solo `#876438` e marcas chumbo `#2B2D33`; à noite, céu ardósia da lente (`#464C5F`), solo `#3B2814` e marcas creme `#F6EDD8`. Céu e solo se misturam pelo escurecimento do céu; as marcas trocam de uma vez no meio (misturadas, viram um cinza sem contraste). Assim o display unlit não ofusca à noite sob shaders sem mexer na emissão. Símbolo da aeronave em latão (`#E4B763`) com contorno chumbo de 1 `DP`; faixa de leituras e bandeiras sobre painel `#333846`. Substitui a regra de 2026-11-05 (fundo preto, branco `#F2F2EA`, cores saturadas). Layout puro e testável: `AttitudeDisplayLayout` ([README](../blockbench/attitude-indicator-module/README.md)).
+- **Display de horizonte artificial** (2026-11-05, revisto em 2026-11-07, Attitude Indicator): mesma exceção, também geometria em um passe plano e sem luz do mundo (como a bússola), com fonte própria em polígonos (5×7 para números e letras, 3×5 para unidades). **Grade de display:** a lente tem 48 pixels de display (`DP`); traços e símbolos do horizonte medem múltiplos inteiros de `DP` (mínimo 1), e a faixa de leituras usa frações declaradas (números a 0,75 `DP`, unidades a 0,5). **Menos é mais:** escada sem números, bank só com índice, 30° e 60°, leituras de até 3 dígitos com unidade (`b`, `b/s`). **Cores com dia e noite:** de dia, céu azul claro dos schematics do Create (`#9FB0E8`), solo `#876438` e marcas chumbo `#2B2D33`; à noite, céu ardósia da lente (`#464C5F`), solo `#3B2814` e marcas creme `#F6EDD8`. Céu e solo se misturam pelo escurecimento do céu; as marcas trocam de uma vez no meio (misturadas, viram um cinza sem contraste). Assim o display unlit não ofusca à noite sob shaders sem mexer na emissão. Símbolo da aeronave em latão (`#E4B763`) com contorno chumbo de 1 `DP`; faixa de leituras e bandeiras sobre painel `#333846`. Substitui a regra de 2026-11-05 (fundo preto, branco `#F2F2EA`, cores saturadas). Layout puro e testável: `AttitudeDisplayLayout` ([README](../blockbench/attitude-indicator-module/README.md)). **v3 (2026-12-07, beta 5):** bezel de 1 `DP` (`#13161D`) em volta da lente em todos os estados, faixa das fitas sobre `#20232A` com régua `#282C37` de 1 `DP`; a lente larga do 3×3 (`Frame.WIDE`, 1,2× a largura) é detalhada: escada a cada 5° com números nas dezenas, girando com o roll, só desenhados inteiros (fora da janela e do arco de bank, não). O modo `AUTO`/`DAY`/`NIGHT` do módulo decide a mistura: `AUTO` segue o céu, `DAY`/`NIGHT` fixam 0 e 1.
 - **Legibilidade de perto:** a 1 bloco, um módulo 1×1 ocupa poucos texels por face.
   Cada pixel precisa de função: contorno, aro, lente, reflexo. Nada de textura de
   material em peça de 4 unidades além do contorno.
@@ -506,6 +508,7 @@ tem arremate nas pontas, para emendar sem costura. Referência de implementaçã
 | Chave 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + aro de latão + fendas redstone norte e sul `_off`/`_on` (sul desde 2026-12-04) + passe emissivo `LampRenderTypes.EMISSIVE` compatível com shaders, alavanca articulada de ferro industrial + pá de latão 4×1×2; 3 cubos base + 2 overlays emissivos, atlas 16×16, 100% paleta): [README](../blockbench/switch-module-1x1/README.md) |
 | Botão 1×1 | **v2.1 em 2026-12-03** (carcaça 4×4×2 de metal escuro + moldura de latão, tampa redstone 2×2×2 `_cap_off`/`_cap_on` que afunda 1 px ao pressionar; 2 cubos, atlas 16×16, 100% paleta): [README](../blockbench/button-module-1x1/README.md) |
 | Seletor 1×1 | **v2.2 em 2026-12-04** (carcaça 4×4×2 de metal escuro com aro de latão na faixa de cima das laterais e mostrador em anel de pergaminho de 12 texels: marcas cinza em mín. SW, meio N e máx. SE, vão escuro ao sul seguindo a varredura de ±135°; knob de ponteiro com base escura 2×2×1 e lâmina de latão assimétrica 2×1×3 com ponta de pergaminho; luz do noroeste em todas as faces; 3 cubos, atlas 16×16, 100% paleta). A v2.1 (cubo de latão 2×2×2 com xadrez de tons) não lia como dial. Falta validação no jogo: [README](../blockbench/dial-module-1x1/README.md) |
+| Attitude Indicator 3×3 | **v1 em 2026-12-07** (modelo próprio, não o 2×2 esticado: cunha de 5 cubos 14×12×15 + viseira, mesma pintura do 2×2 v3 redesenhada; tela 14×12 com lente 12×10; placa de 2 cubos 14×3×14 com 2 px de moldura acima e abaixo da lente; atlas 64×64, 100% na paleta). O item usa a placa (sem medidor de bolso próprio). Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/attitude-indicator-3x3-module/README.md) |
 | Gauge 2×1 | **v1 mínima em 2026-12-06** (carcaça 10×4×2 de metal escuro com aro de latão em volta de uma lente escura 8×2; a barra é display aceso desenhado pelo renderer em latão/âmbar/vermelho; 1 cubo, atlas 16×16). Provisória: será redesenhada. Falta validação no jogo: [README](../blockbench/gauge-module-2x1/README.md) |
 
 Variantes de tamanho de um módulo (como a lâmpada 2×1) são modelos próprios, nunca
@@ -574,20 +577,27 @@ Valem independentemente da estética:
 As telas do mod (Avionics Computer, mesa, módulos) seguem a HUD fixa do inspector do
 Exotic Pets (`../pets/.../client/inspector/PetInspectorHud.java`): **limpas, sem ruído**.
 
-- Painel escuro da paleta `UiTheme.DARK` da R-UI Lib, quase opaco, contorno de 1 px e
-  **faixa de acento de 2 px** à esquerda. A faixa toma a cor do estado quando há um
-  (âmbar em atenção/INOP, vermelho em alerta).
-- Cabeçalho: título à esquerda, metadado discreto à direita. Logo abaixo, uma linha de
+- **Tema do mod `FbiTheme`** (2026-12-07, beta 5; substitui o `UiTheme.DARK` da R-UI Lib):
+  painel de ferro escuro quase opaco (`#262628`) numa **moldura de latão** com bisel (latão
+  aceso em cima e à esquerda, sombra `#724731` embaixo e à direita) e dois rebites nos cantos
+  da direita; **faixa de acento de 2 px** à esquerda, na cor do estado quando há um (âmbar em
+  atenção/INOP, vermelho em alerta). Texto pergaminho (`#F6EDD8`), apagado em lona
+  (`#B6AEA1`), cantos retos. Mesmo tema em todas as telas e nos rótulos do mundo.
+- Cabeçalho numa **placa de título** de metal com régua de latão embaixo e um **soquete de
+  status** à esquerda do título, na cor do acento (latão claro quando não há estado): título à
+  esquerda, metadado discreto à direita. Logo abaixo, uma linha de
   destaque (`»`) com o estado que importa agora.
-- Seções com título curto em maiúsculas, cor apagada, separadas por divisor fino.
+- Seções com título curto em maiúsculas, em latão, separadas por divisor fino.
   Espaçamento padrão (decisão de 2026-12-04): o `Divider` da R-UI Lib com 4 px livres acima e
   abaixo do traço (prop de espaçamento, `Insets`) e 2 px extras abaixo do título da seção.
 - Painel mais alto que a tela encolhe até 85%; se ainda não couber, rola com a roda do mouse
   ou pela barra lateral (`HudViewport`). O respiro entre seções não é comprimido para caber.
 - Linhas: rótulo apagado à esquerda, valor alinhado à direita, cortado com reticências.
 - Valor que acabou de mudar acende na cor de aviso e esmaece.
-- Cores só com função: sucesso, aviso, erro. Nada de ícones, caixas decorativas ou texto
-  de ajuda permanente; dica só em tooltip.
+- Cores só com função: sucesso, aviso, erro. A moldura, a placa e o soquete do tema são a
+  única decoração: nada de ícones, outras caixas decorativas ou texto de ajuda permanente;
+  dica só em tooltip. Botões têm bisel de ferro e contorno de latão no hover; barras de
+  rolagem, polegar de latão.
 - Ações são poucas, no rodapé, e aplicam na hora: sem Salvar/Cancelar.
 - Escolhas de lista usam o radio da R-UI Lib (`UiPaint.radio`, `Radio.INDICATOR` = 8 px),
   nunca os glifos `●`/`○`, que têm larguras diferentes e fazem o texto pular. A marca tem o

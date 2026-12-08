@@ -87,7 +87,7 @@ abstract class HudScreen extends Screen {
         int thumbTop = top + Math.round((bottom - top - thumb) * viewport.scroll() / (float) viewport.maxScroll());
         graphics.fill(left, top, left + 2, bottom, palette.divider());
         graphics.fill(left, thumbTop, left + 2, thumbTop + thumb,
-                panelBar.contains(mouseX, mouseY) ? palette.text() : palette.mutedText());
+                panelBar.contains(mouseX, mouseY) ? FbiTheme.BRASS_BRIGHT : FbiTheme.BRASS);
     }
 
     @Override
