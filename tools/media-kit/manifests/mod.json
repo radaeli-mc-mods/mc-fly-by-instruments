@@ -4,7 +4,7 @@
     "logo": {
       "layout": "banner",
       "title": "Aeronautics: Fly by Instruments",
-      "description": "An addon for Create Aeronautics with sensors, cockpit instruments and ground proximity warnings for your airships.",
+      "description": "An addon for Create Aeronautics with sensors, cockpit instruments, ground proximity and systems warnings for your airships.",
       "image": "../../../docs/gallery/logo.png",
       "imageSize": "340px",
       "alt": "Fly by Instruments logo: an Avionics Computer in front of an artificial horizon",
@@ -13,7 +13,7 @@
     "sensors": {
       "layout": "showcase",
       "title": "Sensors for the hull",
-      "description": "Mount them on the outside of the ship and wire them to your cockpit. The altimeter and the scanners also give out a redstone signal you can use on its own.",
+      "description": "Mount them on the outside of the ship and wire them to your cockpit. The altimeter, the scanners and the System Probe also give out a redstone signal you can use on its own.",
       "columns": 2,
       "entries": [
         {
@@ -39,6 +39,15 @@
           "description": "Reads pitch, bank, heading and vertical speed for the Attitude Indicator and the bank angle warning.",
           "image": "../assets/attitude-reference-unit.png",
           "alt": "Attitude Reference Unit with a miniature airplane inside its glass frame"
+        },
+        {
+          "title": "System Probe",
+          "tag": "New",
+          "size": "compact",
+          "span": 2,
+          "description": "Put it on any tank or battery, from Create or its addons, to watch fluid or FE. It warns at the levels you set, as **Fuel**, **Battery** or any name you choose. Create Stressometers and Speedometers join the network too, through a Wire Connector.",
+          "image": "../assets/system-probe.png",
+          "alt": "System Probe with its brass cap and iron housing"
         }
       ]
     },
@@ -47,30 +56,35 @@
       "title": "Cockpit instruments",
       "description": "Install them on a Modular Table and wire the table to your sensors. Readings and alerts show up right on the panel.",
       "stage": "../assets/cockpit.png",
-      "stageAlt": "Two joined Modular Tables with an Attitude Indicator, FMS, lit warning lamps, a buzzer and the new switch, push button and dial",
-      "columns": 2,
+      "stageAlt": "Three joined Modular Tables with an Attitude Indicator 3×3, an FMS with its compass, cockpit controls, warning lamps, a buzzer and a Gauge Module",
+      "stageHeight": "540px",
+      "columns": 6,
       "entries": [
         {
           "title": "Attitude Indicator",
-          "tag": "2×2",
+          "tag": "2×2 · 3×3",
           "size": "feature",
-          "description": "An artificial horizon fed by the Attitude Reference Unit. Adds height above ground with a Radar Altimeter and airspeed with a Velocity Sensor.",
+          "span": 3,
+          "description": "An artificial horizon fed by the Attitude Reference Unit, with airspeed and height above ground from your sensors. The 3×3 fills a whole table with a numbered pitch ladder. Day, Night or Auto display.",
           "image": "../assets/attitude-indicator.png",
-          "alt": "Attitude Indicator module showing an artificial horizon and altitude"
+          "alt": "Attitude Indicator 3×3 beside the 2×2 module, both showing the horizon, airspeed and altitude"
         },
         {
           "title": "Flight Management System",
           "tag": "2×3",
           "size": "feature",
-          "description": "Save waypoints and pick where to fly. The compass points to the active one, and a linked FMS Compass steers a Navigation Table toward it.",
+          "span": 3,
+          "description": "Save waypoints and pick where to fly. A compass card shows the bearing from north or from the nose, and a linked FMS Compass steers a Navigation Table toward it.",
           "image": "../assets/fms.png",
-          "alt": "FMS module displaying its compass, beside a linked FMS Compass item"
+          "alt": "FMS module with its compass card and brass waypoint bug, beside a linked FMS Compass item"
         },
         {
           "title": "Warning Lamps",
           "tag": "1×1 · 2×1",
           "size": "compact",
-          "description": "Pick the GPWS warning, caution or function each lamp shows. Click a lit lamp to acknowledge.",
+          "card": "stack",
+          "span": 2,
+          "description": "Show a GPWS or Systems alert, a Redstone Link signal or your own Lua. Click a lit lamp to acknowledge.",
           "image": "../assets/warning-lamps.png",
           "alt": "Red and amber warning lamps, including the wider two-cell lamp"
         },
@@ -78,9 +92,21 @@
           "title": "Buzzer",
           "tag": "1×1",
           "size": "compact",
+          "card": "stack",
+          "span": 2,
           "description": "Fast beeps for warnings, slow beeps for cautions. Sound on every alert or only on warnings.",
           "image": "../assets/buzzer.png",
           "alt": "Buzzer module in its brass and industrial iron housing"
+        },
+        {
+          "title": "Gauge Module",
+          "tag": "2×1",
+          "size": "compact",
+          "card": "stack",
+          "span": 2,
+          "description": "A lit bar for a System Probe, Stressometer or Speedometer that turns amber and red with the alert.",
+          "image": "../assets/gauge-module.png",
+          "alt": "Two Gauge Modules, one at caution in amber and one at warning in red"
         }
       ]
     },
@@ -110,10 +136,39 @@
         }
       ]
     },
+    "customization": {
+      "layout": "showcase",
+      "title": "Make it yours",
+      "description": "Pick a finish and a shape for every module, dress the table in your ship's blocks and hang the panel where you need it.",
+      "stage": "../assets/model-shapes.png",
+      "stageAlt": "Two Modular Tables with a brass Attitude Indicator, jewel lamps, an annunciator, a horn buzzer, a guarded switch, a mushroom button, a chicken head knob and a needle gauge",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Module models",
+          "description": "Press **Model** on a module screen for a Brass, Andesite or Industrial Iron finish, or a shape of its own: jewel lens, horn, guarded switch, needle gauge and more.",
+          "image": "../assets/model-finishes.png",
+          "alt": "Toggle Switch in the Standard, Classic Brass, Andesite and Industrial Iron finishes"
+        },
+        {
+          "title": "Copycat Modular Table",
+          "description": "A Modular Table you dress like a Create copycat: click one block onto the rim and another onto the top. It joins regular tables in one panel.",
+          "image": "../assets/copycat-table.png",
+          "alt": "Empty Copycat Modular Table in Create's copycat base beside one dressed in oak and industrial iron"
+        },
+        {
+          "title": "Table Holder",
+          "description": "A pedestal for floors, walls and ceilings. One holder carries a whole joined panel, even over empty space, and links it to the avionics network.",
+          "image": "../assets/table-holder.png",
+          "alt": "Table Holder under one of two joined Modular Tables, the other held over empty space"
+        }
+      ],
+      "stageHeight": "520px"
+    },
     "system": {
       "layout": "showcase",
       "title": "Wire it together",
-      "description": "Avionics Wire carries every sensor reading to the Avionics Computer. It raises the GPWS alerts and sends them to every Modular Table on the network.",
+      "description": "Avionics Wire carries every sensor reading to the Avionics Computer. It raises the alerts and sends them to every Modular Table on the network.",
       "stage": "../assets/wiring.png",
       "stageAlt": "Avionics Computer wired through two supports to a Terrain Scanner",
       "columns": 3,
@@ -127,7 +182,7 @@
         },
         {
           "title": "Avionics Computer",
-          "description": "Finds every sensor on its network and raises terrain, pull up, sink rate, don't sink, too low and bank angle alerts.",
+          "description": "Finds every sensor on its network. Raises GPWS alerts (terrain, pull up, sink rate, too low, bank angle) and Systems alerts (overstress, fuel, battery).",
           "image": "../assets/avionics-computer.png",
           "alt": "Avionics Computer displaying a red warning"
         },
@@ -142,27 +197,33 @@
     },
     "computer-craft": {
       "layout": "banner",
-      "title": "Program it with CC:Tweaked",
-      "description": "Sensors, the Avionics Computer and the Modular Table are all peripherals. Read alerts, run the panel and build your own displays in Lua.",
+      "title": "Works with Create and CC:Tweaked",
+      "description": "Send readings to signs, Display Boards and Nixie Tubes with a Display Link. Every block is also a Lua peripheral: react to alerts, drive the lamps and read the controls.",
       "image": "../assets/computer-craft.png",
       "imageSize": "260px",
       "alt": "CC:Tweaked Advanced Computer",
+      "chips": [
+        "Display Link",
+        "Redstone Link",
+        "Lua peripherals",
+        "Alert events"
+      ],
       "code": {
-        "title": "gpws.lua",
+        "title": "pull-up.lua",
         "lines": [
-          "local gpws  = peripheral.find(\"avionics_computer\")",
-          "local radar = peripheral.find(\"radar_altimeter\")",
+          "local p = peripheral.find(\"modular_table\")",
+          "local function lamp(on) -- Lua lamp at 0, 0",
+          "  if on then",
+          "    p.setLampState(0, 0, true, \"red\", \"fast\", 15)",
+          "  else p.clearLampState(0, 0) end",
+          "end",
           "",
           "while true do",
-          "  local agl = radar.getReading().value",
-          "  local pullUp = gpws.getAlerts().pull_up",
-          "  term.clear()",
-          "  term.setCursorPos(1, 1)",
-          "  print(\"AGL\", agl or \"--\")",
-          "  if pullUp.state == \"active\" then",
-          "    print(\"PULL UP\")",
+          "  local _, _, fn, _, sev =",
+          "    os.pullEvent(\"gpws_alert_changed\")",
+          "  if fn == \"pull_up\" then",
+          "    lamp(sev == \"warning\")",
           "  end",
-          "  sleep(0.25)",
           "end"
         ]
       }

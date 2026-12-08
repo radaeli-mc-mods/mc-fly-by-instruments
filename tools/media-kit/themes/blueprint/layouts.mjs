@@ -4,7 +4,7 @@
 //   section: title, description, stage?, stageAlt?, stageHeight?, columns (default 2), note?
 //   entry:   title, description, image, alt, size? ("feature" | "compact"), tag?, chips?[], card?
 //   A feature panel stacks the render above its text; a compact one puts it beside the text.
-//   card ("stack" | "row") overrides that per entry.
+//   card ("stack" | "row") overrides that per entry; span (default 1) widens a panel over grid columns.
 // banner:   one wide panel with an image beside the text, optional chips and a code panel.
 //   section: title, description, image, alt, chips?[], code?{ title, lines[] }, imageSize?, pixelated?
 //   pixelated scales a small source image with hard pixel edges, at the art size.
@@ -66,7 +66,10 @@ export default {
         // Stacked panels carry the tag (a footprint such as 2×3) in the slot corner, row panels beside the name.
         const tag = e.tag ? `<span class="tag">${h.esc(e.tag)}</span>` : "";
         const stacked = card === "stack";
-        return `<article class="panel ${card} ${size}"><div class="slot">${stacked ? tag : ""}${await picture(e.image, e.alt ?? e.title, h)}</div><div class="body"><div class="name"><h2>${h.rich(e.title)}</h2>${stacked ? "" : tag}</div><p>${h.rich(e.description)}</p>${chips(e.chips, `${at}.chips`, h)}</div></article>`;
+        const span = Number(e.span ?? 1);
+        if (!Number.isInteger(span) || span < 1) throw Error(`${at}.span is invalid`);
+        const spanStyle = span > 1 ? ` style="--span:${span}"` : "";
+        return `<article class="panel ${card} ${size}"${spanStyle}><div class="slot">${stacked ? tag : ""}${await picture(e.image, e.alt ?? e.title, h)}</div><div class="body"><div class="name"><h2>${h.rich(e.title)}</h2>${stacked ? "" : tag}</div><p>${h.rich(e.description)}</p>${chips(e.chips, `${at}.chips`, h)}</div></article>`;
       }),
     );
     const stageHeight = s.stageHeight

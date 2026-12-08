@@ -1,11 +1,12 @@
 {
-  "renderer": "Project model rasterizer; FMS static geometry; original Java attitude layout",
+  "renderer": "Project model rasterizer; FMS compass ported from FmsCompassRenderer; original Java attitude layout (2x2 and 3x3)",
   "sample": {
     "pitchDegrees": 4,
     "rollDegrees": 18,
     "altitudeBlocks": 128,
+    "speed": 24,
     "fmsHeadingDegrees": 30,
-    "waypointBearingDegrees": 40
+    "waypointBearingDegrees": 70
   },
   "artwork": "Project models belong to this mod. Create/Minecraft textures and CC:Tweaked artwork belong to their respective authors. Source JARs and third-party texture copies are not bundled.",
   "sources": [
@@ -30,32 +31,52 @@
       "sha256": "b1f1b9ef10081ebabb54b394bb4ff6eef73b1723ee8f3e188604414e7dfd043e"
     },
     {
+      "file": "reference/create-textures/copycat_base.png",
+      "sha256": "43e8eb417fd683615d9b3c605e64d6751e4d0732d89e2e3616be78cca124cbd8"
+    },
+    {
       "file": "reference/create-textures/industrial_iron_block.png",
       "sha256": "962b044ebd8849c99d2b8e6a008e194654254d8ed587c182fcb0601d706014bf"
     },
     {
+      "file": "reference/minecraft-textures/stripped_oak_log.png",
+      "sha256": "a0beb15ad3d8223308d5b36a3ee9c3b9c2b5ed9b4fadc7c5bdbc69823dfb1bc2"
+    },
+    {
       "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/AttitudeDisplayLayout.java",
-      "sha256": "7f0a93180c6fce41d436a9a41191cb8d899c750eb9d4d275b1b97176024a6cb1"
+      "sha256": "ea2cbd4731ecdc2aed3393a4d47af9b448e8e54aae9f36af434035ff0bd5d8f5"
     },
     {
       "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/AttitudeDisplayState.java",
       "sha256": "ffeae986d5b0ba7594f4b7940c8972250f3b9631fff726ee3e01528fafd5c5f4"
     },
     {
+      "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/CopycatTableModel.java",
+      "sha256": "def6aec33afc96d5ffbcf194607c0acc5e00270d2b34cc34f003372d564335c7"
+    },
+    {
       "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/FmsCompass.java",
-      "sha256": "49645b391c2a6c04b702f077efb7880ce16a8458fd31dc64876e527ad4c96e5b"
+      "sha256": "6182cbca2359af913ae43e473f248027120a2b18502be6e6e445cbe2c26527ee"
     },
     {
       "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/FmsCompassRenderer.java",
-      "sha256": "8b25c3f2946eed71612d586b890d64d0ef036ce027c2435158117b44d0b73ee9"
+      "sha256": "6f47ac778fe3f22c930579eab1f5d5e77675bf0b0a0a1370a882cda350208e25"
+    },
+    {
+      "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/GaugeModuleRenderer.java",
+      "sha256": "5b59a4e52ac01e4b4e67b6caabce3436e20b1394d497c967ec22ff80f5d9246a"
     },
     {
       "file": "src/main/java/com/radaeli/aeronauticsflybyinstruments/client/ModularTableRenderer.java",
-      "sha256": "0c05a5b10b0b2eadacd67ae23d3a83e5f2b6bcc0ddafe3ebebb008dac60340f3"
+      "sha256": "bbf9061463248b1f8bcaba8e6f35f6a8850c614953939c69e89e797d8e0308ab"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/blockstates/attitude_reference_unit.json",
       "sha256": "c48f39feaaf643e7c7266434cc12942e3c4b2cb191f1ca4242ea544d63d86340"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/attitude_indicator_3x3_desk.json",
+      "sha256": "5dec14b52bbbc810bc0cf6742b83fc702320d44f6ce899fd8d1477bae20b44be"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/attitude_indicator_desk.json",
@@ -71,7 +92,7 @@
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/attitude_reference_unit_glass.json",
-      "sha256": "cd42064a7da156624e6b2916ed18cc6331693bd473da68734ecd0d6575d27dfd"
+      "sha256": "6766b96675a483d8f5875b59f31d877cecb0f764aaaf8d67957e02df33fb7f87"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/attitude_reference_unit_propeller.json",
@@ -83,23 +104,27 @@
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/button_module_1x1_cap_off.json",
-      "sha256": "12b90330acbfaa266d597b900e86ed9e35ce2bfc551fc9eb5873ef6b336e2371"
+      "sha256": "ace970c623b7e3ed6c6cbbec960df478727aaae1d50bff5468217c29c978c362"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/button_module_1x1_housing.json",
-      "sha256": "3c0b5a952eeb740a38e25b7d2f323812f7d114c3fdacbf324768519208b94704"
+      "sha256": "6a01ddceb626358fa7f1652a0d5febad8c603500fa68b37c453a315f5030eba8"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/buzzer_module_1x1.json",
       "sha256": "61de937a11a9e88d07cfad2211f4d6d2db389c81bf53ea07302f4bdda3cd156b"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/copycat_modular_table.json",
+      "sha256": "dccb9d4f6b7a7626e43c870e10df1a2010543cd27f0d63324244c68d34c24866"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/dial_module_1x1_housing.json",
-      "sha256": "5cfb40858841f765f5cc08b9c7be04663b6418f9edc68813e6d97bc211608d9a"
+      "sha256": "5645eefa93b3a38bd206bd442a6a00afa7fbac4794e24a79b4728c6e4403b76a"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/dial_module_1x1_knob.json",
-      "sha256": "abe52c7412f01a85977560763e36251bbbacdae8b1bef30456f205bd4ab8cd30"
+      "sha256": "c24be1018f693afbc44565e91cae85b46bddaa733fbc6db2bace892f94517d77"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/fms_module_2x3.json",
@@ -110,12 +135,20 @@
       "sha256": "9d15d9132cdd9fc1c6387516e66a89e5cdf18c32de8473b8ec00a02912d0572b"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/gauge_module_2x1.json",
+      "sha256": "cc19c91d2151bb0c5313fc5b958f468e3cd4f54b1dae61ea37b05a50748ca8f4"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/lamp_module_1x1_amber_off.json",
       "sha256": "e3ccc8bd0b60ac571be38235fe32641adf67da8895bf728143447ebfae0e3d74"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/lamp_module_1x1_amber_on.json",
       "sha256": "3557e347bbc8612567d767d35fe57ffa4b99de38b3bdc272af5690f68f899b15"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/lamp_module_1x1_off.json",
+      "sha256": "f8488647f79778b5e031366fed4d4106cf6c642c7eb9e9d1cb9924d639627723"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/lamp_module_1x1_on.json",
@@ -135,15 +168,27 @@
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/switch_module_1x1_indicator.json",
-      "sha256": "56f19969e97e8d69bbbf3c9219ff65849ff0121c1f3ff1e2d1c287b6abaeb23f"
+      "sha256": "08725254700709648748c405f3263cebe9a3792136ced093d6763991b51f49d9"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/switch_module_1x1_lever.json",
-      "sha256": "438d5b262752c8acb11a5f24d2ef76b23488df02b516fb03e391483f01f51fe5"
+      "sha256": "c78ce391192ddbf2628b00263a83def811b2547689b7095c4d1311668f5d0742"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/switch_module_1x1_off.json",
+      "sha256": "be186aee13572bb512598c7bb1dd6c9bf8cc6174a3ddbd25c6feef8b4a4305b1"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/switch_module_1x1_on.json",
-      "sha256": "36fdd3f80f7b9ee609db0990ca42202eab2edd7943c20335ff11b481e63fcfec"
+      "sha256": "54c481f29ea131734333063f2e695add8b66e171240ca2dbb93637be4ff74a93"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/system_probe.json",
+      "sha256": "8e5ede802ce7726a4c76eff682c3683ce203fa96c3eab32dd0c79fe0a879715d"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/table_holder.json",
+      "sha256": "d90e2355332aad89f63d4e1ca19b7840fc60b4c9d5e95b285c697b280f2ba4a1"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/terrain_scanner.json",
@@ -154,12 +199,116 @@
       "sha256": "8477a40bcaade803a6fcba4055d614f1540b00ce01b00c515c53c30292407218"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/andesite/switch_module_1x1_indicator.json",
+      "sha256": "eb5e78adbba5dfdf6c2766e5b51251a56900d952bad354b7363119aee2cc5d09"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/andesite/switch_module_1x1_lever.json",
+      "sha256": "85260b9a51d0048f6a4164511141c528baa86f1851c7e435f7f626a5d386a63a"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/andesite/switch_module_1x1_off.json",
+      "sha256": "7c499b992a132a442edde38ccd72641d63c9c811921613fb05af126168217a44"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/andesite/switch_module_1x1_on.json",
+      "sha256": "8b0b18d565aec1a8e1fe72486e9ba2bb1629e40134a1b5ee48f20ccd3dab09b1"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/annunciator/lamp_module_2x1_amber_on.json",
+      "sha256": "005d9c7bef517d1e950db4133392acd41ca02d8121e25c117c618bb903630c81"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/brass/attitude_indicator_desk.json",
+      "sha256": "aafbf06ac2ba1536f887d51142dd369bad3cfbd491719e5e5b6d8670d572763b"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/brass/buzzer_module_1x1.json",
+      "sha256": "a2e8c4472b63bc03a720c6801936b55981a59182f07ce9528e9989366af53b2e"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/brass/gauge_module_2x1.json",
+      "sha256": "d2bebb49815385e96b056a46ab2e1aa6fe3fb9ad6fa993465610fef9b47201b8"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/brass/lamp_module_1x1_on.json",
+      "sha256": "e9bedf8b2aeca8d9c7b95d600732bd7157aed3c97d9b35f55d27a756c362056f"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/brass/switch_module_1x1_lever.json",
+      "sha256": "2279e9b02e1b20f15b8ffee1987979c74bd1eb36bdf2bfdd3d3b0ca1ef08ab84"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/brass/switch_module_1x1_off.json",
+      "sha256": "632c5910832d270d0bc8f65fb7fe00e78e4b3b3f0a22b00c7f1513107ccd5b43"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/chicken_head/dial_module_1x1_housing.json",
+      "sha256": "e9b0092b302c29a3d4a4d724c880a38266f66b4bc836cf02327ffe143ad67a26"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/chicken_head/dial_module_1x1_knob.json",
+      "sha256": "00894f2ff991a4236f6895b762d444ce91eb3f0e02f3fdb665015eecb200cbfb"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/guarded/switch_module_1x1_indicator.json",
+      "sha256": "8022109be6f25771e41f6c7d2378a49aa4e613db3c7e4d6c2509132c03b297be"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/guarded/switch_module_1x1_lever.json",
+      "sha256": "1d585c56ea362beeadf405f4dbbcacf3032a927e5e881ee3c24b63b563f73da6"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/guarded/switch_module_1x1_on.json",
+      "sha256": "33070a9cad4f9d21bf81beee0ccc07bc9e48ccda1f3ddc88665a0416a3a449d4"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/horn/buzzer_module_1x1.json",
+      "sha256": "bd17839992556218b546cbcf13daa7b4cd9f4a83fc745a3aa5739109b85ad3bc"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/industrial/switch_module_1x1_lever.json",
+      "sha256": "6b9d51e6b8538afe2323aba228931a99808c3e7aafb74c8adad5a7284ffb84c8"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/industrial/switch_module_1x1_off.json",
+      "sha256": "1cd1a2a68dcbc17873ae40f1b444f14af5db8e3be012dbccfe89cebd63f4c11d"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/jewel/lamp_module_1x1_amber_on.json",
+      "sha256": "391acb947ca8ead453a655adfe5a70fbf167f6c77d6237bf72e23281b0a589a7"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/jewel/lamp_module_1x1_off.json",
+      "sha256": "e2033f3d71ae924023b7e79fab7ec988ed2be8eba327d91105ad2077069775cd"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/jewel/lamp_module_1x1_on.json",
+      "sha256": "718c5270eeeca462e97e7779be582230571fdf05c8f4160ced7357588ff1e817"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/mushroom/button_module_1x1_cap_off.json",
+      "sha256": "e950630bf4df5a6aeba28e29ee97b1e4e3af531949bbe57ffc615a4843b7467c"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/mushroom/button_module_1x1_housing.json",
+      "sha256": "8cbdddc836fea79972b03a9a5c296a5a97e22c25e46d1ffcb50d23cf640cbd5f"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/variants/needle/gauge_module_2x1.json",
+      "sha256": "c7028c04a94127769cb6060eb5c5266157b0a7f97218f35629c49418ca182108"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/wire_connector.json",
       "sha256": "d0195d0473a1834c9b446f5753081fdab4c52fba858d0b5afa6823c616d55fbe"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/models/block/wire_support.json",
       "sha256": "0dbc0410663bf2d5b291914fe3c13337f5d1f1ed35493a5ed22a696c1468b0dc"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/attitude_indicator_3x3_module.png",
+      "sha256": "b25193372f603bd17aa1ea3a4b7ba4bfcc35b9249797e04e0749b8b881c292b6"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/attitude_indicator_module.png",
@@ -208,6 +357,10 @@
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/fms_navigator_linked.png",
       "sha256": "5984b55d025c111ee4a331a8c428beec0df09918b99963a6ede9b7935abe0713"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/gauge_module.png",
+      "sha256": "7ca866622992f6bc7c5629e2236ec0a8a37289f5880bfef74f94ca4c395db6db"
     },
     {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/lamp_filament_off.png",
@@ -262,6 +415,14 @@
       "sha256": "14564e074aa3b319865408687f0669010f3a8413e819b10b6451e4059ad07536"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/system_probe.png",
+      "sha256": "5105c584083dd7d90ce880ef9db1a8a823adfeafa4e7d4169b726b49927cae8a"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/table_holder.png",
+      "sha256": "6dcef2717bb14245efd6d2d06ed552c8c2cf13632db0cf79f4c827ea5d6b8d39"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/terrain_scanner.png",
       "sha256": "770106d9b3421404f4f5762679cc3f1a611b762cd8664ac561028e04144d6a18"
     },
@@ -278,6 +439,98 @@
       "sha256": "9a502035cd6a65a97a57e3f8353234574346cc30243ac2c70d24ea6931f2995e"
     },
     {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/andesite/switch_module.png",
+      "sha256": "cec8ba176cf3ffce2c817ba3d12050c5f1ea243e8c02710248a7b676de968f39"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/andesite/switch_module_on.png",
+      "sha256": "27ee7845aa3e9b11885dd8ee52fcc352ab5d56a1222d0c895ae134ec2b8ceafd"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/annunciator/lamp_filament_on_amber.png",
+      "sha256": "a4eadec7f1c6ada9bb76b6bb81f59ee52479980678c49b60cecc4a38863b1931"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/annunciator/lamp_glass_amber.png",
+      "sha256": "73c9e9ffeb22216a674d4e64d0b833861276f78a8d3d05d4fbf4c3adcf1c672d"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/annunciator/lamp_socket.png",
+      "sha256": "3cc0182e396174df5d90b7c86e44a1dc2cb643b8a03456c30f6414e090d7fd24"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/brass/attitude_indicator_module.png",
+      "sha256": "a9ccafe491763339e3d76a0c7e0a44134210b13db6e771e52a0da9b449c95dda"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/brass/buzzer_module.png",
+      "sha256": "93313aec6ed659dc3bb03b800d7f1e179261fbc527a5ff207261910d7614bd80"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/brass/gauge_module.png",
+      "sha256": "22f27b70e20a4370a5e6594fd0e574921ecbad9d31c60e5fec4fdb3f7a01b927"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/brass/lamp_socket.png",
+      "sha256": "d3f1685ab9ae76e3e6505edd5f5a5cb31a58d10cf9c74457b8156b58a5706ca0"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/brass/switch_module.png",
+      "sha256": "3b4e40706ff07650f1fe22eaee71f2752a63c19392669e24548a98edd8701ad9"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/chicken_head/dial_module.png",
+      "sha256": "acd7f9208b4e13de72271a8b2f50f86bdb2a83c2f5955519fe8231ecebad6989"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/guarded/switch_module.png",
+      "sha256": "26dfacf63a57f19811c4a170c19ba84e113eb91547f53f59515abe91254efc65"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/guarded/switch_module_on.png",
+      "sha256": "9df2a504de625bf4bfb5fed8a36dadc2a3098ebf6840bb1694f90c03e7b93a10"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/horn/buzzer_module.png",
+      "sha256": "61c5d11b84e00d0059922a7efe8c1364175caacdc717f795f7a8fb15646c662d"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/industrial/switch_module.png",
+      "sha256": "8809ce4150c0a91b65a10239f0ac371011d569b1ff70b5ca9db1ce1b30ffade5"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/jewel/lamp_filament_off.png",
+      "sha256": "6f765ae3f9f640da9c6aaf99e567c766def320978eb87abe9d25b9151f5b7b4a"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/jewel/lamp_filament_on.png",
+      "sha256": "43a2c303f36328e47e343876fafe7384fead2925079a257a74a26cfe49e8fc10"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/jewel/lamp_filament_on_amber.png",
+      "sha256": "6cf76fa34b1eac98835ca412c60237fafb963d9db834dad5e979c33ca1d685fd"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/jewel/lamp_glass_amber.png",
+      "sha256": "c33bde3e4529fcb2b0a93408c8fcd277dc8fbfd8f507e86ea08a7e583c3e9b24"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/jewel/lamp_glass_red.png",
+      "sha256": "60ff889888006c168a5eefa05f5c63a2a2d952f379ed36323d974b6098d2e320"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/jewel/lamp_socket.png",
+      "sha256": "233e63b56f458f488892bbe07048b330f9d6943dacf3c2c8e8d71027aae581a4"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/mushroom/button_module.png",
+      "sha256": "09c13fcb804ddc373100c9500fa5a1441cfe3e75fca67d04b75c2e3c50b2206d"
+    },
+    {
+      "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/variants/needle/gauge_module.png",
+      "sha256": "b17e6ee20ba918a1e1225613ac65a02ff2c4b1eb85e5b09d0df7f132ecd4db85"
+    },
+    {
       "file": "src/main/resources/assets/aeronautics_fly_by_instruments/textures/block/wire_connector.png",
       "sha256": "0e50c74b2f33a6d09d0f79dd056909b150e4b35c1f776d0b3777b814d8fb7b9a"
     },
@@ -291,11 +544,11 @@
     },
     {
       "file": "tools/media-kit/DisplaySnapshot.java",
-      "sha256": "448e993ffb1372cc40fe692db328884db03aea1d000dfe0cae2c00058019ffb0"
+      "sha256": "3d974d979d4dd3f9f4780e46ada1281093ba07751b868195163ad6fd194291cd"
     },
     {
       "file": "tools/media-kit/prepare-assets.mjs",
-      "sha256": "0177a3240a7930445f1ccf30014359503dd4a8673c68a9b3c562693b4f765d57"
+      "sha256": "c42f7283f68edfd248cbdec195f6a8759d4ef590a5596bf31b92a1c0804d6a6a"
     }
   ],
   "outputs": [
@@ -325,15 +578,15 @@
     },
     {
       "file": "attitude-indicator.png",
-      "width": 398,
-      "height": 388,
-      "sha256": "dec968756b07ce46e8e3c2f167f5f4611c7fc58535a2aa949b05629de19a1b2c"
+      "width": 802,
+      "height": 373,
+      "sha256": "1c4359a047c32565689c4e12c1317113624ff03533b71ff1e949eeebfef25db1"
     },
     {
       "file": "fms.png",
       "width": 614,
       "height": 358,
-      "sha256": "c4b1fadbb30d5fa6c5768e40ac6183030a248e3bb6a2023ec5527b07950929e2"
+      "sha256": "29d8d9e1440056b32aeec4999010efe51b95f0ed89d8d6e3fb5943b3667bcc55"
     },
     {
       "file": "warning-lamps.png",
@@ -346,6 +599,18 @@
       "width": 234,
       "height": 205,
       "sha256": "215c17d279133698e71886789967880a4709ff3c25969bdc994feb0fd0466f9b"
+    },
+    {
+      "file": "gauge-module.png",
+      "width": 460,
+      "height": 377,
+      "sha256": "b429fa3612a118d9099264d5aeb0d8d02a3f6323c3c0ab22b3d54d7aa8879a5c"
+    },
+    {
+      "file": "system-probe.png",
+      "width": 465,
+      "height": 352,
+      "sha256": "9d7a791f2f677bd0715986f9199cb13f00ce10ff7b15391acb2a5eb1bcf92d58"
     },
     {
       "file": "modular-table.png",
@@ -379,9 +644,33 @@
     },
     {
       "file": "cockpit.png",
-      "width": 825,
-      "height": 481,
-      "sha256": "6d6006bddd224d3b74bea51af211cd195d19a5d9ee4e20a8cb8d1360df6e7202"
+      "width": 1475,
+      "height": 674,
+      "sha256": "0a5228ef70e7efc11177586ccd7bff9e34b56d27f359d768a31c8cd6ef96842b"
+    },
+    {
+      "file": "model-finishes.png",
+      "width": 874,
+      "height": 291,
+      "sha256": "04e97367ef8f2a7b0407d05e403c64b2398bcac42e72c95b5ade3de7cbe97670"
+    },
+    {
+      "file": "model-shapes.png",
+      "width": 953,
+      "height": 557,
+      "sha256": "dd506643fde6af07ebf94887f732aa384998ba5bc5cb063c8587b4be8987fbee"
+    },
+    {
+      "file": "copycat-table.png",
+      "width": 729,
+      "height": 406,
+      "sha256": "e3032564091c830b27bff200d727b098d1eb530087bb49eb75f1d2c60adb852e"
+    },
+    {
+      "file": "table-holder.png",
+      "width": 598,
+      "height": 507,
+      "sha256": "170a0e5536bb6f68bdcad425be0ebc6d7c4ceae4a84ca89312ca762d5656c07a"
     },
     {
       "file": "wire-nodes.png",
