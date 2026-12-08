@@ -5,6 +5,14 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0-beta.6] - 2026-12-08
+
+### Added
+
+- Added **module models**: every table module has new finishes and most also a new shape, picked from the **Model** button on its screen with a 3D preview.
+- Added the craftable **Copycat Modular Table**, a Modular Table whose rim and top can each be dressed in a block of your choice, with its own Ponder scene.
+- Added the craftable **Table Holder**, a support for floors, walls and ceilings that holds whole panels, even over empty space, and connects them to the avionics network, with its own Ponder scene.
+
 ## [0.5.0-beta.5] - 2026-12-08
 
 ### Added
