@@ -49,6 +49,18 @@ public final class ModularTableModels {
         return ResourceLocation.fromNamespaceAndPath(AeronauticsFlyByInstruments.MOD_ID, "block/" + name);
     }
 
+    /**
+     * The {@code facing} of a block model variant. The variant lists every property of the state, sorted by name
+     * ({@code "facing=north,light=0"}), so the facing is one entry among others, not the whole string.
+     */
+    @Nullable
+    static Direction facing(String variant) {
+        for (var entry : variant.split(",")) {
+            if (entry.startsWith("facing=")) return Direction.byName(entry.substring("facing=".length()));
+        }
+        return null;
+    }
+
     private static void wrapModels(ModelEvent.ModifyBakingResult event) {
         Map<TableConnections.Tile, TextureAtlasSprite> tiles = new EnumMap<>(TableConnections.Tile.class);
         for (var tile : TableConnections.Tile.values()) {
@@ -57,16 +69,13 @@ public final class ModularTableModels {
         }
         var tableId = ModBlocks.MODULAR_TABLE_BASE.getId();
         var copycatId = ModBlocks.COPYCAT_MODULAR_TABLE.getId();
-        var copycatTop = event.getTextureGetter().apply(new Material(InventoryMenu.BLOCK_ATLAS,
-                texture("copycat_modular_table_top")));
         event.getModels().replaceAll((id, baked) -> {
             if (id.getVariant().equals("inventory")) return baked;
             if (id.id().equals(tableId)) return new TableModel(baked, tiles);
             if (id.id().equals(copycatId)) {
-                // The blockstate only turns the model: the variant ("facing=north") names the face of the front.
-                var facing = id.getVariant().startsWith("facing=")
-                        ? Direction.byName(id.getVariant().substring("facing=".length())) : null;
-                return facing == null ? baked : new CopycatTableModel(baked, facing, copycatTop);
+                // The blockstate only turns the model: the facing in the variant names the face of the front.
+                var facing = facing(id.getVariant());
+                return facing == null ? baked : new CopycatTableModel(baked, facing);
             }
             return baked;
         });

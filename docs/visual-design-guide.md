@@ -446,9 +446,11 @@ modelo do cliente, sem estados de bloco extras. O miolo é função só do pixel
 tem arremate nas pontas, para emendar sem costura. Referência de implementação:
 [base da mesa](../blockbench/modular-table-base/README.md).
 
-**Mesa copycat (beta 6):** o visual vazio é um **copycat base opaco em andesito** (moldura de 2 px com X no miolo, nossa
-textura), nunca o `copycat_base` do Create, que tem miolo transparente: a mesa não pode ficar vazada sob os módulos.
-O material só troca as regiões de aro e tampo; geometria igual à da base ([README](../blockbench/copycat-modular-table/README.md)).
+**Mesa copycat (beta 6):** o visual vazio é o próprio `create:block/copycat_base` do Create, referenciado por id e
+recortado (`cutout`, miolo vazado), como nos copycats do Create, do Copycats+ e do Aeroworks; decisão do autor em
+2026-12-08, que revoga o "copycat base opaco" anterior. A laje fina segue o `copycat_base/panel.json` do Create
+(faixas de 2 px com as bordas de cima e de baixo da textura). O material só troca as regiões de aro e tampo, com
+texturas conectadas entre mesas unidas; geometria igual à da base ([README](../blockbench/copycat-modular-table/README.md)).
 **Table Holder:** pedestal de ferro industrial + pescoço de latão, flange de ferro recuada sob a mesa (uma flange de
 latão emendava com a borda e lia como mesa mais grossa) e sockets rentes à face ([README](../blockbench/table-holder/README.md)).
 

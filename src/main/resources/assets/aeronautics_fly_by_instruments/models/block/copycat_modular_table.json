@@ -2,15 +2,14 @@
   "credit": "Made with Blockbench for Aeronautics: Fly by Instruments",
   "parent": "minecraft:block/block",
   "ambientocclusion": true,
+  "render_type": "minecraft:cutout",
   "textures": {
-    "0": "aeronautics_fly_by_instruments:block/copycat_modular_table",
-    "1": "aeronautics_fly_by_instruments:block/copycat_modular_table_top",
-    "2": "aeronautics_fly_by_instruments:block/copycat_modular_table_side",
-    "particle": "aeronautics_fly_by_instruments:block/copycat_modular_table"
+    "0": "create:block/copycat_base",
+    "particle": "create:block/copycat_base"
   },
   "elements": [
     {
-      "name": "table",
+      "name": "back_band",
       "from": [
         0,
         0,
@@ -18,50 +17,41 @@
       ],
       "to": [
         16,
-        4,
+        2,
         16
       ],
       "faces": {
         "north": {
           "uv": [
             0,
-            12,
+            14,
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#0"
         },
         "east": {
           "uv": [
             0,
-            12,
+            14,
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#0"
         },
         "south": {
           "uv": [
             0,
-            12,
+            14,
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#0"
         },
         "west": {
           "uv": [
             0,
-            12,
-            16,
-            16
-          ],
-          "texture": "#2"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
+            14,
             16,
             16
           ],
@@ -74,8 +64,68 @@
             16,
             16
           ],
-          "texture": "#1",
+          "texture": "#0",
           "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "front_band",
+      "from": [
+        0,
+        2,
+        0
+      ],
+      "to": [
+        16,
+        4,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0"
         }
       }
     }
