@@ -54,6 +54,33 @@ controla também o alcance: até 16 blocos a 100%, reduzindo proporcionalmente.
 Sua fonte
 editável está em [Blockbench: buzzer 1×1](../blockbench/buzzer-module-1x1/README.md).
 
+## Controles: Chave, Botão e Dial
+
+Três módulos 1×1 deixam o piloto operar a aeronave pela mesa. Clique direito
+aciona; Shift + clique direito abre a configuração (as escolhas aplicam na hora).
+Os três funcionam em qualquer face da mesa e em painéis unidos.
+
+| Módulo | Ação ao acionar | Modos |
+| --- | --- | --- |
+| **Toggle Switch** (`switch`) | Alterna ON ↔ OFF | **Redstone Link** (15 ligado, 0 desligado; pode ser invertido), **Inibir GPWS** (uma função, como `too_low`, ou `all`, no Avionics Computer da rede da mesa), **Lua** (só estado e evento) |
+| **Pushbutton** (`button`) | Pressiona e volta sozinho | **Silenciar painel** (padrão), **Autoteste GPWS** (ou teste do painel sem computador), **FMS: próximo waypoint**, **FMS: limpar destino**, **Pulso de Redstone Link** (5–40 ticks), **Lua** |
+| **Dial Knob** (`dial`) | Avança um passo (volta a 0 depois do último); scroll mirando nele gira nos dois sentidos | **Redstone Link analógico** (valor do passo, 2–15 passos), **Sensibilidade GPWS** (0 LOW, 1 NORMAL, 2 HIGH), **Lua** |
+
+- O Redstone Link usa o mesmo par de itens de frequência do Create que os
+  sensores; o transmissor some da rede quando o módulo é removido, trocado de
+  modo ou a mesa é descarregada.
+- Inibir GPWS e Sensibilidade agem no Avionics Computer ligado à mesa (por fio,
+  Table Holder ou acoplado). Sem computador, a ação não faz nada; o Autoteste
+  testa só o painel.
+- Os eventos e leituras Lua estão em [CC:Tweaked](#cctweaked)
+  (`getInputs`, `getInputState`, `modular_table_switch_toggled`,
+  `modular_table_button_pressed`, `modular_table_dial_changed`).
+- A troca de modelo (`guarded`, `mushroom`, `chicken_head` e acabamentos) não
+  muda a configuração; veja [variantes dos módulos](module-variants.md).
+- Cena Ponder: **Operando a aeronave pelo painel**. Game tests:
+  `PanelInputGameTests` (Redstone Link real nos três, inibição e sensibilidade
+  num computador acoplado, troca de variante preservando a configuração).
+
 ## Montagem
 
 A mesa vai em qualquer face sólida. Também pode ir em qualquer face do Avionics

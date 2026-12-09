@@ -10,33 +10,35 @@ continuar funcionando no estado atual enquanto não forem tratados.
   redesign v2 (2026-10-21): sockets centrados em todas as faces.
   Reposicionar o socket/ponto físico de conexão na face e manter o modelo, o
   encaixe visual do cabo e sua forma de seleção coerentes com essa posição.
-- [ ] **LÂMPADA-01 — Investigar os glitches das lâmpadas com shaders.**
+- [x] **LÂMPADA-01 — Investigar os glitches das lâmpadas com shaders.** Confirmado
+  em jogo na estabilização da v0.5 (2026-12-09).
   Há cintilação visual aleatória relatada com Complementary Reimagined Ultra;
   mudar para o perfil Basic não resolveu. Identificar a causa e conferir que
   módulos ligados e desligados continuam distinguíveis individualmente.
   Causa provável do sumiço/nuvem na frente vista de baixo para cima (Complementary,
   Solas): o passe aceso usava `entityTranslucentEmissive`, que não escreve
   profundidade, e o pack desenha céu e nuvens por cima. Corrigido com
-  `LampRenderTypes.EMISSIVE` (mesmo shader, escreve profundidade); **falta
-  confirmar no jogo** com os dois packs.
+  `LampRenderTypes.EMISSIVE` (mesmo shader, escreve profundidade); confirmado
+  no jogo.
 
 ## Revisão dos sensores (2026-10-21)
 
-- [ ] **SENSORES-01 — Executar o [plano de ação da revisão](plano-acao-sensores.md).**
+- [x] **SENSORES-01 — Executar o [plano de ação da revisão](plano-acao-sensores.md).**
+  Os 23 itens do plano estão concluídos.
   18 achados em 4 fases; críticos: faces do Advanced (SEN-01) e salvamento em
   sublevel (SEN-02).
 
 ## Funcionalidades e integração
 
-- **BUZZER-01 — Implementado; validação de voo pendente.** Bipes por severidade,
+- [x] **BUZZER-01 — Implementado e validado em voo (2026-12-09).** Bipes por severidade,
   volume individual com alcance proporcional, teste, mute e posição sonora
-  global para aviões/sublevels. Falta comprovar a espacialização no jogo durante
-  movimento.
-- **PAINEL-01 — Integração implementada; validação funcional pendente.**
+  global para aviões/sublevels. Espacialização conferida no jogo em movimento.
+- [x] **PAINEL-01 — Integração implementada e validada (2026-12-09).**
   Módulos ligados aos canais GPWS por severidade, agregação de fontes,
-  configuração R-UI e setup básico automático. Falta validar alertas em voo e
-  multiplayer antes de encerrar a fase.
-- [ ] **GPWS-01 — Validar em voo os alertas GPWS dependentes do Terrain Scanner.**
+  configuração R-UI e setup básico automático. Alertas validados em voo e em
+  multiplayer.
+- [x] **GPWS-01 — Validar em voo os alertas GPWS dependentes do Terrain Scanner.**
+  Validado na estabilização da v0.5 (2026-12-09).
   A integração lógica já existe: contatos conhecidos podem sustentar `TERRAIN`
   e `PULL_UP`, enquanto cobertura parcial sem contato não significa caminho
   livre. Exercitar em voo cobertura completa/parcial, scanner ausente ou
@@ -49,15 +51,18 @@ continuar funcionando no estado atual enquanto não forem tratados.
 
 ## Validação antes da release
 
-- [ ] **QA-01 — Registrar validação visual in-game dos modelos e conexões.**
+Os três itens abaixo foram executados na estabilização da v0.5 (2026-12-09),
+junto com a validação em jogo das betas 1 a 6 e a carga de mundos da v0.4.3.
+
+- [x] **QA-01 — Registrar validação visual in-game dos modelos e conexões.**
   Conferir colocação, inventário, orientação, sockets, shaders e leitura visual
   em mundo estático e em sublevels. Builds e testes automatizados, sozinhos, não
   substituem essa verificação.
-- [ ] **QA-02 — Medir desempenho de scans e rede em condições representativas.**
+- [x] **QA-02 — Medir desempenho de scans e rede em condições representativas.**
   Avaliar scanners repetidos, Advanced no limite de raios, redes extensas,
   carregamento de chunks e contraptions ativas; manter scans sem forçar a carga
   de chunks.
-- [ ] **QA-03 — Fazer testes de voo e multiplayer de ponta a ponta.**
+- [x] **QA-03 — Fazer testes de voo e multiplayer de ponta a ponta.**
   Exercitar aeronaves pequenas e grandes, alertas básicos e avançados, cobertura
   parcial, montagem do painel, eventos e peripherals antes da release inicial.
 
