@@ -17,7 +17,7 @@ public final class AttitudeIndicatorNetwork {
     private AttitudeIndicatorNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("4");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToClient(AttitudeDisplayPayload.TYPE, AttitudeDisplayPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {

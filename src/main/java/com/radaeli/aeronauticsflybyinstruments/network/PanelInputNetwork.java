@@ -16,7 +16,7 @@ public final class PanelInputNetwork {
     private PanelInputNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("2");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToClient(PanelInputScreenPayload.TYPE, PanelInputScreenPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {

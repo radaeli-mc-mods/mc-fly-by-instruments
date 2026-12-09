@@ -26,7 +26,7 @@ public final class WireNetwork {
     private WireNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToServer(WiringStatusRequestPayload.TYPE, WiringStatusRequestPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player) answerStatus(player, payload);
