@@ -17,6 +17,7 @@ Hover a supported item in your inventory and hold the **Ponder** key shown by Cr
 | Building your first GPWS protection | Avionics Computer, Modular Table |
 | Expanding protection with scanners | Avionics Computer, either Terrain Scanner |
 | Building a modular cockpit panel | Modular Table, lamps, buzzer, FMS |
+| Operating the aircraft from the panel | Toggle Switch, Pushbutton, Dial Knob |
 | Holding tables with a Table Holder | Table Holder, Modular Table |
 | Dressing a Copycat Modular Table | Copycat Modular Table, Modular Table |
 | Understanding and silencing alerts | Avionics Computer, lamps, buzzer |
@@ -63,6 +64,7 @@ Passe o mouse sobre um item compatível no inventário e segure a tecla **Ponder
 | Montando sua primeira proteção GPWS | Avionics Computer, Modular Table |
 | Ampliando a proteção com scanners | Avionics Computer, qualquer Terrain Scanner |
 | Construindo um painel modular | Modular Table, lâmpadas, buzzer, FMS |
+| Operando a aeronave pelo painel | Chave, Botão, Dial Knob |
 | Segurando mesas com o Suporte de Mesa | Table Holder, Modular Table |
 | Vestindo uma Mesa Modular Copycat | Copycat Modular Table, Modular Table |
 | Entendendo e silenciando alertas | Avionics Computer, lâmpadas, buzzer |
