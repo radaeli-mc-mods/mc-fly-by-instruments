@@ -15,7 +15,7 @@ public final class SystemProbeNetwork {
     private SystemProbeNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToClient(SystemProbeScreenPayload.TYPE, SystemProbeScreenPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {

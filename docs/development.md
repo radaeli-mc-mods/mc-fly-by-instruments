@@ -54,6 +54,12 @@ JAR from the selected development instance's `mods` directory as well.
 With this flag, `test` runs the dedicated absence regression test. Run the ordinary
 `.\gradlew.bat test build` command separately to check the full suite with CC:Tweaked.
 
+## Network protocol
+
+Every payload registrar uses `NetworkProtocol.VERSION`. Raise it whenever a
+payload changes its fields, codec or meaning; NeoForge then refuses clients
+built with another value instead of letting them desync.
+
 ## Release scope
 
 The three sensors (`radar_altimeter`, `terrain_scanner` and

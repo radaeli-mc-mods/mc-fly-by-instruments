@@ -16,7 +16,7 @@ public final class AttitudeReferenceNetwork {
     private AttitudeReferenceNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToServer(AttitudeReferenceActionPayload.TYPE, AttitudeReferenceActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> apply(payload, context.player())));
         registrar.playToClient(AttitudeReferenceScreenPayload.TYPE, AttitudeReferenceScreenPayload.STREAM_CODEC,

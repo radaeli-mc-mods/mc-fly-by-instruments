@@ -15,7 +15,7 @@ public final class GaugeNetwork {
     private GaugeNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("2");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToClient(GaugeScreenPayload.TYPE, GaugeScreenPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {

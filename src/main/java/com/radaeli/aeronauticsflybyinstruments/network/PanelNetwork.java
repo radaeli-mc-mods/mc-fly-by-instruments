@@ -30,7 +30,7 @@ public final class PanelNetwork {
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         // 5: SetModuleVariantPayload, and the variant and owner reference in PanelScreenPayload.
-        var registrar = event.registrar("5");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToServer(SetModuleVariantPayload.TYPE, SetModuleVariantPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> ModuleVariantNetwork.handle(payload, context.player())));
         registrar.playToServer(SetModuleRotationPayload.TYPE, SetModuleRotationPayload.STREAM_CODEC,

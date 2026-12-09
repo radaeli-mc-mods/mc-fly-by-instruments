@@ -17,7 +17,7 @@ public final class SensorOutputNetwork {
     private SensorOutputNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToServer(ApplySensorOutputConfigPayload.TYPE, ApplySensorOutputConfigPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> apply(payload, context.player())));
         registrar.playToClient(SensorOutputScreenPayload.TYPE, SensorOutputScreenPayload.STREAM_CODEC,

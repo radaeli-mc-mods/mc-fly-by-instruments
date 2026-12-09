@@ -23,7 +23,7 @@ public final class FmsNetwork {
     private FmsNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("4");
+        var registrar = event.registrar(NetworkProtocol.VERSION);
         registrar.playToServer(FmsActionPayload.TYPE, FmsActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> handle(payload, context.player())));
         registrar.playToClient(FmsScreenPayload.TYPE, FmsScreenPayload.STREAM_CODEC,
