@@ -5,6 +5,37 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-09
+
+The 0.5.0 release, "Interactive Cockpit & Systems", brings together every 0.5 beta below. Compared with 0.4.3:
+
+### Added
+
+- Added the craftable **Toggle Switch**, **Pushbutton** and **Dial Knob** modules for Modular Tables, which send Redstone Link signals, inhibit or tune the GPWS, silence the panel, step or clear the FMS destination, or act as Lua inputs, with their own Ponder scene.
+- Added **Redstone Link** and **Lua** indications to table lamps, so a lamp can follow any Redstone Link frequency or be lit, coloured and blinked from CC:Tweaked.
+- Added CC:Tweaked access to the table controls and lamps, and to GPWS state changes and inhibitions on the **Avionics Computer**, with an example cockpit script.
+- Added native Create **Display Link** support for the Radar Altimeter, both Terrain Scanners, the Attitude Reference Unit, the Avionics Computer, the FMS and the System Probe, with a compact format for Nixie Tubes and its own Ponder scene.
+- Added the craftable **System Probe**, which watches the fluid or energy of any tank or battery it is mounted on, warns at levels you set, outputs redstone, works with CC:Tweaked and has a Ponder scene.
+- Added **Systems** alerts to the Avionics Computer, apart from the GPWS: Overstress from Create Stressometers and one alert per probe name, shown by lamps and buzzers, on Display Links and in CC:Tweaked; Create Speedometers and Stressometers join the avionics network through a Wire Connector.
+- Added the craftable **Gauge Module**, a lit 2×1 bar that shows a probe, Stressometer or Speedometer coloured by alert level, with its own Ponder scene.
+- Added the craftable **Attitude Indicator 3×3**, a larger artificial horizon with a finer pitch ladder, and a **Day / Night / Auto** display setting for every Attitude Indicator.
+- Added **module models**: every table module has new finishes and most also a new shape, picked from a **Model** button with a 3D preview and kept by the item when the module is removed.
+- Added the craftable **Copycat Modular Table**, whose rim and top can each be dressed in a block of your choice, with its own Ponder scene.
+- Added the craftable **Table Holder**, a support that holds whole panels, even over empty space, and connects them to the avionics network with a single wire, with its own Ponder scene.
+- Added an **FMS** option to show the waypoint bearing as a turn left or right from the airship's nose.
+
+### Changed
+
+- Restyled every mod screen and module label with a brass and industrial-iron theme, and redrew the Attitude Indicator display and the FMS compass.
+- Table modules can be turned before mounting by scrolling while aiming at a table, and the placement highlight shows a green or red preview of the module.
+- Installed table modules respond to a click with any item in the main hand without using that item; the Wrench still removes them.
+- Configuration screens have more room and shrink or scroll when taller than the window.
+
+### Fixed
+
+- Fixed a server freeze when connecting a **Network Bridge** to a CC:Tweaked computer over a Wired Modem, and the bridge missing joined tables and signal details.
+- Fixed joined **Modular Tables** not sharing their data with the avionics network unless each table was wired.
+
 ## [0.5.0-beta.6] - 2026-12-08
 
 ### Added
