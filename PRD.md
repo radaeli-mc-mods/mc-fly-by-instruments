@@ -280,6 +280,31 @@ por eventos. Não são alertas GPWS e não estão conectados à lógica GPWS nes
 fase. Placeholder: bloco de ferro para o módulo, ícone vanilla de bússola para o
 Navigator; modelos/texturas próprios ficam fora do escopo inicial.
 
+### 4.9 Cockpit interativo e sistemas da aeronave (v0.5)
+
+A v0.5 "Interactive Cockpit & Systems" faz a mesa modular deixar de ser só um
+painel de alertas e passar a operar e monitorar a aeronave. O plano e o estado
+de cada parte estão em [v0.5-implementation-plan.md](docs/v0.5-implementation-plan.md).
+
+- **Controles na mesa:** Toggle Switch, Pushbutton e Dial Knob (1×1), que enviam
+  Redstone Link do Create, inibem funções ou ajustam a sensibilidade do GPWS,
+  silenciam o painel, operam o FMS ou servem de entrada Lua. Lâmpadas também
+  recebem Redstone Link e podem ser comandadas por Lua (`setLampState`).
+- **CC:Tweaked completo:** leitura e eventos dos controles, estado das lâmpadas
+  Lua, transições do GPWS (`gpws_state_changed`, `gpws_alert_changed`) e
+  inibição em lote no Avionics Computer.
+- **Create Display Link:** Radar Altimeter, Terrain Scanners, Attitude
+  Reference Unit, Avionics Computer, FMS e System Probe escrevem leituras em
+  placas, Display Boards e Nixie Tubes, com `---`/`INOP` sem leitura.
+- **Sistemas da aeronave:** System Probe (fluido e energia por capabilities do
+  NeoForge, de qualquer mod), Speedometer e Stressometer do Create na rede,
+  alertas **Systems** separados do GPWS no Avionics Computer e Gauge Module.
+- **Identidade e displays:** tema de latão e ferro em todas as telas, Attitude
+  Indicator 3×3, modo Dia/Noite/Auto e bússola do FMS redesenhada.
+- **Customização:** variantes visuais dos módulos com seletor 3D, Copycat
+  Modular Table (aro e tampo com materiais próprios) e Table Holder (mesas em
+  balanço e um fio só para o painel inteiro).
+
 ## 5. API CC:Tweaked e integração vertical
 
 Todos os sensores, computadores, cabos relevantes e módulos deverão nascer com
@@ -665,6 +690,19 @@ Entregas:
 - changelog e release notes.
 
 Saída da fase: release inicial com escopo controlado e limitações conhecidas documentadas.
+
+### Fase 8 — v0.5 "Interactive Cockpit & Systems"
+
+**Estado:** betas 1 a 6 implementadas e validadas em jogo (inclusive sublevel,
+multiplayer, shaders e mundos salvos na v0.4.3). Estabilização para a release
+0.5.0 em andamento: Ponder dos controles, game tests dos controles, cache de
+capabilities do System Probe, versão de protocolo de rede única e documentação.
+
+Entregas: as seis frentes da seção 4.9, cada uma com receitas, lang `en_us` e
+`pt_br`, Ponder, documentação, testes unitários e game tests. O Network Bridge
+continua **Experimental**, sem receita.
+
+Saída da fase: release pública 0.5.0 compatível com mundos da v0.4.x.
 
 ## 10. Critérios de aceite macro
 
