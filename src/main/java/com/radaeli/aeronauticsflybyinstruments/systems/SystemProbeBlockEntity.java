@@ -21,6 +21,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -28,6 +30,7 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * System Probe: reads the tank or energy store of the block it is mounted on through NeoForge's standard
@@ -54,6 +57,8 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
     private SystemProbeReading reading = SystemProbeReading.UNAVAILABLE;
     private int outputPower;
     private boolean loggedFailure;
+    /** Capability lookups of the current target, kept across samples (rebuilt when the probe turns). */
+    private TargetCaches caches;
 
     public SystemProbeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.SYSTEM_PROBE_ENTITY.get(), pos, state);
@@ -104,7 +109,9 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
         long now = level.getGameTime();
         SystemProbeReading updated;
         try {
-            updated = read(level, targetPos(), facing(), config.mode(), now);
+            updated = level instanceof ServerLevel server
+                    ? caches(server).read(level, config.mode(), now)
+                    : read(level, targetPos(), facing(), config.mode(), now);
             loggedFailure = false;
         } catch (RuntimeException exception) {
             if (!loggedFailure) {
@@ -149,22 +156,60 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
     /** Sums every tank (or energy store) of the block at {@code target}, seen from {@code side}. */
     public static SystemProbeReading read(Level level, BlockPos target, Direction side, SystemProbeConfig.Mode mode,
                                           long now) {
-        if (!level.hasChunkAt(target)) return new SystemProbeReading(SystemProbeReading.Status.UNAVAILABLE,
+        return read(level.hasChunkAt(target), mode, now,
+                () -> either(level.getCapability(Capabilities.FluidHandler.BLOCK, target, side),
+                        () -> level.getCapability(Capabilities.FluidHandler.BLOCK, target, null)),
+                () -> either(level.getCapability(Capabilities.EnergyStorage.BLOCK, target, side),
+                        () -> level.getCapability(Capabilities.EnergyStorage.BLOCK, target, null)));
+    }
+
+    /** The reading from the capabilities found: the face toward the probe first, then the block's unsided one. */
+    static SystemProbeReading read(boolean loaded, SystemProbeConfig.Mode mode, long now,
+                                   Supplier<IFluidHandler> fluidHandler, Supplier<IEnergyStorage> energyStorage) {
+        if (!loaded) return new SystemProbeReading(SystemProbeReading.Status.UNAVAILABLE,
                 SystemProbeReading.Kind.NONE, 0, 0, now);
         SystemProbeReading.Totals fluid = null;
         SystemProbeReading.Totals energy = null;
         if (mode != SystemProbeConfig.Mode.ENERGY) {
-            IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, target, side);
-            if (handler == null) handler = level.getCapability(Capabilities.FluidHandler.BLOCK, target, null);
+            IFluidHandler handler = fluidHandler.get();
             if (handler != null) fluid = fluidTotals(handler);
         }
         if (mode != SystemProbeConfig.Mode.FLUID) {
-            IEnergyStorage storage = level.getCapability(Capabilities.EnergyStorage.BLOCK, target, side);
-            if (storage == null) storage = level.getCapability(Capabilities.EnergyStorage.BLOCK, target, null);
+            IEnergyStorage storage = energyStorage.get();
             if (storage != null) energy = new SystemProbeReading.Totals(Math.max(0, storage.getEnergyStored()),
                     Math.max(0, storage.getMaxEnergyStored()));
         }
         return SystemProbeReading.resolve(mode, fluid, energy, now);
+    }
+
+    private static <T> T either(T first, Supplier<T> fallback) {
+        return first != null ? first : fallback.get();
+    }
+
+    private TargetCaches caches(ServerLevel server) {
+        BlockPos target = targetPos();
+        Direction side = facing();
+        if (caches == null || caches.level != server || !caches.target.equals(target) || caches.side != side) {
+            caches = new TargetCaches(server, target, side,
+                    BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, server, target, side),
+                    BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, server, target, null),
+                    BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, target, side),
+                    BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, target, null));
+        }
+        return caches;
+    }
+
+    /** NeoForge capability caches of one target, so a sample does not search the providers again. */
+    private record TargetCaches(ServerLevel level, BlockPos target, Direction side,
+                                BlockCapabilityCache<IFluidHandler, Direction> fluidSided,
+                                BlockCapabilityCache<IFluidHandler, Direction> fluidAny,
+                                BlockCapabilityCache<IEnergyStorage, Direction> energySided,
+                                BlockCapabilityCache<IEnergyStorage, Direction> energyAny) {
+        SystemProbeReading read(Level level, SystemProbeConfig.Mode mode, long now) {
+            return SystemProbeBlockEntity.read(level.hasChunkAt(target), mode, now,
+                    () -> either(fluidSided.getCapability(), fluidAny::getCapability),
+                    () -> either(energySided.getCapability(), energyAny::getCapability));
+        }
     }
 
     static SystemProbeReading.Totals fluidTotals(IFluidHandler handler) {
@@ -218,7 +263,7 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
     }
 
     @Override public void onChunkUnloaded() { heartbeat.invalidate(); super.onChunkUnloaded(); }
-    @Override public void setRemoved() { heartbeat.invalidate(); super.setRemoved(); }
+    @Override public void setRemoved() { heartbeat.invalidate(); caches = null; super.setRemoved(); }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
