@@ -66,8 +66,9 @@ public final class FbiPonderScenes {
     private static final String[] WIRE_INSTALL = {"avionics_wire", "wire_connector", "wire_support",
             "create:speedometer", "create:stressometer"};
     private static final String[] SYSTEMS = {"system_probe", "gauge_module"};
+    private static final String[] INPUTS = {"switch_module", "button_module", "dial_module"};
     private static final String[] CABIN = {"avionics_computer", "modular_table_base", "copycat_modular_table", "table_holder", "lamp_module",
-            "lamp_module_2x1", "buzzer_module", "fms_module", "fms_navigator", "attitude_reference_unit",
+            "lamp_module_2x1", "buzzer_module", "switch_module", "button_module", "dial_module", "fms_module", "fms_navigator", "attitude_reference_unit",
             "attitude_indicator_module", "attitude_indicator_3x3_module"};
 
     private FbiPonderScenes() {}
@@ -82,6 +83,7 @@ public final class FbiPonderScenes {
         entry(event, "first_gpws", FbiPonderScenes::firstGpws, "avionics_computer", "modular_table_base");
         entry(event, "expand_gpws", FbiPonderScenes::expandGpws, "avionics_computer", "terrain_scanner", "terrain_scanner_advanced");
         entry(event, "panel", FbiPonderScenes::panel, "modular_table_base", "lamp_module", "lamp_module_2x1", "buzzer_module", "fms_module");
+        entry(event, "interactive_panel", FbiPonderScenes::interactivePanel, INPUTS);
         entry(event, "table_holder", FbiPonderScenes::tableHolder, "table_holder", "modular_table_base");
         entry(event, "copycat_table", FbiPonderScenes::copycatTable, "copycat_modular_table", "modular_table_base");
         entry(event, "alerts", FbiPonderScenes::alerts, "avionics_computer", "lamp_module", "lamp_module_2x1", "buzzer_module");
@@ -457,6 +459,43 @@ public final class FbiPonderScenes {
         click(s, left, "create:wrench", false);
         s.world().modifyBlockEntity(left, ModularTableBlockEntity.class, t -> t.clearCopycatMaterial(CopycatPart.TOP));
         say(s, "copycat_table.wrench", left);
+        end(s);
+    }
+    /** Toggle Switch, Pushbutton and Dial Knob: worked from the table, each one a Redstone Link transmitter by default. */
+    private static void interactivePanel(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        BlockPos table = p(4, 2, 4), receiver = p(4, 2, 7), out = receiver.east();
+        put(s, u, table.below(), Blocks.IRON_BLOCK);
+        put(s, u, table, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState().setValue(ModularTableBaseBlock.FACING, Direction.UP));
+        click(s, table, "switch_module", false);
+        s.world().modifyBlockEntity(table, ModularTableBlockEntity.class, t -> {
+            t.placeSwitch(0, 0); t.placeButton(1, 0); t.placeDial(2, 0);
+        });
+        say(s, "interactive_panel.place", table);
+        click(s, table, null, false);
+        s.world().modifyBlockEntity(table, ModularTableBlockEntity.class, t -> t.activateInputModule(0, 0, null));
+        s.overlay().showControls(v(table).add(-.3, 1, 0), Pointing.DOWN, 120).withItem(item("minecraft:diamond"));
+        s.overlay().showControls(v(table).add(.3, 1, 0), Pointing.DOWN, 120).withItem(item("minecraft:emerald"));
+        lamp(s, u, out, true);
+        put(s, u, receiver, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:redstone_link"))
+                .defaultBlockState().setValue(RedstoneLinkBlock.RECEIVER, true)
+                // The lamp is east of the receiver: attach to its west face.
+                .setValue(BlockStateProperties.FACING, Direction.WEST)
+                .setValue(RedstoneLinkBlock.POWERED, true));
+        line(s, table, receiver, PonderPalette.OUTPUT);
+        say(s, "interactive_panel.switch", table, PonderPalette.OUTPUT);
+        say(s, "interactive_panel.switch_gpws", table);
+        click(s, table, null, false);
+        s.world().modifyBlockEntity(table, ModularTableBlockEntity.class, t -> t.activateInputModule(1, 0, null));
+        say(s, "interactive_panel.button", table);
+        s.overlay().showControls(v(table), Pointing.DOWN, 80).scroll();
+        for (int i = 0; i < 4; i++) {
+            s.world().modifyBlockEntity(table, ModularTableBlockEntity.class, t -> t.activateInputModule(2, 0, null));
+            s.idle(5);
+        }
+        say(s, "interactive_panel.dial", table);
+        click(s, table, null, true);
+        say(s, "interactive_panel.configure", table);
         end(s);
     }
     private static void tableHolder(SceneBuilder s, SceneBuildingUtil u) {
