@@ -116,7 +116,7 @@ public final class ModuleConfigLabel {
         pose.scale(SCALE, SCALE, 1);
         int x = Math.round((graphics.guiWidth() / 2f + 12) / SCALE);
         int y = Math.round((graphics.guiHeight() / 2f - panel.height() * SCALE / 2) / SCALE);
-        panel.draw(graphics, minecraft.font, x, y, -1, -1, null);
+        panel.draw(graphics, minecraft.font, x, y);
         pose.popPose();
     }
 }

@@ -1,37 +1,50 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
+import com.radaeli.ruilib.ui.Bounds;
+import com.radaeli.ruilib.ui.TextField;
+import com.radaeli.ruilib.ui.UiContainer;
+import com.radaeli.ruilib.ui.UiScreen;
+import com.radaeli.ruilib.ui.UiSize;
+import com.radaeli.ruilib.ui.UiTheme;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 /**
- * Screen that rebuilds one centred {@link HudPanel} every frame; choices apply immediately. The
- * mouse wheel steps the stepper under it, and on panels with drop slots an item can be dragged
- * from one slot to another (a press and release on the same slot is still a click). The wheel
- * scrolls a scrolled list under it, and its scrollbar can be pressed or dragged. A panel taller than
- * the screen is shrunk and, past the smallest scale, scrolled by the wheel or its own scrollbar
- * (see {@link HudViewport}); the panel works in its unscaled coordinates, so mouse positions are
- * converted before they reach it.
+ * R-UI Lib screen around one centred {@link HudPanel}: the panel is described again every frame and
+ * {@link HudView} keeps its components; choices apply immediately. The mouse wheel steps the stepper
+ * under it or scrolls a list, Tab moves between the controls, and on panels with drop slots an item
+ * can be dragged from one slot to another (a press and release on the same slot is still a click). A
+ * panel taller than the screen is shrunk and, past the smallest scale, scrolled by the wheel or its
+ * own scrollbar (see {@link HudViewport}); the components work in unscaled panel coordinates, so
+ * mouse positions are converted before they reach them.
  */
-abstract class HudScreen extends Screen {
+abstract class HudScreen extends UiScreen {
     /** Pixels the mouse must travel before a press on a slot becomes a drag. */
     private static final double DRAG_THRESHOLD = 3;
     /** Pixels one wheel notch scrolls a panel taller than the screen. */
     private static final int SCROLL_STEP = 16;
     /** A wheel gesture that is scrolling the panel keeps doing so over a stepper this long. */
     private static final long SCROLL_GESTURE_MILLIS = 400;
+    /** No field focus applied yet: the next frame applies the screen's. */
+    private static final int UNAPPLIED = -2;
 
-    private final HudPanel.Changes changes = new HudPanel.Changes();
-    private List<HudPanel.Hit> hits = List.of();
+    /** The fixed root of the lib screen, holding whichever panel the view currently has. */
+    private static final class Host extends UiContainer {
+        @Override
+        protected UiSize measureIntrinsic(Font font, UiTheme theme, int maxWidth, int maxHeight) {
+            return new UiSize(maxWidth, maxHeight);
+        }
+    }
+
+    private final Host host;
+    private final HudView view;
     private List<HudPanel.SlotArea> slotAreas = List.of();
-    private List<HudPanel.Scroll> scrolls = List.of();
-    private List<HudPanel.ScrollBar> scrollBars = List.of();
-    private HudPanel.ScrollBar draggedBar;
     /** The scrollbar of the panel itself, in screen coordinates; null while the panel fits. */
     private HudPanel.ScrollBar panelBar;
-    /** The dragged bar is the panel's own, which lives on screen rather than in panel coordinates. */
     private boolean draggingPanelBar;
     private HudViewport viewport = HudViewport.fit(0, 0, 0, 0, 0);
     private int scrollOffset;
@@ -39,27 +52,52 @@ abstract class HudScreen extends Screen {
     private HudPanel.Slot pressed;
     private double pressX, pressY;
     private boolean dragging;
+    /** The wheel steps values silently; presses and keys click. */
+    private boolean wheeling;
+    /** The field the screen had focused in the last frame, so a change is applied only once. */
+    private int appliedFocus = UNAPPLIED;
 
     protected HudScreen(Component title) {
-        super(title);
+        this(title, new Host());
+    }
+
+    private HudScreen(Component title, Host host) {
+        super(title, host, FbiTheme.THEME);
+        this.host = host;
+        this.view = new HudView(new HudPanel.Changes(), () -> {
+            if (!wheeling) playClick();
+        });
     }
 
     protected abstract HudPanel build();
 
     @Override
+    protected void init() {
+        super.init();
+        appliedFocus = UNAPPLIED;
+    }
+
+    /** The panel is laid out each frame, from its description; the screen size does not shape it. */
+    @Override
+    protected void layoutRoot(UiTheme theme) {
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         HudPanel panel = build();
+        boolean rebuilt = view.update(panel, font, 0, 0);
+        if (rebuilt) attach(panel);
+        applyFieldFocus(rebuilt);
         viewport = HudViewport.fit(width, height, panel.width(), panel.height(), scrollOffset);
         scrollOffset = viewport.scroll();
+        double x = viewport.localX(mouseX), y = viewport.localY(mouseY);
         graphics.pose().pushPose();
         graphics.pose().translate(viewport.x(), viewport.y(), 0);
         graphics.pose().scale(viewport.scale(), viewport.scale(), 1);
-        hits = panel.draw(graphics, font, 0, 0, viewport.localX(mouseX), viewport.localY(mouseY), changes);
+        view.render(graphics, font, x, y);
         graphics.pose().popPose();
-        slotAreas = panel.slotAreas();
-        scrolls = panel.scrolls();
-        scrollBars = panel.scrollBars();
+        slotAreas = view.slotAreas();
         drawPanelBar(graphics, mouseX, mouseY);
         if (dragging) {
             graphics.pose().pushPose();
@@ -68,9 +106,48 @@ abstract class HudScreen extends Screen {
             graphics.pose().popPose();
             return;
         }
-        String tooltip = panel.hoveredTooltip();
+        String tooltip = view.tooltipAt(font, x, y);
         if (tooltip != null) {
             graphics.renderTooltip(font, font.split(Component.literal(tooltip), 200), mouseX, mouseY);
+        }
+    }
+
+    /** Puts a rebuilt panel under the root, keeping the keyboard focus on the same control. */
+    private void attach(HudPanel panel) {
+        int focused = -1;
+        var before = new java.util.ArrayList<com.radaeli.ruilib.ui.UiComponent>();
+        host.visitFocusable(before::add);
+        if (view.keyboard && focusedComponent() != null) focused = before.indexOf(focusedComponent());
+        focusComponent(null);
+        for (var child : List.copyOf(host.children())) host.remove(child);
+        host.add(view.root());
+        host.layout(font, theme(), new Bounds(0, 0, panel.width(), panel.height()));
+        if (focused < 0) return;
+        var after = new java.util.ArrayList<com.radaeli.ruilib.ui.UiComponent>();
+        host.visitFocusable(after::add);
+        if (focused < after.size()) focusComponent(after.get(focused));
+    }
+
+    /** The screen says which field is focused; its change (or a new tree) moves the lib focus there. */
+    private void applyFieldFocus(boolean rebuilt) {
+        var fields = view.fields();
+        int wanted = -1;
+        for (int index = 0; index < fields.size(); index++) {
+            if (fields.get(index).spec.focused()) wanted = index;
+        }
+        if (wanted == appliedFocus && (!rebuilt || focusedComponent() != null)) return;
+        appliedFocus = wanted;
+        if (wanted >= 0) focusComponent(fields.get(wanted).input);
+        else if (focusedComponent() instanceof TextField) focusComponent(null);
+    }
+
+    /** The player moved the lib focus into a field: tell the screen which one. */
+    private void reportFieldFocus() {
+        var fields = view.fields();
+        for (int index = 0; index < fields.size(); index++) {
+            if (fields.get(index).input != focusedComponent()) continue;
+            appliedFocus = index;
+            fields.get(index).spec.focus().run();
         }
     }
 
@@ -93,18 +170,11 @@ abstract class HudScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double x = viewport.localX(mouseX), y = viewport.localY(mouseY);
+        view.keyboard = false;
         if (button == 0) {
             if (panelBar != null && panelBar.contains(mouseX, mouseY)) {
-                draggedBar = panelBar;
                 draggingPanelBar = true;
                 panelBar.dragTo(mouseY);
-                return true;
-            }
-            for (HudPanel.ScrollBar bar : scrollBars) {
-                if (!bar.contains(x, y)) continue;
-                draggedBar = bar;
-                draggingPanelBar = false;
-                bar.dragTo(y);
                 return true;
             }
             HudPanel.Slot source = draggableAt(x, y);
@@ -117,30 +187,29 @@ abstract class HudScreen extends Screen {
                 return true;
             }
         }
-        if ((button == 0 || button == 1) && HudPanel.click(hits, x, y, button)) {
-            playClick();
-            return true;
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
+        boolean handled = super.mouseClicked(x, y, button);
+        reportFieldFocus();
+        return handled;
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (draggedBar != null && button == 0) {
-            draggedBar.dragTo(draggingPanelBar ? mouseY : viewport.localY(mouseY));
+        if (draggingPanelBar && button == 0) {
+            if (panelBar != null) panelBar.dragTo(mouseY);
             return true;
         }
         if (pressed != null && button == 0) {
             if (Math.hypot(mouseX - pressX, mouseY - pressY) >= DRAG_THRESHOLD) dragging = true;
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(viewport.localX(mouseX), viewport.localY(mouseY), button,
+                dragX / viewport.scale(), dragY / viewport.scale());
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (draggedBar != null && button == 0) {
-            draggedBar = null;
+        if (draggingPanelBar && button == 0) {
+            draggingPanelBar = false;
             return true;
         }
         if (pressed != null && button == 0) {
@@ -162,31 +231,38 @@ abstract class HudScreen extends Screen {
             }
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(viewport.localX(mouseX), viewport.localY(mouseY), button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (scrollY != 0) {
-            boolean scrollable = viewport.maxScroll() > 0;
-            long now = System.currentTimeMillis();
-            // Rows moving under the mouse must not turn a panel scroll into a value change.
-            if (!scrollable || now - scrolledAt > SCROLL_GESTURE_MILLIS) {
-                double x = viewport.localX(mouseX), y = viewport.localY(mouseY);
-                for (HudPanel.Scroll scroll : scrolls) {
-                    if (!scroll.contains(x, y)) continue;
-                    (scrollY > 0 ? scroll.plus() : scroll.minus()).run();
-                    return true;
-                }
-            }
-            if (scrollable) {
-                scrollOffset = Math.clamp(scrollOffset - (int) Math.signum(scrollY) * SCROLL_STEP, 0,
-                        viewport.maxScroll());
-                scrolledAt = now;
-                return true;
-            }
+        if (scrollY == 0) return false;
+        boolean scrollable = viewport.maxScroll() > 0;
+        long now = System.currentTimeMillis();
+        // Rows moving under the mouse must not turn a panel scroll into a value change.
+        if (!scrollable || now - scrolledAt > SCROLL_GESTURE_MILLIS) {
+            wheeling = true;
+            boolean handled = super.mouseScrolled(viewport.localX(mouseX), viewport.localY(mouseY), scrollX, scrollY);
+            wheeling = false;
+            if (handled) return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        if (!scrollable) return false;
+        scrollOffset = Math.clamp(scrollOffset - (int) Math.signum(scrollY) * SCROLL_STEP, 0, viewport.maxScroll());
+        scrolledAt = now;
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_TAB) view.keyboard = true;
+        boolean handled = super.keyPressed(keyCode, scanCode, modifiers);
+        if (keyCode == GLFW.GLFW_KEY_TAB) reportFieldFocus();
+        return handled;
+    }
+
+    /** True when the focus is on a footer button, which Enter then presses. */
+    protected boolean buttonFocused() {
+        return focusedComponent() instanceof com.radaeli.ruilib.ui.Button;
     }
 
     /** A non-empty slot that is not itself a drop target, on a panel that has drop targets. */

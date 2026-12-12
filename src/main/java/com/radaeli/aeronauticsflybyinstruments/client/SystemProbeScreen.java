@@ -97,7 +97,7 @@ public final class SystemProbeScreen extends HudScreen {
 
         panel.section(tr(KEY + "name"), tr(KEY + "info_name"));
         panel.field(tr(KEY + "name"), name, payload.kind().equals("energy") ? SystemProbeConfig.DEFAULT_ENERGY_LABEL
-                : SystemProbeConfig.DEFAULT_FLUID_LABEL, editing, false, () -> editing = true);
+                : SystemProbeConfig.DEFAULT_FLUID_LABEL, editing, false, () -> editing = true, this::edit);
         panel.tooltip(tr(KEY + "name_note"));
         panel.buttons(List.of(tr(KEY + "apply_name"), tr(KEY + "default_name")),
                 List.of(this::commitName, this::resetName));
@@ -148,40 +148,24 @@ public final class SystemProbeScreen extends HudScreen {
         commitName();
     }
 
-    void type(char character) {
-        if (!editing || !StringUtil.isAllowedChatCharacter(character)
-                || name.length() >= SystemProbeConfig.MAX_LABEL_LENGTH) return;
-        name += character;
+    /** Takes what the text field now holds, keeping only what a label accepts. */
+    void edit(String text) {
+        if (!editing) return;
+        var accepted = new StringBuilder();
+        for (char character : text.toCharArray()) {
+            if (StringUtil.isAllowedChatCharacter(character)
+                    && accepted.length() < SystemProbeConfig.MAX_LABEL_LENGTH) accepted.append(character);
+        }
+        name = accepted.toString();
     }
 
-    @Override
-    public boolean charTyped(char character, int modifiers) {
-        if (!editing) return super.charTyped(character, modifiers);
-        type(character);
-        return true;
-    }
-
+    /** Enter or Tab leaves the field and applies the name; other keys belong to the text field. */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (editing) {
-            switch (keyCode) {
-                case GLFW.GLFW_KEY_BACKSPACE -> {
-                    name = hasControlDown() || name.isEmpty() ? "" : name.substring(0, name.length() - 1);
-                    return true;
-                }
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_TAB -> {
-                    commitName();
-                    return true;
-                }
-                default -> {
-                    if (isPaste(keyCode) && minecraft != null) {
-                        for (char character : minecraft.keyboardHandler.getClipboard().toCharArray()) type(character);
-                        return true;
-                    }
-                    // Letters that are also key bindings (E closes inventories) must reach the field.
-                    if (keyCode != GLFW.GLFW_KEY_ESCAPE) return true;
-                }
-            }
+        if (editing && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER
+                || keyCode == GLFW.GLFW_KEY_TAB)) {
+            commitName();
+            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }

@@ -37,7 +37,7 @@ final class ModuleVariantPickerLayout {
         int x0 = (screenWidth - width) / 2, y0 = (screenHeight - height) / 2;
         Rect panel = new Rect(x0, y0, x0 + width, y0 + height);
 
-        int left = x0 + PAD + 2, right = panel.x1() - PAD - 2;
+        int left = x0 + PAD, right = panel.x1() - PAD;
         int bodyTop = y0 + PAD + HEADER + 2;
         Rect done = new Rect(left, panel.y1() - 6 - KEY_HEIGHT, right, panel.y1() - 6);
         int bodyBottom = done.y0() - GAP;

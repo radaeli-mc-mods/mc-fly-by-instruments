@@ -11,7 +11,7 @@ import java.util.List;
  * Creates or edits one FMS waypoint on top of {@link FmsScreen}, which it returns to. A new
  * waypoint starts at the player's block with the name focused, so marking the spot is a name and
  * Enter. Editing applies when leaving with Done or ESC; Delete asks for a second click.
- * Tab moves between the fields, Enter runs the first footer button.
+ * Tab moves between the fields and buttons, Enter runs the first footer button.
  */
 public final class FmsWaypointScreen extends HudScreen {
     private static final String KEY = FmsScreen.KEY;
@@ -58,13 +58,14 @@ public final class FmsWaypointScreen extends HudScreen {
         if (showProblem) panel.accent(palette.warning()).highlight(tr(KEY + "invalid." + problem), palette.warning());
 
         panel.field(tr(KEY + "name"), values[NAME], tr(KEY + "name_hint"), focused == NAME,
-                showProblem && problem.equals("name"), () -> focus(NAME));
+                showProblem && problem.equals("name"), () -> focus(NAME), text -> edit(NAME, text));
         panel.section(tr(KEY + "position"));
         String[] axes = {"X", "Y", "Z"};
         for (int field = X; field <= Z; field++) {
             int index = field;
             panel.field(axes[field - X], values[field], "", focused == field,
-                    FmsScreen.parseBlockCoordinate(values[field]) == null, () -> focus(index));
+                    FmsScreen.parseBlockCoordinate(values[field]) == null, () -> focus(index),
+                    text -> edit(index, text));
             panel.tooltip(tr(KEY + "coordinate_tooltip"));
         }
         panel.buttons(List.of(tr(KEY + "current_position")), List.of(this::useCurrentPosition));
@@ -141,49 +142,31 @@ public final class FmsWaypointScreen extends HudScreen {
         else back();
     }
 
-    void type(char character) {
-        if (focused == NAME) {
-            if (!StringUtil.isAllowedChatCharacter(character) || values[NAME].length() >= FmsWaypoint.MAX_NAME_LENGTH) return;
-        } else if (!(Character.isDigit(character) || character == '-' || character == '.')
-                || values[focused].length() >= COORDINATE_LENGTH) {
-            return;
+    /** Takes what the text field now holds, keeping only what the field accepts. */
+    void edit(int field, String text) {
+        if (text.equals(values[field])) return;
+        int limit = field == NAME ? FmsWaypoint.MAX_NAME_LENGTH : COORDINATE_LENGTH;
+        var accepted = new StringBuilder();
+        for (char character : text.toCharArray()) {
+            boolean allowed = field == NAME ? StringUtil.isAllowedChatCharacter(character)
+                    : Character.isDigit(character) || character == '-' || character == '.';
+            if (allowed && accepted.length() < limit) accepted.append(character);
         }
-        values[focused] += character;
+        values[field] = accepted.toString();
         confirmingDelete = false;
     }
 
+    /** Types at the end of the focused field. */
     void paste(String text) {
-        for (char character : text.toCharArray()) type(character);
+        edit(focused, values[focused] + text);
     }
 
-    @Override
-    public boolean charTyped(char character, int modifiers) {
-        type(character);
-        return true;
-    }
-
+    /** Enter saves from anywhere but a button, which it presses. */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        switch (keyCode) {
-            case GLFW.GLFW_KEY_BACKSPACE -> {
-                String value = values[focused];
-                values[focused] = hasControlDown() || value.isEmpty() ? "" : value.substring(0, value.length() - 1);
-                return true;
-            }
-            case GLFW.GLFW_KEY_TAB -> {
-                focus(Math.floorMod(focused + (hasShiftDown() ? -1 : 1), 4));
-                return true;
-            }
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
-                submit();
-                return true;
-            }
-            default -> {
-                if (isPaste(keyCode) && minecraft != null) {
-                    paste(minecraft.keyboardHandler.getClipboard());
-                    return true;
-                }
-            }
+        if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && !buttonFocused()) {
+            submit();
+            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
