@@ -125,7 +125,7 @@ class ModuleVariantPickerScreenTest {
         var payload = new PanelInputScreenPayload(new BlockPos(1, 2, 3), 0, 0, PanelInputData.SWITCH,
                 new PanelInputData(), false, TOKEN, "default", OWNER, 2, 1);
         var sent = new ArrayList<SetModuleVariantPayload>();
-        var screen = new PanelInputScreen(payload, ignored -> { }, List::of);
+        var screen = new PanelInputScreen(payload, ignored -> { });
         screen.variantSender = sent::add;
         assertTrue(screen.hasModelButton());
         screen.chooseVariant("guarded");

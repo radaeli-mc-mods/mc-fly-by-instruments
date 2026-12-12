@@ -33,6 +33,12 @@ class PanelScreenTest {
             assertEquals(titles.stream().distinct().toList(), titles, payload.moduleType());
         }
     }
+    @Test void onlyARedstoneLinkLampHasFrequencySlots() {
+        var lamp = new PanelScreenPayload(BlockPos.ZERO,0,0,"lamp","caution",100,"ok",false,1,0,"",UUID.randomUUID());
+        for (var payload : List.of(buzzer(), lamp)) {
+            assertFalse(new PanelScreen(payload, a -> {}, () -> {}).build().hasLink(), payload.moduleType());
+        }
+    }
     @Test void volumeIsSentOnceWhenTheScreenCloses() {
         var sent=new ArrayList<PanelActionPayload>();
         var screen=new PanelScreen(buzzer(),sent::add,()->{});
@@ -54,14 +60,16 @@ class PanelScreenTest {
         screen.stepVolume(-30); screen.send("test_buzzer");
         assertEquals("test_buzzer",sent.getFirst().action()); assertEquals(50,sent.getFirst().volume());
     }
-    @Test void redstoneLinkLampSendsLinkConfigOnFrequencyPickMinPowerAndColorChange() {
+    @Test void redstoneLinkLampSendsLinkConfigOnFrequencyMinPowerAndColorChange() {
         var actions = new ArrayList<PanelActionPayload>();
         var links = new ArrayList<ConfigureLampLinkPayload>();
         var payload = new PanelScreenPayload(BlockPos.ZERO, 0, 1, "lamp", "redstone_link", 100, "ok", false, 1, 0,
                 "", UUID.randomUUID(), ItemStack.EMPTY, ItemStack.EMPTY, 1, "amber");
-        var screen = new PanelScreen(payload, actions::add, links::add, () -> {}, List::of);
-        screen.pick(new ItemStack(Items.REDSTONE));
-        screen.pick(new ItemStack(Items.GOLD_INGOT));
+        var screen = new PanelScreen(payload, actions::add, links::add, () -> {});
+        assertTrue(screen.build().hasLink());
+        screen.setLinkFrequency(new ItemStack(Items.REDSTONE), ItemStack.EMPTY);
+        screen.setLinkFrequency(new ItemStack(Items.REDSTONE), new ItemStack(Items.GOLD_INGOT));
+        screen.setLinkFrequency(new ItemStack(Items.REDSTONE), new ItemStack(Items.GOLD_INGOT));
         screen.stepMinPower(4);
         screen.toggleLinkColor();
         assertEquals(4, links.size());

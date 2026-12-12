@@ -9,7 +9,6 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,7 +19,7 @@ class PanelInputScreenTest {
         var sent = new ArrayList<ConfigurePanelInputPayload>();
         var payload = new PanelInputScreenPayload(BlockPos.ZERO, 0, 0, PanelInputData.SWITCH,
                 new PanelInputData(), false, UUID.randomUUID());
-        var screen = new PanelInputScreen(payload, sent::add, List::of);
+        var screen = new PanelInputScreen(payload, sent::add);
 
         screen.chooseSwitchAction(PanelInputData.SwitchAction.GPWS_INHIBIT);
         screen.stepGpwsTarget(1);
@@ -31,15 +30,15 @@ class PanelInputScreenTest {
     }
 
     @Test
-    void buttonAndDialSteppersClampAndPickFrequencies() {
+    void buttonAndDialSteppersClampAndSetFrequencies() {
         var sent = new ArrayList<ConfigurePanelInputPayload>();
         var buttonPayload = new PanelInputScreenPayload(BlockPos.ZERO, 1, 0, PanelInputData.BUTTON,
                 new PanelInputData(), false, UUID.randomUUID());
-        var buttonScreen = new PanelInputScreen(buttonPayload, sent::add, List::of);
+        var buttonScreen = new PanelInputScreen(buttonPayload, sent::add);
 
         buttonScreen.chooseButtonAction(PanelInputData.ButtonAction.REDSTONE_LINK_PULSE);
-        buttonScreen.pick(new ItemStack(Items.REDSTONE));
-        buttonScreen.pick(new ItemStack(Items.LEVER));
+        assertTrue(buttonScreen.build().hasLink());
+        buttonScreen.setLinkFrequency(new ItemStack(Items.REDSTONE), new ItemStack(Items.LEVER));
         buttonScreen.stepPulseTicks(100);
         assertEquals(PanelInputData.MAX_PULSE_TICKS, sent.getLast().data().pulseTicks());
         assertTrue(sent.getLast().data().transmitsLink(PanelInputData.BUTTON));
@@ -47,7 +46,7 @@ class PanelInputScreenTest {
         sent.clear();
         var dialPayload = new PanelInputScreenPayload(BlockPos.ZERO, 2, 0, PanelInputData.DIAL,
                 new PanelInputData(), false, UUID.randomUUID());
-        var dialScreen = new PanelInputScreen(dialPayload, sent::add, List::of);
+        var dialScreen = new PanelInputScreen(dialPayload, sent::add);
         dialScreen.stepDialSteps(-100);
         assertEquals(PanelInputData.MIN_DIAL_STEPS, sent.getLast().data().dialSteps());
     }

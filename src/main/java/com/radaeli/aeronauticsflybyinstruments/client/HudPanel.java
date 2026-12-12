@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -23,6 +24,10 @@ public final class HudPanel {
     public static final int ROW = 11;
     /** Item slot: a 16 px icon with one pixel of frame on each side. */
     public static final int SLOT = 18;
+    /** Create's red and blue, behind the two slots of a Redstone Link frequency. */
+    static final int FIRST_FREQUENCY_COLOR = 0xFF9E3434, SECOND_FREQUENCY_COLOR = 0xFF344D9E;
+    /** Between the two frequency slots. */
+    static final int LINK_GAP = 1;
     /** Text field line: a 13 px box and one pixel of air below it. */
     static final int FIELD = 15;
     /** Free space above and below a section's rule: the mod-wide divider spacing (visual guide §12). */
@@ -31,8 +36,6 @@ public final class HudPanel {
     static final int SECTION_LEAD = DIVIDER_SPACING + 1 + DIVIDER_SPACING;
     /** Extra air between a section title and the section's first line. */
     static final int SECTION_TITLE_PAD = 2;
-    /** Gap between stacked slot grids, like the inventory and the hotbar. */
-    static final int GRID_GAP = 3;
     /** Footer button and the air above and below it. */
     static final int BUTTON = 14, BUTTON_ABOVE = 4, BUTTON_BELOW = 2;
     private static final long HIGHLIGHT_MILLIS = 2000;
@@ -43,7 +46,7 @@ public final class HudPanel {
 
     public static UiPalette palette() { return FbiTheme.PALETTE; }
 
-    sealed interface Line permits Header, Highlight, Section, Row, Choice, Stepper, Buttons, Note, Items, Field, Scrolled {}
+    sealed interface Line permits Header, Highlight, Section, Row, Choice, Stepper, Buttons, Note, Link, Field, Scrolled {}
     record Header(String title, String meta) implements Line {}
     record Highlight(String text, int color) implements Line {}
     record Section(String title, String info) implements Line {}
@@ -62,26 +65,12 @@ public final class HudPanel {
         int shown() { return Math.min(visible, rows()); }
         int first() { return Math.clamp(offset, 0, Math.max(0, rows() - visible)); }
     }
-    /** {@code columns} 0: one row when labelled, otherwise as many as fit. */
-    record Items(String label, List<Slot> slots, String note, int noteColor, int columns) implements Line {}
-
     /**
-     * One item slot. {@code background} 0 draws the plain button colour; {@code clear} answers a
-     * right click; {@code tooltip} replaces the item name when the slot is empty; {@code drop}, when
-     * set, makes the slot accept an item dragged from another slot of the same panel.
+     * A Redstone Link frequency: two ghost slots and the Link's state at the right. {@code hint} is the
+     * hover text of an empty slot; {@code change} hears (first, second) when the player edits the pair.
      */
-    public record Slot(ItemStack stack, int background, boolean selected, Runnable action, Runnable clear,
-                       String tooltip, Consumer<ItemStack> drop) {
-        public Slot(ItemStack stack, int background, boolean selected, Runnable action, Runnable clear,
-                    String tooltip) {
-            this(stack, background, selected, action, clear, tooltip, null);
-        }
-    }
-
-    /** Where a slot sits, for drag and drop. */
-    public record SlotArea(int x0, int y0, int x1, int y1, Slot slot) {
-        boolean contains(double x, double y) { return x >= x0 && x < x1 && y >= y0 && y < y1; }
-    }
+    record Link(String label, ItemStack first, ItemStack second, String note, int noteColor, String hint,
+                BiConsumer<ItemStack, ItemStack> change) implements Line {}
 
     /** Scrollbar track of a scrolled list or of a tall panel: pressing or dragging on it scrolls. */
     public record ScrollBar(int x0, int y0, int x1, int y1, int rows, int visible, IntConsumer scrollTo) {
@@ -153,14 +142,13 @@ public final class HudPanel {
         lines.add(new Scrolled(inner, Math.max(1, visibleRows), offset, scrollTo));
         return this;
     }
-    /** A labelled strip of item slots; without a label the slots fill the width and wrap. */
-    public HudPanel items(String label, List<Slot> slots, String note, int noteColor) {
-        lines.add(new Items(label, List.copyOf(slots), note, noteColor, 0));
-        return this;
-    }
-    /** Unlabelled grid of item slots with a fixed column count (an inventory is 9 wide). */
-    public HudPanel grid(List<Slot> slots, int columns) {
-        lines.add(new Items("", List.copyOf(slots), "", 0, columns));
+    /**
+     * A labelled pair of Redstone Link frequency slots. A screen with one of these also shows the
+     * player's inventory beside the panel, to drag the items from.
+     */
+    public HudPanel link(String label, ItemStack first, ItemStack second, String note, int noteColor,
+                         String hint, BiConsumer<ItemStack, ItemStack> change) {
+        lines.add(new Link(label, first, second, note, noteColor, hint, change));
         return this;
     }
     /** Hover text of the line added last (the guide keeps help in tooltips, never on the panel). */
@@ -173,6 +161,9 @@ public final class HudPanel {
 
     int accent() { return accent; }
 
+    /** True when the panel has frequency slots, and so needs the inventory beside it. */
+    boolean hasLink() { return lines.stream().anyMatch(Link.class::isInstance); }
+
     int lineHeight(Line line) {
         return switch (line) {
             case Buttons ignored -> BUTTON_ABOVE + BUTTON + BUTTON_BELOW;
@@ -180,29 +171,14 @@ public final class HudPanel {
             case Section ignored -> SECTION_LEAD + ROW + SECTION_TITLE_PAD;
             case Field ignored -> FIELD;
             case Scrolled scrolled -> scrolled.shown() * ROW;
-            case Items items -> itemRows(items) * (SLOT + 1);
+            case Link ignored -> SLOT + 1;
             default -> ROW;
         };
     }
 
-    int itemColumns(Items items) {
-        if (items.columns() > 0) return items.columns();
-        return items.label().isEmpty() ? Math.max(1, (width - 2 * PAD + 1) / (SLOT + 1))
-                : Math.max(1, items.slots().size());
-    }
-
-    private int itemRows(Items items) {
-        return Math.max(1, (items.slots().size() + itemColumns(items) - 1) / itemColumns(items));
-    }
-
     public int height() {
         int height = PAD;
-        Line previous = null;
-        for (Line line : lines) {
-            if (line instanceof Items && previous instanceof Items) height += GRID_GAP;
-            height += lineHeight(line);
-            previous = line;
-        }
+        for (Line line : lines) height += lineHeight(line);
         return height + PAD - 2;
     }
 

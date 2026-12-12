@@ -13,7 +13,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Changed every module and device screen to R-UI Lib panels and controls: a single thin brass outline replaces the coloured stripe, bevel and rivets, text boxes have a cursor, selection and copy/paste, and Tab moves through the controls. **R-UI Lib 0.14.0 or newer is now required.**
+- Changed every module and device screen to R-UI Lib panels and controls: a single thin brass outline replaces the coloured stripe, bevel and rivets, text boxes have a cursor, selection and copy/paste, and Tab moves through the controls. **R-UI Lib 0.14.1 or newer is now required.**
+- Changed how Redstone Link frequencies are set on the altimeter, terrain scanners, lamps and input modules: the two slots are filled right on the screen, with your inventory and hotbar on a panel beside it (drag an item over, or click it and then the slot; right click clears), instead of on a separate picker screen.
 - Changed the GPWS **Terrain** and **Pull up** alerts to work from the time to reach the terrain instead of a fixed distance: the closing speed is measured, so a fast aircraft is warned earlier (Terrain at 20 s, Pull up at 10 s, tighter on approach) and one that is hovering or flying away is not.
 
 ### Fixed

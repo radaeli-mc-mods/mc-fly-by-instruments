@@ -8,7 +8,6 @@ import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
 import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig.Channel;
 import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputLogic;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanGeometry;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -18,20 +17,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * Redstone output of the Radar Altimeter and both Terrain Scanners, in the mod's screen language
  * (visual guide §12): steppers for the side of the aircraft a scanner looks at, the aperture and
- * each channel's range, and two Link slots per channel that open {@link FrequencyPickerScreen}.
- * Every change applies immediately.
+ * each channel's range, and the two Link frequency slots of each channel, filled from the inventory
+ * beside the panel. Every change applies immediately.
  */
 public final class SensorOutputConfigScreen extends HudScreen {
     static final String GUI = "gui.aeronautics_fly_by_instruments.sensor_output.";
     private static final String BLOCK = "block.aeronautics_fly_by_instruments.";
     private static final int WIDTH = 220;
-    static final int FIRST_FREQUENCY_COLOR = 0xFF9E3434;
-    static final int SECOND_FREQUENCY_COLOR = 0xFF344D9E;
     private static final int APERTURE_STEP = 5;
 
     private final BlockPos position;
@@ -39,23 +35,19 @@ public final class SensorOutputConfigScreen extends HudScreen {
     private final int maxRange;
     private final SensorOutputConfig config;
     private final Consumer<ApplySensorOutputConfigPayload> sender;
-    private final Supplier<List<ItemStack>> inventory;
     private int angle;
     /** Empty for the altimeter, which has no side. */
     private String side;
-    private Channel selectedChannel;
-    private boolean selectedFirst;
 
     public SensorOutputConfigScreen(SensorOutputScreenPayload payload) {
         this(payload.position(), payload.kind(), payload.openingAngle(), payload.side(), payload.config(),
                 payload.kind().equals("altimeter") ? ModConfig.RADAR_ALTIMETER_MAX_RANGE.get()
                         : ModConfig.TERRAIN_SCANNER_MAX_RANGE.get(),
-                PacketDistributor::sendToServer, SensorOutputConfigScreen::playerItems);
+                PacketDistributor::sendToServer);
     }
 
     SensorOutputConfigScreen(BlockPos position, String kind, int angle, String side, SensorOutputConfig config,
-                             int maxRange, Consumer<ApplySensorOutputConfigPayload> sender,
-                             Supplier<List<ItemStack>> inventory) {
+                             int maxRange, Consumer<ApplySensorOutputConfigPayload> sender) {
         super(Component.translatable(GUI + "title"));
         this.position = position.immutable();
         this.kind = kind;
@@ -64,7 +56,6 @@ public final class SensorOutputConfigScreen extends HudScreen {
         this.config = config.copy();
         this.maxRange = maxRange;
         this.sender = sender;
-        this.inventory = inventory;
     }
 
     static String blockKey(String kind) {
@@ -138,23 +129,12 @@ public final class SensorOutputConfigScreen extends HudScreen {
                     () -> stepSignalRange(channel, true, -step()), () -> stepSignalRange(channel, true, step()));
             panel.tooltip(rangeTooltip);
             var pair = config.frequencies(channel);
-            String slotTooltip = tr(GUI + "slot_tooltip");
-            panel.items(tr(GUI + "link"), List.of(
-                    new HudPanel.Slot(pair.first(), FIRST_FREQUENCY_COLOR, false,
-                            () -> openPicker(channel, true), () -> clearSlot(channel, true), slotTooltip),
-                    new HudPanel.Slot(pair.second(), SECOND_FREQUENCY_COLOR, false,
-                            () -> openPicker(channel, false), () -> clearSlot(channel, false), slotTooltip)),
-                    tr(linkStatusKey(channel)), linkStatusColor(channel));
+            panel.link(tr(GUI + "link"), pair.first(), pair.second(), tr(linkStatusKey(channel)),
+                    linkStatusColor(channel), tr(GUI + "slot_tooltip"),
+                    (first, second) -> setFrequencies(channel, first, second));
             panel.tooltip(tr(GUI + (advanced() ? "advanced_frequency_tooltip" : "frequency_tooltip")));
         }
         return panel;
-    }
-
-    /** Opens the frequency picker for one channel with the clicked slot armed. */
-    void openPicker(Channel channel, boolean first) {
-        selectedChannel = channel;
-        selectedFirst = first;
-        if (minecraft != null) minecraft.setScreen(new FrequencyPickerScreen(this, channel));
     }
 
     /** Cycles the side the scanner looks at; an unset scanner starts at the front (or the right, backwards). */
@@ -183,7 +163,6 @@ public final class SensorOutputConfigScreen extends HudScreen {
                 TerrainScanGeometry.MAX_APERTURE_DEGREES);
         if (!advanced() || updated == angle) return;
         angle = updated;
-        if (selectedChannel != null && !channelActive(selectedChannel)) selectedChannel = null;
         apply();
     }
 
@@ -229,59 +208,14 @@ public final class SensorOutputConfigScreen extends HudScreen {
         apply();
     }
 
-    boolean selected(Channel channel, boolean first) {
-        return channel == selectedChannel && first == selectedFirst;
-    }
-
-    /** Arms a Link slot for the next picked item; clicking the armed slot again disarms it. */
-    void selectSlot(Channel channel, boolean first) {
-        if (selected(channel, first)) {
-            selectedChannel = null;
-        } else {
-            selectedChannel = channel;
-            selectedFirst = first;
-        }
-    }
-
-    void clearSlot(Channel channel, boolean first) {
-        var pair = config.frequencies(channel);
-        if ((first ? pair.first() : pair.second()).isEmpty()) return;
-        config.setFrequencies(channel, new SensorOutputConfig.FrequencyPair(
-                first ? ItemStack.EMPTY : pair.first(), first ? pair.second() : ItemStack.EMPTY));
+    /** The player edited a channel's frequency slots. A sector that is off takes no frequency. */
+    void setFrequencies(Channel channel, ItemStack first, ItemStack second) {
+        var current = config.frequencies(channel);
+        if (!channelActive(channel) || current == null) return;
+        var next = new SensorOutputConfig.FrequencyPair(first, second);
+        if (next.sameIdentity(current)) return;
+        config.setFrequencies(channel, next);
         apply();
-    }
-
-    /**
-     * Puts a copy of the item (never consumed) in the channel's armed slot, or in its first empty
-     * slot. The pair's other slot is armed next while it is still empty.
-     */
-    void pick(Channel channel, ItemStack stack) {
-        if (stack.isEmpty() || !channelActive(channel)) return;
-        var pair = config.frequencies(channel);
-        if (pair == null) return;
-        boolean first;
-        if (selectedChannel == channel) first = selectedFirst;
-        else if (pair.first().isEmpty()) first = true;
-        else if (pair.second().isEmpty()) first = false;
-        else return;
-        config.setFrequencies(channel, new SensorOutputConfig.FrequencyPair(first ? stack : pair.first(),
-                first ? pair.second() : stack));
-        var updated = config.frequencies(channel);
-        if ((first ? updated.second() : updated.first()).isEmpty()) {
-            selectedChannel = channel;
-            selectedFirst = !first;
-        } else {
-            selectedChannel = null;
-        }
-        apply();
-    }
-
-    /** An item dragged onto one slot of the pair goes into that slot, whatever is armed. */
-    void dropFrequency(Channel channel, boolean first, ItemStack stack) {
-        if (!channelActive(channel) || config.frequencies(channel) == null) return;
-        selectedChannel = channel;
-        selectedFirst = first;
-        pick(channel, stack);
     }
 
     /** Mirrors {@link SensorOutputConfig#selectAutomaticMode()} so the player sees the routing live. */
@@ -307,15 +241,5 @@ public final class SensorOutputConfigScreen extends HudScreen {
                 && angle <= TerrainScanGeometry.MAX_APERTURE_DEGREES;
         if (!validAngle || !config.ranges().values().stream().allMatch(range -> range.valid(maxRange))) return;
         sender.accept(new ApplySensorOutputConfigPayload(position, kind, angle, side, config));
-    }
-
-    /** The player's inventory slots in their usual order: hotbar 0–8, then the main rows. */
-    List<ItemStack> inventory() {
-        return inventory.get();
-    }
-
-    private static List<ItemStack> playerItems() {
-        var player = Minecraft.getInstance().player;
-        return player == null ? List.of() : List.copyOf(player.getInventory().items);
     }
 }
