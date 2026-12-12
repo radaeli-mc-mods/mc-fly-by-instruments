@@ -147,11 +147,18 @@ class AvionicsComputerPeripheralTest {
     }
 
     @Test
+    void playCalloutTakesCatalogNamesAndNeedsASpeakingModule() throws LuaException {
+        var peripheral = new AvionicsComputerPeripheral(computer());
+        assertThrows(LuaException.class, () -> peripheral.playCallout("hello"));
+        assertFalse(peripheral.playCallout("minimums"), "No level, no Aural Warning Module: refused");
+    }
+
+    @Test
     void computerCraftMethodSupplierBindsEveryLuaFunctionOnAvionicsComputerPeripheral() {
         var peripheral = ComputerCraftIntegration.peripheral(computer());
         var bound = PeripheralMethodSupplier.create(List.of()).getSelfMethods(peripheral).keySet();
         assertEquals(Set.of("getStatus", "getSensors", "getAlerts", "getConfiguration", "test",
                 "setSensitivity", "setInhibited", "getInhibited", "getSystems", "setSystemInhibited",
-                "getSystemInhibited"), bound);
+                "getSystemInhibited", "playCallout"), bound);
     }
 }

@@ -44,6 +44,8 @@ public final class ModuleVariants {
         small(PanelInputData.DIAL, CHICKEN_HEAD);
         small("gauge", NEEDLE);
         // FMS and the attitude indicators are iron already: no industrial finish, no shape.
+        // The Aural Warning Module ships its standard look only for now (no Model button).
+        BY_TYPE.put("aural_warning", List.of(STANDARD));
         BY_TYPE.put("fms", List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR, List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR_3X3, List.of(STANDARD, BRASS, ANDESITE));

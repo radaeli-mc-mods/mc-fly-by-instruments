@@ -82,6 +82,8 @@ final class ModuleVariantPreviewSpec {
             case "lamp" -> new Bounds(6, 0, 6, 10, 4, 10);
             case "lamp_2x1" -> new Bounds(3, 0, 6, 13, 4, 10);
             case "buzzer" -> new Bounds(6, 0, 6, 10, 3, 10);
+            // The floor model, the item's own: base 4 x 4 x 1 and the standing box up to Y 4.
+            case "aural_warning" -> new Bounds(6, 0, 6, 10, 4, 10);
             case PanelInputData.SWITCH -> new Bounds(6, 0, 6, 10, 5, 10);
             case PanelInputData.BUTTON, PanelInputData.DIAL -> new Bounds(6, 0, 6, 10, 3, 10);
             case "gauge" -> new Bounds(3, 0, 6, 13, 2, 10);

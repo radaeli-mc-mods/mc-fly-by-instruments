@@ -14,7 +14,7 @@ public final class ModuleRotation {
     /** Every module type a player can mount. */
     public static final List<String> TYPES = List.of("lamp", "lamp_2x1", "buzzer", "fms",
             PanelCoordinates.ATTITUDE_INDICATOR, PanelCoordinates.ATTITUDE_INDICATOR_3X3,
-            PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL, "gauge");
+            PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL, "gauge", "aural_warning");
 
     /** Cells covered by a module. */
     public record Size(int width, int height) {}

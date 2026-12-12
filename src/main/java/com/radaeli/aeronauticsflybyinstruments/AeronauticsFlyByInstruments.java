@@ -53,6 +53,7 @@ public final class AeronauticsFlyByInstruments {
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.WireNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.SystemProbeNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.GaugeNetwork::registerPayloads);
+        modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.CalloutNetwork::registerPayloads);
         if (ModList.get().isLoaded("computercraft")) {
             ComputerCraftIntegration.register(modEventBus);
         }

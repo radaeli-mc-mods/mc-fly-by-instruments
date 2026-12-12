@@ -7,5 +7,159 @@
         "type": "event"
       }
     ]
+  },
+  "callout.pull_up": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.pull_up",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/pull_up"
+      }
+    ]
+  },
+  "callout.terrain": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.terrain",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/terrain"
+      }
+    ]
+  },
+  "callout.terrain_terrain": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.terrain_terrain",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/terrain_terrain"
+      }
+    ]
+  },
+  "callout.too_low_terrain": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.too_low_terrain",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/too_low_terrain"
+      }
+    ]
+  },
+  "callout.sink_rate": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.sink_rate",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/sink_rate"
+      }
+    ]
+  },
+  "callout.dont_sink": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.dont_sink",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/dont_sink"
+      }
+    ]
+  },
+  "callout.bank_angle": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.bank_angle",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/bank_angle"
+      }
+    ]
+  },
+  "callout.bank_angle_bank_angle": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.bank_angle_bank_angle",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/bank_angle_bank_angle"
+      }
+    ]
+  },
+  "callout.approaching_minimums": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.approaching_minimums",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/approaching_minimums"
+      }
+    ]
+  },
+  "callout.minimums": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.minimums",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/minimums"
+      }
+    ]
+  },
+  "callout.altitude_100": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.altitude_100",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/altitude_100"
+      }
+    ]
+  },
+  "callout.altitude_50": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.altitude_50",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/altitude_50"
+      }
+    ]
+  },
+  "callout.altitude_40": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.altitude_40",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/altitude_40"
+      }
+    ]
+  },
+  "callout.altitude_30": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.altitude_30",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/altitude_30"
+      }
+    ]
+  },
+  "callout.altitude_20": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.altitude_20",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/altitude_20"
+      }
+    ]
+  },
+  "callout.altitude_10": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.altitude_10",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/altitude_10"
+      }
+    ]
+  },
+  "callout.altitude_5": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.altitude_5",
+    "sounds": [
+      {
+        "name": "aeronautics_fly_by_instruments:callout/altitude_5"
+      }
+    ]
+  },
+  "callout.master_caution": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.master_caution",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event"
+      }
+    ]
+  },
+  "callout.gpws_test_ok": {
+    "subtitle": "subtitles.aeronautics_fly_by_instruments.callout.gpws_test_ok",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.xylophone",
+        "type": "event"
+      }
+    ]
   }
 }

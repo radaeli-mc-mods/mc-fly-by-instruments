@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aural Warning Module — studio de propostas</title>
+<meta name="claude:search" content="Studio interativo que compara três propostas de modelo e textura em pixel art para um módulo de alto-falante de cockpit de um mod de Minecraft. Gire e aproxime os renders 3D, alterne entre o módulo sozinho e montado na mesa, e veja o LED aceso ou apagado. Visual escuro com latão, estilo Create.">
+<style>
+  :root {
+    --bg: #1b1a17; --panel: #24221e; --line: #3a362f; --text: #eee4ce; --muted: #a59d8c;
+    --brass: #e4b763; --brass-dark: #9e6947; --iron: #4f4f4f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 28px 32px 12px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .01em; }
+  header p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 14px 32px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--muted); border: 0; padding: 7px 14px; font: inherit; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--brass); color: #1b1a17; font-weight: 600; }
+  .seg button:focus-visible, .btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  .btn { background: var(--panel); color: var(--text); border: 1px solid var(--brass-dark); border-radius: 8px; padding: 7px 14px;
+    font: inherit; cursor: pointer; }
+  .btn:hover { border-color: var(--brass); }
+  .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; padding: 24px 32px 40px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .card.chosen { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); }
+  .viewport { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 40%, #3a3832, #201f1b 70%); cursor: grab; touch-action: none; }
+  .viewport:active { cursor: grabbing; }
+  .viewport canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+  .badge { position: absolute; top: 10px; left: 10px; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #0008; color: var(--muted); }
+  .badge.live { color: #1b1a17; background: var(--brass); }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .body h2 { margin: 0; font-size: 18px; }
+  .pitch { margin: 0; }
+  .stats { color: var(--brass); font-size: 13px; font-variant-numeric: tabular-nums; }
+  ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+  li + li { margin-top: 4px; }
+  .atlas { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; margin-top: auto; padding-top: 8px; }
+  .atlas img { width: 64px; height: 64px; image-rendering: pixelated; border: 1px solid var(--line); }
+  .choose { align-self: flex-start; margin-top: 6px; }
+  footer { padding: 0 32px 40px; color: var(--muted); font-size: 13px; max-width: 90ch; }
+  code { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aural Warning Module 1×1 — três propostas</h1>
+  <p>Alto-falante da mesa para os callouts de voz (v0.6.0-beta.1). Guia visual v2.1, §9: carcaça 4×4, 2–4 de altura, até 5 cubos,
+    atlas 16×16, 100% na paleta, LED de "falando". Arraste para girar, role para aproximar. Na cena da mesa, o Buzzer fica à esquerda e uma lâmpada âmbar à direita.</p>
+</header>
+
+<div class="toolbar" role="toolbar" aria-label="Controles do studio">
+  <div class="seg" role="group" aria-label="Cena">
+    <button data-scene="solo" aria-pressed="true">Módulo</button>
+    <button data-scene="table" aria-pressed="false">Na mesa</button>
+  </div>
+  <div class="seg" role="group" aria-label="Estado do LED">
+    <button data-state="idle" aria-pressed="true">Silencioso</button>
+    <button data-state="speaking" aria-pressed="false">Falando</button>
+  </div>
+  <button class="btn" id="callout" type="button">▶ Simular callout</button>
+  <button class="btn" id="reset" type="button">Restaurar vista</button>
+  <span class="hint">Render plano, sem AO nem shaders — o mesmo rasterizador dos <code>preview.png</code>.</span>
+</div>
+
+<main id="cards"></main>
+
+<footer>
+  Fonte: <code>blockbench/aural-warning-module-1x1/proposals/build-proposals.mjs</code> (gera os <code>.bbmodel</code>, os renders em
+  <code>renders/</code> e esta página). Depois da escolha, a proposta vencedora ganha um <code>create-base-model.mjs</code>, export para
+  <code>src/main/resources</code> e <code>AuralWarningModuleAssetsTest</code>.
+</footer>
+
+<script>
+const DATA = /*__STUDIO_DATA__*/null;
+// localStorage is missing in sandboxed and data: pages; the favourite then lasts only for the visit.
+const store = (() => { try { const s = window.localStorage; s.getItem('x'); return s; } catch { const m = new Map();
+  return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; } })();
+const RES = 288; // internal render resolution; scaled up crisp by CSS
+
+// --- textures ---
+const textures = DATA.textures.map(t => {
+  const bin = atob(t.rgba), data = new Uint8ClampedArray(bin.length);
+  for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
+  return { width: t.w, height: t.h, data };
+});
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const shade = n => n[0] * n[0] * 0.6 + n[2] * n[2] * 0.8 + n[1] * n[1] * (n[1] > 0 ? 1 : 0.5);
+
+// Precompute normals, light and bounds once per quad list.
+function prepare(quads) {
+  const list = quads.map(q => {
+    const n = norm(cross(sub(q.c[3], q.c[0]), sub(q.c[1], q.c[0])));
+    return { c: q.c, uv: q.uv, tex: q.t >= 0 ? textures[q.t] : null, n, light: 0.25 + 0.75 * shade(n) };
+  });
+  const pts = list.flatMap(q => q.c);
+  const lo = [0, 1, 2].map(k => Math.min(...pts.map(p => p[k]))), hi = [0, 1, 2].map(k => Math.max(...pts.map(p => p[k])));
+  const center = lo.map((v, k) => (v + hi[k]) / 2);
+  const radius = Math.max(...pts.map(p => Math.hypot(p[0] - center[0], p[1] - center[1], p[2] - center[2])));
+  return { list, center, radius };
+}
+
+// Port of blockbench/_tools/render-scene.mjs render(): orthographic, flat-lit, nearest-neighbour.
+function draw(ctx, image, scene, { yaw, pitch, zoom }) {
+  const W = RES, H = RES;
+  const ry = yaw * Math.PI / 180, rp = pitch * Math.PI / 180;
+  const scale = (W * 0.42 / scene.radius) * zoom;
+  const cyc = Math.cos(ry), syc = Math.sin(ry), cp = Math.cos(rp), sp = Math.sin(rp);
+  const view = p => {
+    const x = p[0] - scene.center[0], y = p[1] - scene.center[1], z = p[2] - scene.center[2];
+    const x1 = x * cyc + z * syc, z1 = -x * syc + z * cyc;
+    const y2 = y * cp + z1 * sp, z2 = -y * sp + z1 * cp;
+    return [-x1 * scale + W / 2, -y2 * scale + H / 2, -z2];
+  };
+  const facing = n => n[1] * sp - (-n[0] * syc + n[2] * cyc) * cp;
+  const depth = new Float32Array(W * H).fill(-Infinity);
+  const color = new Float32Array(W * H * 4);
+  const translucent = [];
+
+  const tri = (s, t, tex, light, blend) => {
+    const [a, b, c] = s, [ta, tb, tc] = t;
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(area) < 1e-9) return;
+    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+    const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const px = x + 0.5, py = y + 0.5;
+      const w0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) / area;
+      const w1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) / area;
+      const w2 = 1 - w0 - w1;
+      if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
+      const z = w0 * a[2] + w1 * b[2] + w2 * c[2], i = y * W + x;
+      if (z <= depth[i] + 1e-6 * (blend ? -1 : 1)) continue;
+      const u = w0 * ta[0] + w1 * tb[0] + w2 * tc[0], v = w0 * ta[1] + w1 * tb[1] + w2 * tc[1];
+      let r = 140, g = 140, bl = 140, al = 255;
+      if (tex) {
+        const tx = Math.min(tex.width - 1, Math.max(0, Math.floor(u * tex.width - 1e-7)));
+        const ty = Math.min(tex.height - 1, Math.max(0, Math.floor(v * tex.height - 1e-7)));
+        const o = (ty * tex.width + tx) * 4;
+        r = tex.data[o]; g = tex.data[o + 1]; bl = tex.data[o + 2]; al = tex.data[o + 3];
+      }
+      if (al < 8 || blend !== (al < 250)) continue;
+      const o = i * 4;
+      if (!blend) { depth[i] = z; color[o] = r * light; color[o + 1] = g * light; color[o + 2] = bl * light; color[o + 3] = 255; }
+      else {
+        const k = al / 255, under = color[o + 3] / 255;
+        color[o] = r * light * k + color[o] * (1 - k); color[o + 1] = g * light * k + color[o + 1] * (1 - k);
+        color[o + 2] = bl * light * k + color[o + 2] * (1 - k); color[o + 3] = 255 * (k + under * (1 - k));
+      }
+    }
+  };
+  for (const q of scene.list) {
+    if (facing(q.n) <= 1e-9) continue;
+    const s = q.c.map(view);
+    tri([s[0], s[1], s[2]], [q.uv[0], q.uv[1], q.uv[2]], q.tex, q.light, false);
+    tri([s[0], s[2], s[3]], [q.uv[0], q.uv[2], q.uv[3]], q.tex, q.light, false);
+    translucent.push({ q, s });
+  }
+  translucent.sort((p, q) => Math.min(...p.s.map(v => v[2])) - Math.min(...q.s.map(v => v[2])));
+  for (const { q, s } of translucent) {
+    tri([s[0], s[1], s[2]], [q.uv[0], q.uv[1], q.uv[2]], q.tex, q.light, true);
+    tri([s[0], s[2], s[3]], [q.uv[0], q.uv[2], q.uv[3]], q.tex, q.light, true);
+  }
+  const px = image.data;
+  for (let i = 0; i < W * H; i++) {
+    px[i * 4] = color[i * 4]; px[i * 4 + 1] = color[i * 4 + 1]; px[i * 4 + 2] = color[i * 4 + 2]; px[i * 4 + 3] = color[i * 4 + 3];
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+// --- UI ---
+const DEFAULT_VIEW = { yaw: 205, pitch: 32, zoom: 1 };
+const ui = { scene: 'solo', state: 'idle', view: { ...DEFAULT_VIEW }, calloutUntil: 0, chosen: store.getItem('awm-choice') };
+const cards = [];
+
+for (const p of DATA.proposals) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="viewport"><canvas width="${RES}" height="${RES}" aria-label="Render 3D de ${p.title}"></canvas><span class="badge">silencioso</span></div>
+    <div class="body">
+      <h2>${p.title}</h2>
+      <p class="pitch">${p.pitch}</p>
+      <div class="stats">${p.stats}</div>
+      <ul>${p.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+      <div class="atlas"><img src="${p.atlas.idle}" alt="Atlas 16×16 silencioso"><img src="${p.atlas.speaking}" alt="Atlas 16×16 falando">
+        <span>atlas 16×16<br>silencioso · falando</span></div>
+      <button class="btn choose" type="button">Marcar como favorita</button>
+    </div>`;
+  const canvas = card.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const scenes = {};
+  for (const state of ['idle', 'speaking']) for (const scene of ['solo', 'table'])
+    scenes[`${scene}:${state}`] = prepare(p.states[state][scene]);
+  const entry = { p, card, ctx, image: ctx.createImageData(RES, RES), scenes, badge: card.querySelector('.badge') };
+  card.querySelector('.choose').addEventListener('click', () => {
+    ui.chosen = ui.chosen === p.id ? null : p.id;
+    ui.chosen ? store.setItem('awm-choice', ui.chosen) : store.removeItem('awm-choice');
+    refreshChoice();
+  });
+  attachDrag(card.querySelector('.viewport'));
+  document.getElementById('cards').append(card);
+  cards.push(entry);
+}
+
+function refreshChoice() {
+  for (const c of cards) {
+    const on = ui.chosen === c.p.id;
+    c.card.classList.toggle('chosen', on);
+    c.card.querySelector('.choose').textContent = on ? '★ Favorita' : 'Marcar como favorita';
+  }
+}
+
+function attachDrag(el) {
+  let last = null;
+  el.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (!last) return;
+    ui.view.yaw = (ui.view.yaw - (e.clientX - last[0]) * 0.6 + 360) % 360;
+    ui.view.pitch = Math.max(-10, Math.min(89, ui.view.pitch + (e.clientY - last[1]) * 0.4));
+    last = [e.clientX, e.clientY];
+    schedule();
+  });
+  el.addEventListener('pointerup', () => { last = null; });
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    ui.view.zoom = Math.max(0.5, Math.min(4, ui.view.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    schedule();
+  }, { passive: false });
+}
+
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(frame); } }
+function frame(now) {
+  pending = false;
+  // "Simular callout": LED blinks with speech for ~2.4 s (three short words), then returns to the chosen state.
+  const calling = now < ui.calloutUntil;
+  const state = calling ? (Math.floor(now / 160) % 3 === 0 ? 'idle' : 'speaking') : ui.state;
+  for (const c of cards) {
+    draw(c.ctx, c.image, c.scenes[`${ui.scene}:${state}`], { ...ui.view, zoom: ui.view.zoom * (ui.scene === 'table' ? 1.7 : 1) });
+    const live = state === 'speaking';
+    c.badge.textContent = calling ? 'falando: "PULL UP"' : live ? 'falando' : 'silencioso';
+    c.badge.classList.toggle('live', live || calling);
+  }
+  if (calling) schedule();
+}
+
+function bindSeg(attr, key) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => {
+    ui[key] = b.dataset[attr];
+    document.querySelectorAll(`[data-${attr}]`).forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    schedule();
+  }));
+}
+bindSeg('scene', 'scene');
+bindSeg('state', 'state');
+document.getElementById('callout').addEventListener('click', () => { ui.calloutUntil = performance.now() + 2400; schedule(); });
+document.getElementById('reset').addEventListener('click', () => { ui.view = { ...DEFAULT_VIEW }; schedule(); });
+refreshChoice();
+schedule();
+</script>
+</body>
+</html>

@@ -68,7 +68,7 @@ public final class FbiPonderScenes {
     private static final String[] SYSTEMS = {"system_probe", "gauge_module"};
     private static final String[] INPUTS = {"switch_module", "button_module", "dial_module"};
     private static final String[] CABIN = {"avionics_computer", "modular_table_base", "copycat_modular_table", "table_holder", "lamp_module",
-            "lamp_module_2x1", "buzzer_module", "switch_module", "button_module", "dial_module", "fms_module", "fms_navigator", "attitude_reference_unit",
+            "lamp_module_2x1", "buzzer_module", "aural_warning_module", "switch_module", "button_module", "dial_module", "fms_module", "fms_navigator", "attitude_reference_unit",
             "attitude_indicator_module", "attitude_indicator_3x3_module"};
 
     private FbiPonderScenes() {}

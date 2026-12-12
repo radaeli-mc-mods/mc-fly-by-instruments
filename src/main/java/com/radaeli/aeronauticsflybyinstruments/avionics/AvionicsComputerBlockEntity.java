@@ -73,6 +73,9 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     private final EnumSet<SystemAlertChannel> systemInhibited = EnumSet.noneOf(SystemAlertChannel.class);
     private List<SystemSource> systemSources = List.of();
     private SystemAlerts.Evaluation systemEvaluation = SystemAlerts.Evaluation.EMPTY;
+    /** Spoken callouts through the network's Aural Warning Module (server only, never saved). */
+    private final com.radaeli.aeronauticsflybyinstruments.sound.CalloutService callouts =
+            new com.radaeli.aeronauticsflybyinstruments.sound.CalloutService();
 
     public AvionicsComputerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.AVIONICS_COMPUTER_ENTITY.get(), pos, state);
@@ -89,6 +92,12 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     public SystemAlerts.Evaluation systemEvaluation() { return systemEvaluation; }
     public boolean systemInhibited(SystemAlertChannel channel) { return systemInhibited.contains(channel); }
     public Set<SystemAlertChannel> systemInhibitedChannels() { return Set.copyOf(systemInhibited); }
+    public com.radaeli.aeronauticsflybyinstruments.sound.CalloutService callouts() { return callouts; }
+
+    /** A script's announcement through the speaking Aural Warning Module, queued last; false when refused. */
+    public boolean requestCallout(com.radaeli.aeronauticsflybyinstruments.sound.Callout callout) {
+        return level != null && !level.isClientSide && callouts.requestCustom(callout, level.getGameTime());
+    }
 
     static boolean isScanner(String type) {
         return type.equals("terrain_scanner") || type.equals("terrain_scanner_advanced");
@@ -191,6 +200,10 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
             if (Math.floorMod(level.getGameTime(), interval) == offset) computer.evaluate();
         }
         // The front screen follows the overall state (blockstate swaps only the screen texture).
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            computer.callouts.tick(serverLevel, computer,
+                    callout -> computer.peripheral.events().publishCalloutPlayed(callout.id()));
+        }
         var screen = AvionicsComputerBlock.Screen.of(computer.status().level());
         if (state.getValue(AvionicsComputerBlock.SCREEN) != screen) {
             level.setBlock(pos, state.setValue(AvionicsComputerBlock.SCREEN, screen), Block.UPDATE_CLIENTS);
@@ -216,6 +229,7 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
             loggedEvaluationFailure = false;
             applySample(sample, List.copyOf(gathered), testingNow, interval);
             applySystems(systems);
+            offerCallouts(testingNow);
         } catch (RuntimeException exception) {
             if (!loggedEvaluationFailure) {
                 LOGGER.warn("Avionics Computer evaluation failed at {}", worldPosition, exception);
@@ -223,7 +237,17 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
             }
             applySample(emptySample(level.getGameTime(), NetworkStatus.INCOMPLETE), List.of(), testingNow, interval);
             applySystems(List.of());
+            offerCallouts(testingNow);
         }
+    }
+
+    /** Hands the evaluation just made to the callout engine: active functions, height and systems alerts. */
+    private void offerCallouts(boolean testingNow) {
+        Set<String> systemAlerts = new java.util.HashSet<>();
+        for (var alert : systemEvaluation.alerts()) systemAlerts.add(alert.id().toLowerCase(Locale.ROOT));
+        callouts.offer(new com.radaeli.aeronauticsflybyinstruments.sound.CalloutEngine.Sample(
+                com.radaeli.aeronauticsflybyinstruments.sound.CalloutEngine.activeChannels(latestEvaluation.alerts()),
+                latestSample.clearance(), systemAlerts, testingNow));
     }
 
     private List<SystemSource> gatherSystems() {
@@ -453,8 +477,13 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
                     // Without a known nose no contact counts as ahead (PULL UP cone).
                     double angle = forward == null ? 180
                             : Math.toDegrees(Math.acos(Math.clamp(direction.dot(forward), -1.0, 1.0)));
+                    // Terrain is static, so the closing speed is the aircraft's velocity along the line of sight
+                    // (blocks/s). Without a sublevel there is no velocity, and the contact keeps fixed distances.
+                    OptionalDouble closing = host == null || direction.lengthSqr() < 1.0E-9
+                            ? OptionalDouble.empty()
+                            : OptionalDouble.of(velocity.dot(direction.normalize()));
                     contacts.add(new GpwsSample.TerrainContact(contact.distance(), angle,
-                            GpwsTerrainPath.threatens(direction.scale(contact.distance()), velocity)));
+                            GpwsTerrainPath.threatens(direction.scale(contact.distance()), velocity), closing));
                 }
                 found.add(sensor(device, role, AvionicsSensor.OK, Double.isFinite(nearest)
                         ? OptionalDouble.of(nearest) : OptionalDouble.empty(), unit, issue));

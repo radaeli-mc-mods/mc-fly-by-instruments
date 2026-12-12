@@ -28,6 +28,10 @@ public final class ModConfig {
     public static final ModConfigSpec.IntValue WIRE_BLOCKS_PER_ITEM = BUILDER
             .comment("Blocks of wire made from one Avionics Wire item (costs round up).")
             .defineInRange("wireBlocksPerItem", 8, 1, 64);
+    public static final ModConfigSpec.BooleanValue CALLOUT_SILENCE_MUTES_PULL_UP = BUILDER
+            .comment("Whether silencing a panel also mutes the spoken PULL UP of the Aural Warning Module.",
+                    "Real aircraft keep calling PULL UP while it holds, so the default is false.")
+            .define("calloutSilenceMutesPullUp", false);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModConfig() {}

@@ -37,14 +37,26 @@ public record GpwsSample(long gameTime, NetworkStatus networkStatus, int endpoin
         terrainContacts = List.copyOf(terrainContacts);
     }
 
-    public record TerrainContact(double distance, double angleFromForwardDegrees, boolean threatensFlightPath) {
+    /**
+     * One terrain contact. {@code closingSpeed} is how fast the aircraft approaches it, in blocks per second (the
+     * aircraft's velocity along the line of sight, so negative when it moves away); empty when the motion is unknown,
+     * and the engine then falls back to fixed distances.
+     */
+    public record TerrainContact(double distance, double angleFromForwardDegrees, boolean threatensFlightPath,
+                                 OptionalDouble closingSpeed) {
         public TerrainContact(double distance, double angleFromForwardDegrees) {
             this(distance, angleFromForwardDegrees, true);
         }
 
+        public TerrainContact(double distance, double angleFromForwardDegrees, boolean threatensFlightPath) {
+            this(distance, angleFromForwardDegrees, threatensFlightPath, OptionalDouble.empty());
+        }
+
         public TerrainContact {
             if (!Double.isFinite(distance) || distance < 0 || !Double.isFinite(angleFromForwardDegrees)
-                    || angleFromForwardDegrees < 0 || angleFromForwardDegrees > 180) {
+                    || angleFromForwardDegrees < 0 || angleFromForwardDegrees > 180
+                    || closingSpeed == null
+                    || closingSpeed.isPresent() && !Double.isFinite(closingSpeed.getAsDouble())) {
                 throw new IllegalArgumentException("Invalid terrain contact");
             }
         }

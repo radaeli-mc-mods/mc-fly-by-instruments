@@ -16,6 +16,12 @@ public final class GpwsEngine {
     private static final double TAKEOFF_VERTICAL_SPEED = 1.0;
     private static final double LEVEL_VERTICAL_SPEED = 0.5;
     private static final double PULL_UP_CONE_HALF_ANGLE = 22.5;
+    /** Below this closing speed (blocks/s) a contact is not being approached, so it has no time to contact. */
+    private static final double MIN_CLOSING_SPEED = 0.5;
+    /** Fixed distances (blocks) for contacts whose closing speed is unknown. */
+    private static final double STATIC_PULL_UP_DISTANCE = 8;
+    private static final double STATIC_TERRAIN_DISTANCE = 32;
+    private static final double STATIC_TERRAIN_DISTANCE_APPROACH = 8;
 
     private final EnumMap<AlertChannel, AlertLatch> latches = new EnumMap<>(AlertChannel.class);
     private FlightPhase automaticPhase = FlightPhase.UNKNOWN;
@@ -185,7 +191,7 @@ public final class GpwsEngine {
 
         boolean ground = phase == FlightPhase.GROUND || (phaseOverride == null && groundQualificationActive);
         result.put(AlertChannel.TERRAIN, ground ? Candidate.inactive()
-                : terrain(sample, GpwsConfiguration.envelope(AlertChannel.TERRAIN, phase)));
+                : terrain(sample, phase, GpwsConfiguration.envelope(AlertChannel.TERRAIN, phase)));
         result.put(AlertChannel.PULL_UP, ground ? Candidate.inactive()
                 : pullUp(sample, GpwsConfiguration.envelope(AlertChannel.PULL_UP, phase)));
         result.put(AlertChannel.SINK_RATE, ground ? Candidate.inactive()
@@ -193,31 +199,58 @@ public final class GpwsEngine {
         result.put(AlertChannel.DONT_SINK, ground ? Candidate.inactive()
                 : dontSink(sample, phase, GpwsConfiguration.envelope(AlertChannel.DONT_SINK, phase)));
         result.put(AlertChannel.TOO_LOW, ground ? Candidate.inactive()
-                : tooLow(sample, GpwsConfiguration.envelope(AlertChannel.TOO_LOW, phase)));
+                : tooLow(sample, phase, GpwsConfiguration.envelope(AlertChannel.TOO_LOW, phase)));
         result.put(AlertChannel.BANK_ANGLE, ground ? Candidate.inactive()
                 : bankAngle(sample, GpwsConfiguration.envelope(AlertChannel.BANK_ANGLE, phase)));
         return result;
     }
 
-    private Candidate terrain(GpwsSample sample, GpwsRule rule) {
+    private Candidate terrain(GpwsSample sample, FlightPhase phase, GpwsRule rule) {
         if (sample.terrainScannerCount() == 0) return Candidate.unavailable(REASON_NO_SCANNER);
-        double nearest = sample.terrainContacts().stream().filter(GpwsSample.TerrainContact::threatensFlightPath)
-                .mapToDouble(GpwsSample.TerrainContact::distance)
-                .min().orElse(Double.POSITIVE_INFINITY);
-        AlertSeverity severity = lowerThresholdSeverity(AlertChannel.TERRAIN, nearest, rule);
+        GpwsRule staticRule = new GpwsRule(phase == FlightPhase.APPROACH ? STATIC_TERRAIN_DISTANCE_APPROACH
+                : STATIC_TERRAIN_DISTANCE, 0, 0, rule.hysteresisPercent(), rule.confirmationSamples());
+        AlertSeverity severity = null;
+        for (GpwsSample.TerrainContact contact : sample.terrainContacts()) {
+            if (!contact.threatensFlightPath()) continue;
+            severity = worse(severity, contactSeverity(AlertChannel.TERRAIN, contact, rule, staticRule));
+        }
         if (severity != null) return Candidate.active(severity);
         return sample.terrainCoverageComplete() ? Candidate.inactive()
                 : Candidate.unavailable(REASON_PARTIAL_COVERAGE);
+    }
+
+    /**
+     * How urgent one contact is. With a known closing speed the measure is the time to reach it
+     * ({@code distance / closing speed}, compared with the rule's thresholds in seconds), so a fast aircraft is warned
+     * from farther away than a slow one. A contact that is not being approached is no hazard. Without a known speed
+     * it falls back to {@code staticRule}'s fixed distances: unknown motion must not hide a known obstacle.
+     */
+    private AlertSeverity contactSeverity(AlertChannel channel, GpwsSample.TerrainContact contact, GpwsRule timeRule,
+                                          GpwsRule staticRule) {
+        if (contact.closingSpeed().isEmpty()) {
+            return lowerThresholdSeverity(channel, contact.distance(), staticRule);
+        }
+        double closing = contact.closingSpeed().getAsDouble();
+        if (closing < MIN_CLOSING_SPEED) return null;
+        return lowerThresholdSeverity(channel, contact.distance() / closing, timeRule);
+    }
+
+    private static AlertSeverity worse(AlertSeverity a, AlertSeverity b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return a.compareTo(b) >= 0 ? a : b;
     }
 
     private Candidate pullUp(GpwsSample sample, GpwsRule rule) {
         boolean altitudeTrendAvailable = sample.clearance().isPresent() && verticalSpeed != null;
         boolean terrainCoverageAvailable = sample.terrainScannerCount() > 0
                 && sample.pullUpTerrainCoverageComplete();
+        GpwsRule staticRule = new GpwsRule(0, STATIC_PULL_UP_DISTANCE, 0, rule.hysteresisPercent(),
+                rule.confirmationSamples());
         boolean knownTerrainDanger = sample.terrainContacts().stream()
                 .anyMatch(contact -> contact.threatensFlightPath()
                         && contact.angleFromForwardDegrees() <= PULL_UP_CONE_HALF_ANGLE
-                        && lowerThresholdSeverity(AlertChannel.PULL_UP, contact.distance(), rule) != null);
+                        && contactSeverity(AlertChannel.PULL_UP, contact, rule, staticRule) != null);
         double timeThreshold = scaledLowThreshold(rule.secondaryWarningThreshold());
         if (currentSeverity(AlertChannel.PULL_UP) == AlertSeverity.WARNING) {
             timeThreshold *= 1 + rule.hysteresisPercent() / 100.0;
@@ -250,9 +283,15 @@ public final class GpwsEngine {
         return Candidate.fromSeverity(highThresholdSeverity(AlertChannel.DONT_SINK, lostClearance, rule));
     }
 
-    private Candidate tooLow(GpwsSample sample, GpwsRule rule) {
+    private Candidate tooLow(GpwsSample sample, FlightPhase phase, GpwsRule rule) {
         if (sample.noTerrainBelow()) return Candidate.inactive();
         if (sample.clearance().isEmpty()) return Candidate.unavailable(altimeterReason(sample));
+        // Climbing out of takeoff is not "too low": the aircraft is gaining height. Losing it again is covered by
+        // DON'T SINK, and levelling off low drops the phase to cruise/unknown, where this alert applies again.
+        boolean takeoffOrClimb = phase == FlightPhase.TAKEOFF || phase == FlightPhase.CLIMB;
+        if (takeoffOrClimb && verticalSpeed != null && verticalSpeed > LEVEL_VERTICAL_SPEED) {
+            return Candidate.inactive();
+        }
         return Candidate.fromSeverity(lowerThresholdSeverity(AlertChannel.TOO_LOW,
                 sample.clearance().getAsDouble(), rule));
     }

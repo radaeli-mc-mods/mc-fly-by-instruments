@@ -18,6 +18,7 @@
 - [Radar Altimeter: amostragem, leituras e API CC:Tweaked](radar-altimeter.md)
 - [Terrain Scanner: varreduras, cobertura e API CC:Tweaked](terrain-scanner.md)
 - [Avionics Computer: sensores, função GPWS e API CC:Tweaked](avionics-computer.md)
+- [Aural Warning Module: callouts de voz, áudio (OGG, textos, troca do placeholder) e licença das vozes](callout-audio.md)
 - [Plano: Avionics Computer e simplificação da mesa](avionics-computer-plan.md)
 - [Plano: Attitude Reference Unit e Attitude Indicator (fases 1, 3 em parte e 4 implementadas)](attitude-reference-unit-plan.md)
 - [Plano: módulo Attitude Indicator na mesa, 2×2 e 3×3, com modo Dia/Noite/Auto](attitude-table-module-plan.md)

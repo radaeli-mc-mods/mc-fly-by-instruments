@@ -187,6 +187,10 @@ public final class PanelInputScreen extends HudScreen implements FrequencyPicker
             panel.stepper(tr(KEY + "steps"), String.valueOf(data.dialSteps()),
                     () -> stepDialSteps(-1), () -> stepDialSteps(1));
             panel.note(tr(KEY + "lua_note"));
+        } else if (data.dialAction() == PanelInputData.DialAction.MINIMUMS) {
+            panel.section(tr(KEY + "dial_section"));
+            panel.row(tr(KEY + "minimums"), tr(KEY + "minimums_positions"));
+            panel.note(tr(KEY + "minimums_note"));
         } else {
             panel.section(tr(KEY + "dial_section"));
             panel.row(tr(KEY + "sensitivity"), tr(KEY + "sensitivity_positions"));

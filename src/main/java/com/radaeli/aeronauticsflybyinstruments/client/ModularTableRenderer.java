@@ -67,6 +67,16 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         return ModuleVariantModels.stack(ModBlocks.BUZZER_MODULE.get(), variant, 0);
     }
 
+    /**
+     * Aural Warning Module, like the attitude indicator: the box standing on floor tables, lying down (grille facing
+     * out) on wall and ceiling tables, each with its LED lit while the module speaks. Custom model data: 1 flat,
+     * 2 floor, 3 flat speaking, 4 floor speaking (models/item/aural_warning_module.json).
+     */
+    private static ItemStack auralWarningStack(String variant, boolean floor, boolean speaking) {
+        return ModuleVariantModels.stack(ModBlocks.AURAL_WARNING_MODULE.get(), variant,
+                (floor ? 2 : 1) + (speaking ? 2 : 0));
+    }
+
     private static ItemStack fmsStack(String variant) {
         return ModuleVariantModels.stack(ModBlocks.FMS_MODULE.get(), variant, 0);
     }
@@ -106,6 +116,10 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderLamp(table, module, facing, poses, buffers, light, overlay);
             } else if (module.type().equals("buzzer")) {
                 renderBuzzer(table, module, facing, poses, buffers, light, overlay);
+            } else if (module.type().equals(ModularTableBlockEntity.AURAL_WARNING)) {
+                renderItemModule(table, module, facing, auralWarningStack(module.variant(), facing == Direction.UP,
+                        CalloutAudio.isSpeaking(table.getBlockPos(), module.column(), module.row())), poses, buffers,
+                        light, overlay);
             } else if (module.type().equals("fms")) {
                 renderFms(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelCoordinates.isAttitudeIndicator(module.type())) {
@@ -288,6 +302,17 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
+    /** A 1x1 module drawn from its item model (raw quads: item display transforms must not shift it). */
+    private void renderItemModule(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
+                                  ItemStack stack, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
+        poses.pushPose();
+        mount(poses, module, facing);
+        var items = Minecraft.getInstance().getItemRenderer();
+        var model = items.getModel(stack, table.getLevel(), null, 0);
+        items.renderModelLists(model, stack, light, overlay, poses, buffers.getBuffer(Sheets.cutoutBlockSheet()));
+        poses.popPose();
+    }
+
     private void renderFms(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
                            Direction facing, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         poses.pushPose();
@@ -404,6 +429,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
             case "lamp" -> ghost.item(ModuleVariantModels.stack(ModBlocks.LAMP_MODULE.get(), variant, 0));
             case "lamp_2x1" -> ghost.item(ModuleVariantModels.stack(ModBlocks.LAMP_MODULE_2X1.get(), variant, 0));
             case "buzzer" -> ghost.item(buzzerStack(variant));
+            case ModularTableBlockEntity.AURAL_WARNING -> ghost.item(auralWarningStack(variant, facing == Direction.UP, false));
             case "fms" -> {
                 fitFms(poses, module);
                 ghost.item(fmsStack(variant));

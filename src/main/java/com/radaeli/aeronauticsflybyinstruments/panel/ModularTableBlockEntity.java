@@ -67,6 +67,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private final Map<Integer, FmsModuleData> fmsModules = new HashMap<>();
     /** Settings of each Attitude Indicator, by origin cell; created on first use. */
     private final Map<Integer, AttitudeIndicatorData> attitudeModules = new HashMap<>();
+    /** Settings of each Aural Warning Module, by origin cell; created on first use. */
+    private final Map<Integer, AuralWarningData> auralModules = new HashMap<>();
     /** What each Attitude Indicator's clients were last told, and when (game time). Server only, not saved. */
     private final Map<Integer, SentAttitude> attitudeSent = new HashMap<>();
     private final Map<java.util.UUID, FmsSignalSnapshot> fmsSignals = new HashMap<>();
@@ -332,6 +334,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         installationTokens.clear();
         fmsModules.clear();
         attitudeModules.clear();
+        auralModules.clear();
         attitudeSent.clear();
         fmsSignals.clear();
         lampTestIntensities.clear();
@@ -844,6 +847,70 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         return true;
     }
 
+    // --- Aural Warning Module -----------------------------------------------------------------
+
+    public static final String AURAL_WARNING = "aural_warning";
+
+    public boolean placeAuralWarning(int column, int row) {
+        return placeModule(defaultAlertModule(AURAL_WARNING, column, row, 1, 1));
+    }
+
+    /** An Aural Warning Module and its settings, by its origin cell in this table. */
+    public record AuralWarningAt(PanelGrid.Module module, AuralWarningData data) {}
+
+    /** Settings of the Aural Warning Module covering this cell (a copy), or empty when there is none. */
+    public java.util.Optional<AuralWarningData> auralWarningAt(int column, int row) {
+        return grid.at(column, row).filter(found -> found.type().equals(AURAL_WARNING))
+                .map(found -> auralModules.computeIfAbsent(cellKey(found.column(), found.row()),
+                        ignored -> new AuralWarningData()).copy());
+    }
+
+    /** Every Aural Warning Module of this table with a copy of its settings, in grid order. */
+    public java.util.List<AuralWarningAt> auralWarnings() {
+        java.util.List<AuralWarningAt> result = new java.util.ArrayList<>();
+        for (var module : grid.modules()) {
+            if (!module.type().equals(AURAL_WARNING)) continue;
+            result.add(new AuralWarningAt(module, auralModules.computeIfAbsent(cellKey(module.column(), module.row()),
+                    ignored -> new AuralWarningData()).copy()));
+        }
+        return result;
+    }
+
+    /**
+     * Applies a change to the Aural Warning Module covering this cell; {@code change} says whether anything changed.
+     * False when there is no such module.
+     */
+    public boolean changeAuralWarning(int column, int row, java.util.function.Predicate<AuralWarningData> change) {
+        var module = grid.at(column, row).filter(found -> found.type().equals(AURAL_WARNING));
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        var data = auralModules.computeIfAbsent(cellKey(found.column(), found.row()), ignored -> new AuralWarningData());
+        if (!change.test(data)) return true;
+        changed("configured", found);
+        return true;
+    }
+
+    /**
+     * Minimums the module uses now: the first Dial Knob set to Minimums on its panel when it follows one (panel
+     * order: tables by position, then each grid), else the height typed in. No such dial falls back to the typed one.
+     */
+    public int effectiveMinimums(AuralWarningData data) {
+        if (!data.minimumsFromDial()) return data.minimums();
+        return minimumsDial().map(AuralWarningData::dialMinimums).orElse(data.minimums());
+    }
+
+    /** Position of the first Dial Knob set to Minimums on this table's panel, if there is one. */
+    public java.util.Optional<Integer> minimumsDial() {
+        for (var placed : TablePanel.of(this).modules()) {
+            if (!PanelInputData.DIAL.equals(placed.module().type())) continue;
+            var input = placed.owner().inputDataAt(placed.module().column(), placed.module().row());
+            if (input.isPresent() && input.get().dialAction() == PanelInputData.DialAction.MINIMUMS) {
+                return java.util.Optional.of(input.get().dialValue());
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     // --- Gauge Module -------------------------------------------------------------------------
 
     public static final String GAUGE = "gauge";
@@ -1244,7 +1311,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private static void sampleGpwsAlerts(ServerLevel serverLevel, TablePanel panel) {
         var members = panel.members();
         if (members.stream().noneMatch(member -> member.grid.modules().stream()
-                .anyMatch(module -> isLampModule(module) || module.type().equals("buzzer")))) return;
+                .anyMatch(module -> isLampModule(module) || module.type().equals("buzzer")
+                        || module.type().equals(AURAL_WARNING)))) return;
         var leader = panel.leader();
         var network = connectedSource(serverLevel, panel);
         BlockPos source = network.position();
@@ -1292,6 +1360,14 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         alertNetworkStatus = status;
         gpwsAvailable = foundGpws;
         for (PanelGrid.Module module : grid.modules()) {
+            if (module.type().equals(AURAL_WARNING)) {
+                // A voice keeps the silence while its alerts hold, and loses it on a new one, as a buzzer does.
+                String moduleKey = worldPosition.asLong() + ":" + module.column() + "," + module.row() + "|";
+                gpwsSeverities.forEach((channel, severity) -> {
+                    if (severity >= 1 && spokenAlert(channel)) nowActive.put(moduleKey + channel, severity);
+                });
+                continue;
+            }
             if (module.outputSource().equals("gpws") && module.type().equals("buzzer")
                     && isModuleActive(module)) {
                 String moduleKey = worldPosition.asLong() + ":" + module.column() + "," + module.row() + "|";
@@ -1311,6 +1387,14 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             syncClient();
             peripheral.events().alertOutputsChanged();
         }
+    }
+
+    /** Alert channels an Aural Warning Module speaks or chimes for: every single GPWS function but INOP, and systems. */
+    static boolean spokenAlert(String channel) {
+        if (isAggregate(channel) || channel.equals(INOP_CHANNEL)) return false;
+        return channel.startsWith("gpws.") || channel.startsWith(
+                com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PREFIX)
+                && !channel.startsWith(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PROBE_PREFIX);
     }
 
     /** An "any" channel: GPWS, systems or both. */
@@ -1426,6 +1510,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 attitudeModules.remove(cellKey(module.column(), module.row()));
                 attitudeSent.remove(cellKey(module.column(), module.row()));
             }
+            if (module.type().equals(AURAL_WARNING)) auralModules.remove(cellKey(module.column(), module.row()));
             if (module.type().equals(GAUGE)) {
                 gaugeSources.remove(cellKey(module.column(), module.row()));
                 gaugeDisplays.remove(cellKey(module.column(), module.row()));
@@ -1492,6 +1577,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = attitudeModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AttitudeData", data.save());
             }
+            if (module.type().equals(AURAL_WARNING)) {
+                var data = auralModules.get(cellKey(module.column(), module.row()));
+                if (data != null) entry.put("AuralData", data.save());
+            }
             if (module.type().equals(GAUGE)) {
                 String source = gaugeSources.get(cellKey(module.column(), module.row()));
                 if (source != null) entry.putString("GaugeSource", source);
@@ -1526,6 +1615,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         installationTokens.clear();
         fmsModules.clear();
         attitudeModules.clear();
+        auralModules.clear();
         gaugeSources.clear();
         lampLinkData.clear();
         lampLinkPowers.clear();
@@ -1551,7 +1641,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     || type.equals(PanelCoordinates.ATTITUDE_INDICATOR_3X3) && width == 3 && height == 3;
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
             boolean validGauge = type.equals(GAUGE) && (width == 2 && height == 1 || width == 1 && height == 2);
-            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput || validGauge) {
+            boolean validAural = type.equals(AURAL_WARNING) && width == 1 && height == 1;
+            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput || validGauge
+                    || validAural) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";
                 double threshold = entry.contains("Threshold", Tag.TAG_DOUBLE) ? entry.getDouble("Threshold") : 0.5;
                 String outputSource = entry.contains("OutputSource", Tag.TAG_STRING)
@@ -1598,6 +1690,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                             luaLampStates.put(cellKey(column, row),
                                     LuaLampState.load(entry.getCompound("LuaLampData")));
                         }
+                    } else if (restored && validAural && entry.contains("AuralData", Tag.TAG_COMPOUND)) {
+                        auralModules.put(cellKey(column, row), AuralWarningData.load(entry.getCompound("AuralData")));
                     } else if (restored && validGauge) {
                         String source = entry.getString("GaugeSource");
                         if (!source.isEmpty() && GaugeModuleLogic.validKey(source)) {

@@ -267,6 +267,62 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         return table.setBuzzerVolume(column - 1, row - 1, volume);
     }
 
+    /**
+     * Settings of the first Aural Warning Module of this panel (tables by position, then each grid): volume, range,
+     * altitude marks, minimums (the height in use and where it comes from) and the spoken groups. Nil without one.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getCalloutConfig() {
+        for (var placed : TablePanel.of(table).modules()) {
+            if (!placed.module().type().equals(ModularTableBlockEntity.AURAL_WARNING)) continue;
+            var owner = placed.owner();
+            var data = owner.auralWarningAt(placed.module().column(), placed.module().row()).orElse(null);
+            if (data == null) continue;
+            return describeCallouts(data, owner.effectiveMinimums(data), placed.column() + 1, placed.row() + 1);
+        }
+        return null;
+    }
+
+    static Map<String, Object> describeCallouts(com.radaeli.aeronauticsflybyinstruments.panel.AuralWarningData data,
+                                                int effectiveMinimums, int column, int row) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("column", column);
+        result.put("row", row);
+        result.put("volume", data.volume());
+        result.put("range", data.range());
+        result.put("marks", data.marks().stream().sorted(java.util.Comparator.reverseOrder()).toList());
+        result.put("minimums", effectiveMinimums);
+        result.put("minimumsSet", data.minimums());
+        result.put("minimumsSource", data.minimumsFromDial() ? "dial" : "set");
+        result.put("gpws", data.gpws());
+        result.put("bankAngle", data.bankAngle());
+        result.put("systems", data.systemsChime() ? "chime" : "off");
+        return Map.copyOf(result);
+    }
+
+    /**
+     * Sets the minimums (blocks above ground, 0 turns them off) of every Aural Warning Module on this panel; they stop
+     * following a Minimums dial. Returns how many modules took it.
+     */
+    @LuaFunction(mainThread = true)
+    public int setMinimums(int blocks) throws LuaException {
+        if (blocks < 0 || blocks > com.radaeli.aeronauticsflybyinstruments.panel.AuralWarningData.MAX_MINIMUMS) {
+            throw new LuaException("Minimums must be between 0 and "
+                    + com.radaeli.aeronauticsflybyinstruments.panel.AuralWarningData.MAX_MINIMUMS + " blocks");
+        }
+        int count = 0;
+        for (var placed : TablePanel.of(table).modules()) {
+            if (!placed.module().type().equals(ModularTableBlockEntity.AURAL_WARNING)) continue;
+            if (placed.owner().changeAuralWarning(placed.module().column(), placed.module().row(), data -> {
+                boolean changed = data.minimums() != blocks || data.minimumsFromDial();
+                data.setMinimums(blocks);
+                data.setMinimumsFromDial(false);
+                return changed;
+            })) count++;
+        }
+        return count;
+    }
+
     @LuaFunction(mainThread = true)
     public int applyBasicSetup() { return TablePanel.of(table).applyBasicSetup(); }
 

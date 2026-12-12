@@ -62,6 +62,8 @@ public final class ModuleVariantModels {
             Map.entry("lamp_2x1", List.of("lamp_module_2x1_off", "lamp_module_2x1_on", "lamp_module_2x1_amber_off",
                     "lamp_module_2x1_amber_on")),
             Map.entry("buzzer", List.of("buzzer_module_1x1")),
+            Map.entry("aural_warning", List.of("aural_warning_module_1x1", "aural_warning_module_1x1_speaking",
+                    "aural_warning_module_1x1_flat", "aural_warning_module_1x1_flat_speaking")),
             Map.entry(PanelInputData.SWITCH, List.of(SWITCH_OFF, SWITCH_ON, SWITCH_LEVER, SWITCH_INDICATOR)),
             Map.entry(PanelInputData.BUTTON, List.of(BUTTON_HOUSING, BUTTON_CAP_OFF, BUTTON_CAP_ON)),
             Map.entry(PanelInputData.DIAL, List.of(DIAL_HOUSING, DIAL_KNOB)),
@@ -163,6 +165,7 @@ public final class ModuleVariantModels {
     /** Every module item that can wear a variant. */
     public static List<Item> moduleItems() {
         return List.of(ModBlocks.LAMP_MODULE.get(), ModBlocks.LAMP_MODULE_2X1.get(), ModBlocks.BUZZER_MODULE.get(),
+                ModBlocks.AURAL_WARNING_MODULE.get(),
                 ModBlocks.SWITCH_MODULE.get(), ModBlocks.BUTTON_MODULE.get(), ModBlocks.DIAL_MODULE.get(),
                 ModBlocks.GAUGE_MODULE.get(), ModBlocks.FMS_MODULE.get(), ModBlocks.ATTITUDE_INDICATOR_MODULE.get(),
                 ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
