@@ -24,6 +24,15 @@ class PanelScreenTest {
         assertEquals("warning",sent.getFirst().channel());
         assertEquals(p.interactionToken(),sent.getFirst().interactionToken());
     }
+    @Test void eachSectionTitleAppearsOnce() {
+        var lamp = new PanelScreenPayload(BlockPos.ZERO,0,0,"lamp","caution",100,"ok",false,1,0,"",UUID.randomUUID());
+        for (var payload : List.of(buzzer(), lamp)) {
+            var titles = new PanelScreen(payload, a -> {}, () -> {}).build().lines.stream()
+                    .filter(HudPanel.Section.class::isInstance)
+                    .map(line -> ((HudPanel.Section) line).title()).toList();
+            assertEquals(titles.stream().distinct().toList(), titles, payload.moduleType());
+        }
+    }
     @Test void volumeIsSentOnceWhenTheScreenCloses() {
         var sent=new ArrayList<PanelActionPayload>();
         var screen=new PanelScreen(buzzer(),sent::add,()->{});

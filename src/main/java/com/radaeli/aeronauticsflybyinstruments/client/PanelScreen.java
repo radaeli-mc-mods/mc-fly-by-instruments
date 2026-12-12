@@ -177,11 +177,9 @@ public final class PanelScreen extends HudScreen implements FrequencyPickerHost,
         for (String choice : choices(buzzer, current, payload.probeLabels())) {
             if (choice.startsWith(LampIndication.FUNCTION) && choice.equals(LampIndication.functions().getFirst())) {
                 panel.section(tr(KEY + "single_function"));
-            } else if (choice.equals(LampIndication.SYSTEM_WARNING)
-                    || buzzer && choice.equals(LampIndication.SYSTEM_CAUTION)) {
+            } else if (choice.equals(buzzer ? LampIndication.SYSTEM_CAUTION : LampIndication.SYSTEM_WARNING)) {
                 panel.section(tr(KEY + "systems"));
-            } else if (choice.equals(LampIndication.ALL_WARNING)
-                    || buzzer && choice.equals(LampIndication.ALL_CAUTION)) {
+            } else if (choice.equals(buzzer ? LampIndication.ALL_CAUTION : LampIndication.ALL_WARNING)) {
                 panel.section(tr(KEY + "all_alerts"));
             } else if (choice.equals(LampIndication.REDSTONE_LINK)) {
                 panel.section(tr(KEY + "external"));

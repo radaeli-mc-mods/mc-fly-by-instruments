@@ -18,6 +18,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Fixed the Buzzer screen repeating the **Systems** and **GPWS and systems** headings above each option.
 - Fixed the GPWS **Too low** alert firing on every takeoff: it now stays quiet while the aircraft is climbing out, and applies again once it levels off or descends low.
 
 ## [0.5.0] - 2026-12-09
