@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class SensorOutputConfigScreenTest {
     private static final String GUI = "gui.aeronautics_fly_by_instruments.sensor_output.";
     private final List<ApplySensorOutputConfigPayload> sent = new ArrayList<>();
-    private List<ItemStack> inventory = List.of();
 
     @Test
     void rangeStepsApplyImmediatelyAndNeverCrossOrLeaveTheSensorReach() {
@@ -62,68 +61,53 @@ class SensorOutputConfigScreenTest {
     }
 
     @Test
-    void pickedItemsFillTheArmedSlotThenItsPairAndShowTheRouting() {
+    void editedFrequencySlotsApplyAtOnceAndShowTheRouting() {
         var screen = screen("advanced", 90);
         assertEquals(GUI + "status.faces", screen.linkStatusKey(Channel.FRONT));
 
-        screen.selectSlot(Channel.LEFT, true);
-        screen.pick(Channel.LEFT, new ItemStack(Items.REDSTONE, 12));
+        screen.setFrequencies(Channel.LEFT, new ItemStack(Items.REDSTONE, 12), ItemStack.EMPTY);
         assertEquals(Items.REDSTONE, screen.config().frequencies(Channel.LEFT).first().getItem());
         assertEquals(1, screen.config().frequencies(Channel.LEFT).first().getCount(), "Items are copied, not taken");
-        assertTrue(screen.selected(Channel.LEFT, false), "The pair's empty slot is armed next");
         assertEquals(GUI + "status.incomplete", screen.linkStatusKey(Channel.LEFT));
 
-        screen.pick(Channel.LEFT, new ItemStack(Items.LAPIS_LAZULI));
+        screen.setFrequencies(Channel.LEFT, new ItemStack(Items.REDSTONE), new ItemStack(Items.LAPIS_LAZULI));
         assertEquals(GUI + "status.link", screen.linkStatusKey(Channel.LEFT));
         assertEquals(GUI + "status.off", screen.linkStatusKey(Channel.FRONT),
                 "With Link selected for the sensor, an unpaired sector has no output");
         assertEquals(SensorOutputConfig.Mode.LINK, sent.getLast().config().mode());
 
         int before = sent.size();
-        screen.pick(Channel.LEFT, new ItemStack(Items.GOLD_INGOT));
-        assertEquals(before, sent.size(), "A full pair without an armed slot ignores the click");
-        screen.pick(Channel.FRONT, new ItemStack(Items.DIAMOND));
-        assertEquals(Items.DIAMOND, screen.config().frequencies(Channel.FRONT).first().getItem(),
-                "Without an armed slot the channel's first empty one is used");
-        assertTrue(screen.config().frequencies(Channel.LEFT).sameIdentity(new SensorOutputConfig.FrequencyPair(
-                new ItemStack(Items.REDSTONE), new ItemStack(Items.LAPIS_LAZULI))), "Other channels are untouched");
+        screen.setFrequencies(Channel.LEFT, new ItemStack(Items.REDSTONE), new ItemStack(Items.LAPIS_LAZULI));
+        assertEquals(before, sent.size(), "The same pair sends nothing");
 
-        screen.clearSlot(Channel.LEFT, false);
+        screen.setFrequencies(Channel.LEFT, new ItemStack(Items.REDSTONE), ItemStack.EMPTY);
         assertEquals(GUI + "status.incomplete", screen.linkStatusKey(Channel.LEFT));
         assertEquals(SensorOutputConfig.Mode.FACES, sent.getLast().config().mode());
     }
 
     @Test
-    void clickingTheArmedSlotAgainDisarmsIt() {
-        var screen = screen("terrain", 90);
-        screen.selectSlot(Channel.FRONT, false);
-        assertTrue(screen.selected(Channel.FRONT, false));
-        screen.selectSlot(Channel.FRONT, false);
-        assertFalse(screen.selected(Channel.FRONT, false));
+    void everyActiveChannelHasItsOwnFrequencySlots() {
+        var screen = screen("advanced", 90);
+        var links = links(screen.build());
+        assertEquals(3, links.size());
+        links.getLast().change().accept(new ItemStack(Items.DIAMOND), ItemStack.EMPTY);
+        assertEquals(Items.DIAMOND, screen.config().frequencies(Channel.RIGHT).first().getItem());
+        assertTrue(screen.config().frequencies(Channel.LEFT).first().isEmpty(), "Other channels are untouched");
+
+        assertTrue(screen("altimeter", 90).build().hasLink());
+        assertEquals(1, links(screen("advanced", 40).build()).size(), "Sectors that are off have no slots");
     }
 
     @Test
-    void aDraggedItemGoesIntoTheSlotItIsDroppedOn() {
-        var screen = screen("terrain", 90);
-        screen.selectSlot(Channel.FRONT, true);
-        screen.dropFrequency(Channel.FRONT, false, new ItemStack(Items.REDSTONE, 5));
-        var pair = screen.config().frequencies(Channel.FRONT);
-        assertTrue(pair.first().isEmpty(), "The drop target wins over the armed slot");
-        assertEquals(Items.REDSTONE, pair.second().getItem());
-        assertEquals(1, pair.second().getCount());
-        assertTrue(screen.selected(Channel.FRONT, true), "The empty slot of the pair is armed next");
-        screen.dropFrequency(Channel.FRONT, false, new ItemStack(Items.DIAMOND));
-        assertEquals(Items.DIAMOND, screen.config().frequencies(Channel.FRONT).second().getItem(),
-                "Dropping on a filled slot replaces it");
-        assertEquals(2, sent.size());
-    }
-
-    @Test
-    void sideChannelsIgnorePicksWhileTheApertureIsTooNarrow() {
+    void sideChannelsIgnoreFrequenciesWhileTheApertureIsTooNarrow() {
         var screen = screen("advanced", 40);
-        screen.pick(Channel.LEFT, new ItemStack(Items.REDSTONE));
+        screen.setFrequencies(Channel.LEFT, new ItemStack(Items.REDSTONE), ItemStack.EMPTY);
         assertTrue(sent.isEmpty());
         assertTrue(screen.config().frequencies(Channel.LEFT).first().isEmpty());
+    }
+
+    private static List<HudPanel.Link> links(HudPanel panel) {
+        return panel.lines.stream().filter(HudPanel.Link.class::isInstance).map(HudPanel.Link.class::cast).toList();
     }
 
     @Test
@@ -176,7 +160,7 @@ class SensorOutputConfigScreenTest {
                 "near", "far", "low", "high", "range_tooltip", "terrain_range_tooltip", "range_output_tooltip",
                 "terrain_output_tooltip", "step_tooltip", "link", "slot_tooltip", "frequency_tooltip",
                 "advanced_frequency_tooltip", "status.faces", "status.link", "status.incomplete", "status.off",
-                "picker", "inventory", "done", "picker_slot_tooltip", "frequency_picker_tooltip", "side",
+                "side",
                 "side_unset", "side.unset", "side.front", "side.rear", "side.left", "side.right", "side_tooltip")) {
             assertTrue(english.containsKey(GUI + key), "en_us " + key);
             assertTrue(portuguese.containsKey(GUI + key), "pt_br " + key);
@@ -186,6 +170,8 @@ class SensorOutputConfigScreenTest {
             assertTrue(english.containsKey(title) && portuguese.containsKey(title),
                     "The heading reuses the block name: " + title);
         }
+        assertTrue(english.containsKey("gui.aeronautics_fly_by_instruments.inventory"));
+        assertTrue(portuguese.containsKey("gui.aeronautics_fly_by_instruments.inventory"));
         String computer = "gui.aeronautics_fly_by_instruments.avionics_computer.";
         for (String key : List.of("issue.no_side", "no_side_tooltip", "role.terrain_scanner.unset",
                 "role.terrain_scanner_advanced.unset", "role.terrain_scanner.rear",
@@ -201,8 +187,7 @@ class SensorOutputConfigScreenTest {
 
     private SensorOutputConfigScreen screen(String kind, int angle, String side) {
         return new SensorOutputConfigScreen(BlockPos.ZERO, kind, angle, side,
-                new SensorOutputConfig(kind.equals("advanced"), kind.equals("altimeter")), 128, sent::add,
-                () -> inventory);
+                new SensorOutputConfig(kind.equals("advanced"), kind.equals("altimeter")), 128, sent::add);
     }
 
     private static Map<String, String> translations(String language) {

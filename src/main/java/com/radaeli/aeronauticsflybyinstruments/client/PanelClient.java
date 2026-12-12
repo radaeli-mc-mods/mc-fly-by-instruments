@@ -33,9 +33,6 @@ public final class PanelClient {
         var minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof PanelScreen open && open.isFor(payload)) {
             open.accept(payload);
-        } else if (minecraft.screen instanceof FrequencyPickerScreen picker
-                && picker.parentScreen() instanceof PanelScreen open && open.isFor(payload)) {
-            open.accept(payload);
         } else if (minecraft.screen instanceof ModuleVariantPickerScreen picker
                 && picker.parentScreen() instanceof PanelScreen open && open.isFor(payload)) {
             // The server answers a pick of the model picker with the module's fresh state.
@@ -47,9 +44,6 @@ public final class PanelClient {
     public static void openInput(PanelInputScreenPayload payload) {
         var minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof PanelInputScreen open && open.isFor(payload)) {
-            open.accept(payload);
-        } else if (minecraft.screen instanceof FrequencyPickerScreen picker
-                && picker.parentScreen() instanceof PanelInputScreen open && open.isFor(payload)) {
             open.accept(payload);
         } else if (minecraft.screen instanceof ModuleVariantPickerScreen picker
                 && picker.parentScreen() instanceof PanelInputScreen open && open.isFor(payload)) {

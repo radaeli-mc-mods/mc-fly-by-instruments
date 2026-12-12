@@ -45,10 +45,36 @@ class HudViewportTest {
     }
 
     @Test
-    void mouseIsConvertedToPanelCoordinates() {
-        var viewport = HudViewport.fit(427, 240, 220, 320, 20);
-        assertEquals(0, viewport.localX(viewport.x()), 1e-6);
-        assertEquals(0, viewport.localY(viewport.y()), 1e-6);
-        assertTrue(Math.abs(viewport.localY(viewport.y() + viewport.height()) - 320) < 1);
+    void canvasIsTheScreenDividedByTheScale() {
+        var full = HudViewport.fit(480, 270, 220, 200, 0);
+        assertEquals(130, full.originX(), "At full size the canvas is the screen, as JEI expects");
+        assertEquals(35, full.originY());
+        assertEquals(100, full.canvas(100), 1e-6);
+        var shrunk = HudViewport.fit(427, 240, 220, 320, 20);
+        assertEquals(100 / HudViewport.MIN_SCALE, shrunk.canvas(100), 1e-4);
+        assertEquals(Math.round(shrunk.x() / HudViewport.MIN_SCALE), shrunk.originX());
+    }
+
+    @Test
+    void panelStaysCentredWhileTheSidePlateFitsBesideIt() {
+        var viewport = HudViewport.fit(640, 330, 220, 300, 0, 202);
+        assertEquals(1, viewport.scale());
+        assertEquals(210, viewport.x());
+    }
+
+    @Test
+    void panelMovesRightOnlyAsFarAsTheSidePlateNeeds() {
+        var viewport = HudViewport.fit(480, 270, 220, 200, 0, 202);
+        assertEquals(1, viewport.scale());
+        assertEquals(HudViewport.MARGIN + 202, viewport.x());
+        assertTrue(viewport.x() + viewport.width() <= 480);
+    }
+
+    @Test
+    void bothShrinkWhenTheScreenIsTooNarrowForTheTwo() {
+        var viewport = HudViewport.fit(320, 240, 220, 200, 0, 202);
+        assertEquals(316 / 422f, viewport.scale(), 1e-6);
+        assertTrue(viewport.x() - Math.round(202 * viewport.scale()) >= 0);
+        assertTrue(viewport.x() + viewport.width() <= 320);
     }
 }

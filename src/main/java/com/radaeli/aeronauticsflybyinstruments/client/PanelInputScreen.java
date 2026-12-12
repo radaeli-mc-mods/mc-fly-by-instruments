@@ -5,7 +5,6 @@ import com.radaeli.aeronauticsflybyinstruments.network.PanelInputScreenPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.SetModuleVariantPayload;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
 import com.radaeli.aeronauticsflybyinstruments.sensor.SensorOutputConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -14,32 +13,26 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /** Configuration screen for cockpit input modules (switch, button, dial). */
-public final class PanelInputScreen extends HudScreen implements FrequencyPickerHost, ModuleVariantHost {
+public final class PanelInputScreen extends HudScreen implements ModuleVariantHost {
     private static final String KEY = "gui.aeronautics_fly_by_instruments.panel_input.";
     private static final String PANEL_KEY = "gui.aeronautics_fly_by_instruments.panel.";
     private static final int WIDTH = 220;
 
     private final Consumer<ConfigurePanelInputPayload> sender;
-    private final Supplier<List<ItemStack>> inventory;
     /** Where a pick of the model picker goes; the tests swap it. */
     Consumer<SetModuleVariantPayload> variantSender = PacketDistributor::sendToServer;
     private PanelInputScreenPayload payload;
     private PanelInputData data;
-    private boolean slotSelected;
-    private boolean selectedFirst;
 
     public PanelInputScreen(PanelInputScreenPayload payload) {
-        this(payload, PacketDistributor::sendToServer, PanelInputScreen::playerItems);
+        this(payload, PacketDistributor::sendToServer);
     }
 
-    PanelInputScreen(PanelInputScreenPayload payload, Consumer<ConfigurePanelInputPayload> sender,
-                     Supplier<List<ItemStack>> inventory) {
+    PanelInputScreen(PanelInputScreenPayload payload, Consumer<ConfigurePanelInputPayload> sender) {
         super(Component.translatable(KEY + "title"));
         this.sender = sender;
-        this.inventory = inventory;
         accept(payload);
     }
 
@@ -200,13 +193,8 @@ public final class PanelInputScreen extends HudScreen implements FrequencyPicker
     private void addLinkSection(HudPanel panel) {
         panel.section(tr(PANEL_KEY + "indication.redstone_link"));
         var pair = data.frequencies();
-        String slotTooltip = tr(SensorOutputConfigScreen.GUI + "slot_tooltip");
-        panel.items(tr(SensorOutputConfigScreen.GUI + "link"), List.of(
-                new HudPanel.Slot(pair.first(), SensorOutputConfigScreen.FIRST_FREQUENCY_COLOR, false,
-                        () -> openPicker(true), () -> clearSlot(true), slotTooltip),
-                new HudPanel.Slot(pair.second(), SensorOutputConfigScreen.SECOND_FREQUENCY_COLOR, false,
-                        () -> openPicker(false), () -> clearSlot(false), slotTooltip)),
-                tr(linkStatusKey()), linkStatusColor());
+        panel.link(tr(SensorOutputConfigScreen.GUI + "link"), pair.first(), pair.second(), tr(linkStatusKey()),
+                linkStatusColor(), tr(SensorOutputConfigScreen.GUI + "slot_tooltip"), this::setLinkFrequency);
         panel.tooltip(tr(KEY + "link_tooltip"));
     }
 
@@ -216,12 +204,6 @@ public final class PanelInputScreen extends HudScreen implements FrequencyPicker
 
     private void openVariantPicker() {
         if (minecraft != null) minecraft.setScreen(new ModuleVariantPickerScreen(this));
-    }
-
-    private void openPicker(boolean first) {
-        slotSelected = true;
-        selectedFirst = first;
-        if (minecraft != null) minecraft.setScreen(new FrequencyPickerScreen(this));
     }
 
     private int linkStatusColor() {
@@ -238,6 +220,7 @@ public final class PanelInputScreen extends HudScreen implements FrequencyPicker
 
     // --- ModuleVariantHost -----------------------------------------------------------------
 
+    @Override public Screen parentScreen() { return this; }
     @Override public String moduleType() { return payload.moduleType(); }
     @Override public String moduleName() { return tr(PANEL_KEY + "module." + payload.moduleType()); }
     @Override public String variant() { return payload.variant(); }
@@ -246,57 +229,20 @@ public final class PanelInputScreen extends HudScreen implements FrequencyPicker
                 payload.localColumn(), payload.localRow(), variant, payload.interactionToken()));
     }
 
-    // --- FrequencyPickerHost ---------------------------------------------------------------
+    // --- Redstone Link ---------------------------------------------------------------------
 
-    @Override public Screen parentScreen() { return this; }
-    @Override public String channelLabel() { return tr(PANEL_KEY + "module." + payload.moduleType()); }
-    @Override public SensorOutputConfig.FrequencyPair frequencies() { return data.frequencies(); }
-    @Override public boolean selected(boolean first) { return slotSelected && selectedFirst == first; }
-    @Override public void selectSlot(boolean first) {
-        if (selected(first)) slotSelected = false;
-        else { slotSelected = true; selectedFirst = first; }
-    }
-    @Override public void clearSlot(boolean first) {
-        var pair = data.frequencies();
-        if ((first ? pair.first() : pair.second()).isEmpty()) return;
-        data.setFrequencies(new SensorOutputConfig.FrequencyPair(
-                first ? ItemStack.EMPTY : pair.first(), first ? pair.second() : ItemStack.EMPTY));
+    /** The player edited the module's frequency slots. */
+    void setLinkFrequency(ItemStack first, ItemStack second) {
+        var next = new SensorOutputConfig.FrequencyPair(first, second);
+        if (next.sameIdentity(data.frequencies())) return;
+        data.setFrequencies(next);
         apply();
     }
-    @Override public void pick(ItemStack stack) {
-        if (stack.isEmpty()) return;
-        var pair = data.frequencies();
-        boolean first;
-        if (slotSelected) first = selectedFirst;
-        else if (pair.first().isEmpty()) first = true;
-        else if (pair.second().isEmpty()) first = false;
-        else return;
-        data.setFrequencies(new SensorOutputConfig.FrequencyPair(
-                first ? stack : pair.first(), first ? pair.second() : stack));
-        var updated = data.frequencies();
-        if ((first ? updated.second() : updated.first()).isEmpty()) {
-            slotSelected = true;
-            selectedFirst = !first;
-        } else {
-            slotSelected = false;
-        }
-        apply();
-    }
-    @Override public void dropFrequency(boolean first, ItemStack stack) {
-        slotSelected = true;
-        selectedFirst = first;
-        pick(stack);
-    }
-    @Override public String linkStatusKey() {
+
+    private String linkStatusKey() {
         var pair = data.frequencies();
         if (pair.enabled()) return SensorOutputConfigScreen.GUI + "status.link";
         if (!pair.first().isEmpty() || !pair.second().isEmpty()) return SensorOutputConfigScreen.GUI + "status.incomplete";
         return PANEL_KEY + "link_unset";
-    }
-    @Override public List<ItemStack> inventory() { return inventory.get(); }
-
-    private static List<ItemStack> playerItems() {
-        var player = Minecraft.getInstance().player;
-        return player == null ? List.of() : List.copyOf(player.getInventory().items);
     }
 }

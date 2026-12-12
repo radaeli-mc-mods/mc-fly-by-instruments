@@ -662,10 +662,14 @@ Exotic Pets (`../pets/.../client/inspector/PetInspectorHud.java`): **limpas, sem
   mesmo tamanho nos dois estados; a opção marcada só preenche o anel de branco. Opção reservada
   para o futuro aparece apagada com "em breve" e não faz nada.
 - Rótulos flutuantes no mundo (configuração com a wrench) usam o mesmo painel, menor.
-- Itens (frequências do Redstone Link) usam slots de 18 px, ícone de 16 px com moldura de
-  1 px; o slot marcado ganha contorno claro. Clicar num slot abre uma tela própria com os
-  slots e o inventário + hotbar (9 colunas). Arrastar um item até o slot ou clicar nele
-  preenche; clique direito limpa. Valores numéricos e escolhas de uma linha (como o lado do scanner) usam o stepper
+- Frequências do Redstone Link ficam **na própria linha do painel**, com o par
+  `RedstoneLinkFrequencySlots` da R-UI Lib (`HudPanel.link`): slots de 18 px, vermelho e azul
+  do Create, e o estado do Link à direita. Toda tela com esses slots mostra ao lado, à
+  esquerda, a placa do inventário + hotbar (`InventoryPanel`, automática): 6 px do painel
+  principal e centralizada na altura da tela; o painel só sai do centro quando a placa não
+  cabe. A direita fica livre para o JEI. Arrastar o item até o slot, ou clicar no item e
+  depois no slot, preenche; clique direito limpa; o item nunca sai do inventário.
+- Valores numéricos e escolhas de uma linha (como o lado do scanner) usam o stepper
   `‹ valor ›` da R-UI Lib (`Stepper`; em telas imediatas, `Stepper.paint`/`Stepper.layout`),
   nunca slider, e respondem à roda do mouse; radio fica para listas que mostram
   as opções lado a lado. A tooltip de uma linha com valor só aparece sobre o rótulo, nunca

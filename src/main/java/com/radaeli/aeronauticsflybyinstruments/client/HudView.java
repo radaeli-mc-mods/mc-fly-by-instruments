@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
+import com.radaeli.ruilib.compat.create.RedstoneLinkFrequencySlots;
 import com.radaeli.ruilib.ui.Bounds;
 import com.radaeli.ruilib.ui.Button;
 import com.radaeli.ruilib.ui.Divider;
@@ -7,9 +8,10 @@ import com.radaeli.ruilib.ui.InfoBox;
 import com.radaeli.ruilib.ui.Insets;
 import com.radaeli.ruilib.ui.Panel;
 import com.radaeli.ruilib.ui.Radio;
-import com.radaeli.ruilib.ui.Spacer;
 import com.radaeli.ruilib.ui.Stepper;
+import com.radaeli.ruilib.ui.ItemSlot;
 import com.radaeli.ruilib.ui.TextField;
+import com.radaeli.ruilib.ui.UiColor;
 import com.radaeli.ruilib.ui.UiComponent;
 import com.radaeli.ruilib.ui.UiContainer;
 import com.radaeli.ruilib.ui.UiContext;
@@ -47,7 +49,6 @@ final class HudView {
     /** One updater per line, in order, fed with the line of the current description. */
     private final List<BiConsumer<HudPanel.Line, Font>> updaters = new ArrayList<>();
     private final List<UiComponent> lineComponents = new ArrayList<>();
-    private final List<SlotGrid> grids = new ArrayList<>();
     private final List<FieldLine> fields = new ArrayList<>();
     /** Set by the screen while the player moves the focus with Tab, so that the focus is shown. */
     boolean keyboard;
@@ -119,7 +120,7 @@ final class HudView {
             case HudPanel.Stepper stepper -> "s" + stepper.label();
             case HudPanel.Buttons buttons -> "b" + buttons.labels().size();
             case HudPanel.Note ignored -> "n";
-            case HudPanel.Items items -> "i" + items.slots().size() + "x" + panel.itemColumns(items);
+            case HudPanel.Link link -> "k" + link.label();
             case HudPanel.Field field -> "f" + field.placeholder();
             case HudPanel.Scrolled scrolled -> {
                 StringBuilder rows = new StringBuilder("l").append(scrolled.shown())
@@ -135,19 +136,11 @@ final class HudView {
     private void build(Font font) {
         updaters.clear();
         lineComponents.clear();
-        grids.clear();
         Map<String, FieldLine> kept = new HashMap<>();
         for (FieldLine field : fields) kept.put(field.spec.label(), field);
         fields.clear();
         var column = new com.radaeli.ruilib.ui.Column(0);
-        HudPanel.Line previous = null;
-        for (HudPanel.Line line : spec.lines) {
-            if (line instanceof HudPanel.Items && previous instanceof HudPanel.Items) {
-                column.add(Spacer.fixed(0, GRID_GAP));
-            }
-            column.add(line(line, font, kept));
-            previous = line;
-        }
+        for (HudPanel.Line line : spec.lines) column.add(line(line, font, kept));
         panel = new Panel(column, new Insets(PAD, PAD, PAD - 2, PAD));
     }
 
@@ -196,11 +189,10 @@ final class HudView {
                 updaters.add((next, f) -> input.set((HudPanel.Field) next));
                 yield input;
             }
-            case HudPanel.Items items -> {
-                var grid = new SlotGrid(items);
-                grids.add(grid);
-                updaters.add((next, f) -> grid.spec = (HudPanel.Items) next);
-                yield grid;
+            case HudPanel.Link link -> {
+                var frequency = new LinkLine(link);
+                updaters.add((next, f) -> frequency.set((HudPanel.Link) next));
+                yield frequency;
             }
             case HudPanel.Scrolled scrolled -> scrollList(scrolled, font, kept);
         };
@@ -284,9 +276,10 @@ final class HudView {
                     && section.box.bounds().contains(mouseX, mouseY)) {
                 return ((HudPanel.Section) line).info();
             }
-            if (component instanceof SlotGrid grid) {
-                String name = grid.nameAt(mouseX, mouseY);
-                if (name != null) return name;
+            if (component instanceof LinkLine link) {
+                // Over a slot the line says nothing of its own: the item names itself.
+                String hint = link.hintAt(mouseX, mouseY);
+                if (hint != null) return hint.isEmpty() ? null : hint;
             }
             String tooltip = spec.tooltips.get(index);
             if (tooltip == null) continue;
@@ -312,16 +305,9 @@ final class HudView {
                     Component.literal(stepper.value())).labelRight();
             case HudPanel.Row row -> b.x() + font.width(fit(font, row.label(), b.width() / 2)) + 2;
             case HudPanel.Field field -> b.x() + font.width(fit(font, field.label(), b.width() / 3)) + 2;
-            case HudPanel.Items items -> items.label().isEmpty() ? b.right() + 2
-                    : b.x() + font.width(fit(font, items.label(), b.width() / 3)) + 2;
+            case HudPanel.Link link -> b.x() + font.width(fit(font, link.label(), b.width() / 3)) + 2;
             default -> b.right() + 2;
         };
-    }
-
-    List<HudPanel.SlotArea> slotAreas() {
-        List<HudPanel.SlotArea> areas = new ArrayList<>();
-        for (SlotGrid grid : grids) grid.areas(areas);
-        return areas;
     }
 
     /** The title plate of every screen: lighter metal, a brass rule, the status socket before the title. */
@@ -609,79 +595,67 @@ final class HudView {
         }
     }
 
-    /** Item slots painted like the lib's inputs; a left click acts, a right click clears. */
-    private final class SlotGrid extends UiComponent {
-        HudPanel.Items spec;
-        private List<HudPanel.SlotArea> areas = List.of();
+    /** The R-UI Lib frequency slots of a {@link HudPanel.Link}, after its label and before its state. */
+    private final class LinkLine extends UiContainer {
+        HudPanel.Link spec;
+        private final RedstoneLinkFrequencySlots slots;
+        /** True while the screen's own values are being shown, which is not the player editing. */
+        private boolean syncing;
 
-        SlotGrid(HudPanel.Items spec) { this.spec = spec; }
+        LinkLine(HudPanel.Link spec) {
+            this.spec = spec;
+            slots = new RedstoneLinkFrequencySlots(spec.first(), spec.second())
+                    .setGap(LINK_GAP)
+                    .setFirstBackgroundColor(new UiColor(FIRST_FREQUENCY_COLOR))
+                    .setSecondBackgroundColor(new UiColor(SECOND_FREQUENCY_COLOR));
+            slots.setOnFrequencyChanged((first, second) -> {
+                if (syncing) return;
+                activated.run();
+                this.spec.change().accept(first, second);
+            });
+            add(slots);
+        }
+
+        void set(HudPanel.Link next) {
+            spec = next;
+            syncing = true;
+            slots.setFrequency(next.first(), next.second());
+            syncing = false;
+        }
+
+        /** The hint of an empty slot under the mouse, "" over a filled one, null off the slots. */
+        String hintAt(double x, double y) {
+            for (ItemSlot slot : slots.quickFillSlots()) {
+                if (slot.bounds().contains(x, y)) return slot.itemStack().isEmpty() ? spec.hint() : "";
+            }
+            return null;
+        }
+
+        private int slotsLeft(Font font) {
+            return bounds().x() + font.width(fit(font, spec.label(), bounds().width() / 3)) + 6;
+        }
 
         @Override
         protected UiSize measureIntrinsic(Font font, UiTheme theme, int maxWidth, int maxHeight) {
             return new UiSize(maxWidth, HudView.this.spec.lineHeight(spec));
         }
 
-        private int slotsLeft(Font font) {
-            return spec.label().isEmpty() ? bounds().x()
-                    : bounds().x() + font.width(fit(font, spec.label(), bounds().width() / 3)) + 6;
-        }
-
-        void areas(List<HudPanel.SlotArea> into) { into.addAll(areas); }
-
-        private HudPanel.Slot at(double x, double y) {
-            for (HudPanel.SlotArea area : areas) if (area.contains(x, y)) return area.slot();
-            return null;
-        }
-
-        String nameAt(double x, double y) {
-            HudPanel.Slot slot = at(x, y);
-            if (slot == null) return null;
-            String name = slot.stack().isEmpty() ? slot.tooltip() : slot.stack().getHoverName().getString();
-            return name == null || name.isEmpty() ? null : name;
+        @Override
+        protected void layoutChildren(Font font, UiTheme theme) {
+            slots.layout(font, theme, new Bounds(slotsLeft(font), bounds().y(), 2 * SLOT + LINK_GAP, SLOT));
         }
 
         @Override
         public void render(UiContext context) {
-            UiPalette palette = palette();
             GuiGraphics g = context.graphics();
             Font font = context.font();
-            int y = bounds().y(), textY = y + (SLOT - 8) / 2;
-            if (!spec.label().isEmpty()) {
-                g.drawString(font, fit(font, spec.label(), bounds().width() / 3), bounds().x(), textY,
-                        palette.mutedText(), false);
-            }
-            int left = slotsLeft(font), columns = HudView.this.spec.itemColumns(spec);
-            List<HudPanel.SlotArea> drawn = new ArrayList<>();
-            for (int index = 0; index < spec.slots().size(); index++) {
-                HudPanel.Slot slot = spec.slots().get(index);
-                int sx = left + index % columns * (SLOT + 1);
-                int sy = y + index / columns * (SLOT + 1);
-                var area = new HudPanel.SlotArea(sx, sy, sx + SLOT, sy + SLOT, slot);
-                boolean hover = area.contains(context.mouseX(), context.mouseY());
-                int background = slot.background() != 0 ? slot.background() : palette.button();
-                g.fill(sx, sy, sx + SLOT, sy + SLOT, hover ? lerp(background, palette.buttonHover(), 0.5f) : background);
-                UiPaint.outline(context, new Bounds(sx, sy, SLOT, SLOT),
-                        slot.selected() ? palette.text() : palette.border());
-                if (!slot.stack().isEmpty()) g.renderItem(slot.stack(), sx + 1, sy + 1);
-                drawn.add(area);
-            }
-            areas = drawn;
-            if (!spec.note().isEmpty()) {
-                int notesLeft = left + Math.min(columns, spec.slots().size()) * (SLOT + 1) + 4;
-                String note = fit(font, spec.note(), bounds().right() - notesLeft);
-                g.drawString(font, note, bounds().right() - font.width(note), textY, spec.noteColor(), false);
-            }
-        }
-
-        @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            HudPanel.Slot slot = at(mouseX, mouseY);
-            if (slot == null) return false;
-            Runnable action = button == 0 ? slot.action() : button == 1 ? slot.clear() : null;
-            if (action == null) return false;
-            activated.run();
-            action.run();
-            return true;
+            int textY = bounds().y() + (SLOT - 8) / 2;
+            g.drawString(font, fit(font, spec.label(), bounds().width() / 3), bounds().x(), textY,
+                    palette().mutedText(), false);
+            super.render(context);
+            if (spec.note().isEmpty()) return;
+            String note = fit(font, spec.note(), bounds().right() - slots.bounds().right() - 4);
+            g.drawString(font, note, bounds().right() - font.width(note), textY, spec.noteColor(), false);
         }
     }
 

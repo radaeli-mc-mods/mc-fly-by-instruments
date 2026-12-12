@@ -10,7 +10,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Host screen contract for {@link ModuleVariantPickerScreen} (the same pattern as {@link FrequencyPickerHost}): the
+ * Host screen contract for {@link ModuleVariantPickerScreen}: the
  * screen of one installed module opens the picker, which reads the module type and the variant it wears from the
  * host, applies every pick at once through {@link #chooseVariant}, and returns to {@link #parentScreen()}.
  *
