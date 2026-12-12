@@ -5,6 +5,20 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Added the craftable **Aural Warning Module**, a 1×1 table speaker that calls out GPWS alerts (PULL UP, TERRAIN, SINK RATE, BANK ANGLE and more), altitude marks, approaching minimums and minimums, the Master Caution chime and GPWS TEST OK in order of priority, one voice per avionics network; volume, range, altitude marks, minimums (typed or from a Dial Knob in the new Minimums mode) and callout groups are set on the module, panel silence never mutes PULL UP unless the server allows it, and CC:Tweaked can read the settings, set minimums, play callouts and listen to them.
+
+### Changed
+
+- Changed the GPWS **Terrain** and **Pull up** alerts to work from the time to reach the terrain instead of a fixed distance: the closing speed is measured, so a fast aircraft is warned earlier (Terrain at 20 s, Pull up at 10 s, tighter on approach) and one that is hovering or flying away is not.
+
+### Fixed
+
+- Fixed the GPWS **Too low** alert firing on every takeoff: it now stays quiet while the aircraft is climbing out, and applies again once it levels off or descends low.
+
 ## [0.5.0] - 2026-12-09
 
 The 0.5.0 release, "Interactive Cockpit & Systems", brings together every 0.5 beta below. Compared with 0.4.3:

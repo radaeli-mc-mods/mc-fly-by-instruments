@@ -185,6 +185,81 @@ class GpwsEngineTest {
         assertEquals(AlertState.UNAVAILABLE, first.alerts().get(AlertChannel.PULL_UP).state());
     }
 
+    private static AlertReading alertAfterTwoSamples(GpwsConfiguration configuration, FlightPhase phase,
+                                                     GpwsSample.TerrainContact contact, AlertChannel channel) {
+        GpwsEngine engine = new GpwsEngine();
+        engine.phaseOverride = phase;
+        engine.evaluate(sample(0, 40, 0, 1, true, true, List.of(contact)), configuration, false, INTERVAL);
+        return engine.evaluate(sample(5, 40, 5, 1, true, true, List.of(contact)), configuration, false, INTERVAL)
+                .alerts().get(channel);
+    }
+
+    private static GpwsSample.TerrainContact closing(double distance, double speed) {
+        return new GpwsSample.TerrainContact(distance, 5, true, OptionalDouble.of(speed));
+    }
+
+    @Test
+    void terrainAndPullUpUseTimeToContactAtTheClosingSpeed() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        // 100 blocks at 20 blocks/s = 5 s: inside the 10 s pull up threshold, far beyond the old 8 blocks.
+        var fast = alertAfterTwoSamples(configuration, FlightPhase.CRUISE, closing(100, 20), AlertChannel.PULL_UP);
+        assertEquals(AlertState.ACTIVE, fast.state());
+        assertEquals(AlertSeverity.WARNING, fast.severity());
+        // 12 s to contact: terrain caution (20 s) but not yet pull up (10 s).
+        var terrainOnly = new GpwsEngine();
+        terrainOnly.phaseOverride = FlightPhase.CRUISE;
+        var contact = closing(120, 10);
+        terrainOnly.evaluate(sample(0, 40, 0, 1, true, true, List.of(contact)), configuration, false, INTERVAL);
+        var result = terrainOnly.evaluate(sample(5, 40, 5, 1, true, true, List.of(contact)), configuration, false,
+                INTERVAL);
+        assertEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.TERRAIN).state());
+        assertEquals(AlertSeverity.CAUTION, result.alerts().get(AlertChannel.TERRAIN).severity());
+        assertNotEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.PULL_UP).state());
+    }
+
+    @Test
+    void aSlowAircraftIsNotWarnedFromTheSameDistanceAsAFastOne() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        // Same 60 blocks: at 2 blocks/s it is 30 s away (quiet); at 15 blocks/s it is 4 s away (pull up).
+        assertNotEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.CRUISE,
+                closing(60, 2), AlertChannel.PULL_UP).state());
+        assertNotEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.CRUISE,
+                closing(60, 2), AlertChannel.TERRAIN).state());
+        assertEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.CRUISE,
+                closing(60, 15), AlertChannel.PULL_UP).state());
+    }
+
+    @Test
+    void aContactThatIsNotBeingApproachedHasNoTimeToContact() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        // Hovering beside a wall, or flying away from it, is not a hazard even at 3 blocks.
+        for (double speed : new double[] {0, 0.3, -12}) {
+            assertNotEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.CRUISE,
+                    closing(3, speed), AlertChannel.PULL_UP).state(), "speed " + speed);
+            assertNotEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.CRUISE,
+                    closing(3, speed), AlertChannel.TERRAIN).state(), "speed " + speed);
+        }
+    }
+
+    @Test
+    void approachUsesShorterTimesAndSensitivityStretchesThem() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        // 6 s to contact: pull up in cruise, but the approach envelope (3 s pull up, 5 s terrain) stays quiet.
+        assertEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.CRUISE,
+                closing(60, 10), AlertChannel.PULL_UP).state());
+        assertNotEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.APPROACH,
+                closing(60, 10), AlertChannel.PULL_UP).state());
+        assertNotEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.APPROACH,
+                closing(60, 10), AlertChannel.TERRAIN).state());
+        // 11 s: quiet at normal sensitivity, pull up at high (+20% = 12 s).
+        assertNotEquals(AlertState.ACTIVE, alertAfterTwoSamples(configuration, FlightPhase.CRUISE,
+                closing(110, 10), AlertChannel.PULL_UP).state());
+        GpwsConfiguration high = new GpwsConfiguration();
+        high.setSensitivity(GpwsSensitivity.HIGH);
+        assertEquals(AlertState.ACTIVE, alertAfterTwoSamples(high, FlightPhase.CRUISE,
+                closing(110, 10), AlertChannel.PULL_UP).state());
+    }
+
     @Test
     void pullUpUsesEstimatedTimeToGroundWhenNoTerrainScannerIsInstalled() {
         GpwsEngine engine = new GpwsEngine();
@@ -225,6 +300,29 @@ class GpwsEngineTest {
         var warning = engine.evaluate(sample(25, 0.4, 25), configuration, false, INTERVAL);
         assertEquals(AlertState.ACTIVE, warning.alerts().get(AlertChannel.DONT_SINK).state());
         assertEquals(AlertSeverity.WARNING, warning.alerts().get(AlertChannel.DONT_SINK).severity());
+    }
+
+    @Test
+    void tooLowStaysQuietWhileClimbingOutButAppliesOnceLevelOrDescending() {
+        for (FlightPhase phase : List.of(FlightPhase.TAKEOFF, FlightPhase.CLIMB)) {
+            GpwsEngine engine = new GpwsEngine();
+            GpwsConfiguration configuration = new GpwsConfiguration();
+            engine.phaseOverride = phase;
+            long now = 0;
+            double clearance = 2;
+            // Climbing at 2 blocks/s through the whole low band (2-6 blocks): never TOO LOW.
+            for (int i = 0; i < 9; i++, now += 5, clearance += 0.5) {
+                var result = engine.evaluate(sample(now, clearance, now), configuration, false, INTERVAL);
+                assertNotEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.TOO_LOW).state(),
+                        phase + " at " + clearance);
+            }
+            // Levelling off at 6 blocks: the alert applies again after the two confirmation samples.
+            engine.evaluate(sample(now, 6, now), configuration, false, INTERVAL);
+            engine.evaluate(sample(now + 5, 6, now + 5), configuration, false, INTERVAL);
+            var level = engine.evaluate(sample(now + 10, 6, now + 10), configuration, false, INTERVAL);
+            assertEquals(AlertState.ACTIVE, level.alerts().get(AlertChannel.TOO_LOW).state(), phase + " level");
+            assertEquals(AlertSeverity.CAUTION, level.alerts().get(AlertChannel.TOO_LOW).severity());
+        }
     }
 
     @Test

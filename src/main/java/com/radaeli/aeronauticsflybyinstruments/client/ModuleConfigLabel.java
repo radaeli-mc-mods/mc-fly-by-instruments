@@ -82,6 +82,17 @@ public final class ModuleConfigLabel {
             drawPanel(graphics, minecraft, panel);
             return;
         }
+        if (module.type().equals(ModularTableBlockEntity.AURAL_WARNING)) {
+            var data = owner.auralWarningAt(module.column(), module.row()).orElse(null);
+            if (data == null) return;
+            HudPanel panel = new HudPanel(WIDTH);
+            panel.header(Component.translatable(KEY + "module.aural_warning").getString(), "");
+            panel.row(Component.translatable(KEY + "volume").getString(), data.volume() + "%");
+            panel.row(Component.translatable(AuralWarningScreen.KEY + "minimums").getString(),
+                    AuralWarningScreen.minimumsLabel(owner.effectiveMinimums(data)));
+            drawPanel(graphics, minecraft, panel);
+            return;
+        }
         if (!PanelInputHandler.configurable(placed)) return;
         boolean buzzer = module.type().equals("buzzer");
         String current = owner.indication(module);

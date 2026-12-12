@@ -70,6 +70,7 @@ public final class TableInteraction {
         String type = item instanceof LampModuleItem ? "lamp"
                 : item instanceof LampModule2x1Item ? "lamp_2x1"
                 : item instanceof BuzzerModuleItem ? "buzzer"
+                : item instanceof AuralWarningModuleItem ? ModularTableBlockEntity.AURAL_WARNING
                 : item instanceof FmsModuleItem ? "fms"
                 : item instanceof AttitudeIndicatorModuleItem attitude ? attitude.moduleType()
                 : item instanceof SwitchModuleItem ? PanelInputData.SWITCH

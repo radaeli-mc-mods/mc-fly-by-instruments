@@ -25,7 +25,8 @@ public final class PanelInputData {
 
     public enum SwitchAction { REDSTONE_LINK, GPWS_INHIBIT, LUA_INPUT }
     public enum ButtonAction { SILENCE_PANEL, GPWS_TEST, FMS_CYCLE, FMS_CLEAR, REDSTONE_LINK_PULSE, LUA_INPUT }
-    public enum DialAction { REDSTONE_LINK, GPWS_SENSITIVITY, LUA_INPUT }
+    /** {@code MINIMUMS} sets the minimums of the Aural Warning Modules on the panel that follow a dial. */
+    public enum DialAction { REDSTONE_LINK, GPWS_SENSITIVITY, LUA_INPUT, MINIMUMS }
 
     private SensorOutputConfig.FrequencyPair frequencies =
             new SensorOutputConfig.FrequencyPair(ItemStack.EMPTY, ItemStack.EMPTY);
@@ -107,8 +108,12 @@ public final class PanelInputData {
         this.dialValue = Math.clamp(value, 0, effectiveDialSteps());
     }
 
-    /** Sensitivity mode fixes 3 discrete steps: 0=low, 1=normal, 2=high. */
+    /**
+     * Sensitivity mode fixes 3 discrete steps: 0=low, 1=normal, 2=high. Minimums mode fixes 16 (0 to 75 blocks, 5 per
+     * click, see AuralWarningData).
+     */
     public int effectiveDialSteps() {
+        if (dialAction == DialAction.MINIMUMS) return MAX_DIAL_STEPS;
         return dialAction == DialAction.GPWS_SENSITIVITY ? 2 : Math.clamp(dialSteps, MIN_DIAL_STEPS, MAX_DIAL_STEPS);
     }
 

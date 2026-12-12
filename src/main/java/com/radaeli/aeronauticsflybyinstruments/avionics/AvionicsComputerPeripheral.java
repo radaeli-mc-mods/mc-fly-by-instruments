@@ -30,6 +30,7 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
     public static final String GPWS_STATE_EVENT = "gpws_state_changed";
     public static final String GPWS_ALERT_EVENT = "gpws_alert_changed";
     public static final String SYSTEM_ALERT_EVENT = "system_alert_changed";
+    public static final String CALLOUT_EVENT = "callout_played";
 
     private final AvionicsComputerBlockEntity computer;
     private final Set<IComputerAccess> computers = ConcurrentHashMap.newKeySet();
@@ -129,6 +130,25 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
             result.put(channel.id(), computer.systemInhibited(channel));
         }
         return Map.copyOf(result);
+    }
+
+    /**
+     * Queues one callout of the catalog ({@code pull_up}, {@code altitude_50}, {@code minimums}, ...) through the
+     * network's speaking Aural Warning Module, with the lowest priority. False when there is no such module or the
+     * queue is full.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean playCallout(String name) throws LuaException {
+        var callout = com.radaeli.aeronauticsflybyinstruments.sound.Callout.byId(name)
+                .orElseThrow(() -> new LuaException("Unknown callout: " + name));
+        return computer.requestCallout(callout);
+    }
+
+    @Override
+    public void publishCalloutPlayed(String callout) {
+        for (IComputerAccess attached : computers) {
+            attached.queueEvent(CALLOUT_EVENT, attached.getAttachmentName(), callout);
+        }
     }
 
     @Override

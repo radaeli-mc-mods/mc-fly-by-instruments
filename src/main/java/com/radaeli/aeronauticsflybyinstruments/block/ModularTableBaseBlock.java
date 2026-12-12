@@ -152,6 +152,14 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         }
+        // The Aural Warning Module has no press action: R-Click and Sneak + R-Click both open its settings.
+        if (hitModule != null && hitModule.module().type().equals(ModularTableBlockEntity.AURAL_WARNING)) {
+            if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+                com.radaeli.aeronauticsflybyinstruments.network.CalloutNetwork.open(serverPlayer, hitModule.owner(),
+                        hitModule.module().column(), hitModule.module().row());
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean alerting = hitModule != null && (ModularTableBlockEntity.isLampModule(hitModule.module())
                 || hitModule.module().type().equals("buzzer"))
                 && hitModule.owner().isModuleActive(hitModule.module());
@@ -262,6 +270,7 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             case "lamp" -> new ItemStack(ModBlocks.LAMP_MODULE.get());
             case "lamp_2x1" -> new ItemStack(ModBlocks.LAMP_MODULE_2X1.get());
             case "buzzer" -> new ItemStack(ModBlocks.BUZZER_MODULE.get());
+            case ModularTableBlockEntity.AURAL_WARNING -> new ItemStack(ModBlocks.AURAL_WARNING_MODULE.get());
             case "fms" -> new ItemStack(ModBlocks.FMS_MODULE.get());
             case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ATTITUDE_INDICATOR ->
                     new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());

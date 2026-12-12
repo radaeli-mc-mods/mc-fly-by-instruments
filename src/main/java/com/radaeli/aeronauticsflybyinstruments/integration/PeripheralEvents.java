@@ -37,6 +37,7 @@ public final class PeripheralEvents {
         default void publishGpwsStateChanged(String previousState, String currentState) {}
         default void publishGpwsAlertChanged(String functionId, String previousSeverity, String currentSeverity) {}
         default void publishSystemAlertChanged(String alertId, String previousSeverity, String currentSeverity) {}
+        default void publishCalloutPlayed(String callout) {}
     }
 
     public interface Bridge {

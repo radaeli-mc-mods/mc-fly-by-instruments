@@ -64,7 +64,7 @@ Os três funcionam em qualquer face da mesa e em painéis unidos.
 | --- | --- | --- |
 | **Toggle Switch** (`switch`) | Alterna ON ↔ OFF | **Redstone Link** (15 ligado, 0 desligado; pode ser invertido), **Inibir GPWS** (uma função, como `too_low`, ou `all`, no Avionics Computer da rede da mesa), **Lua** (só estado e evento) |
 | **Pushbutton** (`button`) | Pressiona e volta sozinho | **Silenciar painel** (padrão), **Autoteste GPWS** (ou teste do painel sem computador), **FMS: próximo waypoint**, **FMS: limpar destino**, **Pulso de Redstone Link** (5–40 ticks), **Lua** |
-| **Dial Knob** (`dial`) | Avança um passo (volta a 0 depois do último); scroll mirando nele gira nos dois sentidos | **Redstone Link analógico** (valor do passo, 2–15 passos), **Sensibilidade GPWS** (0 LOW, 1 NORMAL, 2 HIGH), **Lua** |
+| **Dial Knob** (`dial`) | Avança um passo (volta a 0 depois do último); scroll mirando nele gira nos dois sentidos | **Redstone Link analógico** (valor do passo, 2–15 passos), **Sensibilidade GPWS** (0 LOW, 1 NORMAL, 2 HIGH), **Minimums** (16 posições, 0–75 blocos, 5 por clique, lido pelos [Aural Warning Modules](#aural-warning-module) do painel que seguem um dial), **Lua** |
 
 - O Redstone Link usa o mesmo par de itens de frequência do Create que os
   sensores; o transmissor some da rede quando o módulo é removido, trocado de
@@ -408,6 +408,45 @@ em caution e vermelha em warning; traços sem dados. Clique direito abre a escol
 da fonte, salva no módulo. Monta em qualquer face, rotação e célula onde caiba,
 como os outros módulos. Detalhes em [aircraft-systems.md](aircraft-systems.md).
 
+## Aural Warning Module
+
+O módulo `aural_warning` (1×1) é o alto-falante do cockpit: fala os alertas em
+voz de rádio. A lógica (o que falar, quando e em que ordem) roda no
+[Avionics Computer](avionics-computer.md#callouts-de-voz); o módulo só escolhe o
+que ouvir e de onde sai o som. Sem Avionics Computer na rede ele não fala; sem
+Radar Altimeter não há callouts de altura nem minimums.
+
+Clique direito ou Shift + clique direito abre a configuração (as escolhas
+aplicam na hora e ficam salvas no módulo; um save da v0.5 sem esses dados abre
+com os padrões):
+
+| Ajuste | Padrão | Faixa |
+| --- | --- | --- |
+| Volume | 100% | 0–100%, passo 10 (0 = o módulo nunca fala nem é eleito) |
+| Alcance | 24 blocos | 8–64, passo 4 (ganho cai linear até o alcance, medido da posição do jogador no mundo) |
+| Callouts de altura | 50, 40, 30, 20, 10 | cada marca de `100, 50, 40, 30, 20, 10, 5` liga/desliga |
+| Minimums | 0 (desligado) | 0–100 blocos AGL, passo 5; ou **seguir um Dial Knob** em modo Minimums no mesmo painel (o primeiro, em ordem de painel); sem dial, vale o valor digitado; `setMinimums` pelo Lua |
+| GPWS | ligado | PULL UP, TERRAIN, TOO LOW, SINK RATE, DON'T SINK |
+| Bank Angle | ligado | BANK ANGLE |
+| Systems | só chime | chime de Master Caution a cada alerta Systems novo, ou desligado |
+
+- **Um falante por rede.** Com vários módulos na mesma rede só um fala: o mais
+  perto do Avionics Computer (distância no mundo); empate vai para a mesa de
+  menor posição de bloco e depois para o módulo mais acima/à esquerda. Módulos
+  com volume 0 ficam fora. A tela mostra `falando` ou `em espera`.
+- **Silêncio do painel** (Pushbutton, lâmpada acesa, Lua) cala os alertas GPWS
+  repetidos no módulo que fala, mas não o PULL UP (veja
+  `calloutSilenceMutesPullUp` em [configuration.md](configuration.md)). Altura,
+  minimums e chime continuam. Um alerta novo tira o silêncio, como no buzzer.
+- O botão **Testar voz** fala "MINIMUMS" só neste módulo, fora da fila.
+- Modelo por montagem, como o Attitude Indicator: na mesa de chão, uma caixa de
+  latão em pé com a grade voltada para o piloto; na parede e no teto, a mesma
+  caixa deitada, com a grade olhando para fora. O LED da faixa da frente acende
+  enquanto o módulo fala ([fonte visual](../blockbench/aural-warning-module-1x1/README.md)).
+  Sem acabamentos por enquanto (sem botão Modelo).
+- Áudio: um `SoundEvent` por callout, hoje com sons vanilla provisórios; como
+  gravar e instalar as vozes em [callout-audio.md](callout-audio.md).
+
 ## Create Display Link
 
 Um **Display Link** encostado na mesa escreve a navegação do **FMS** do painel
@@ -445,6 +484,8 @@ consistente com o grid e a orientação da base.
 | `getInputState(column, row)` | Retorna `boolean` (`switch`/`button`) ou `number` (`dial`) do controle instalado na célula |
 | `configureAlertModule(column, row, source, channel, minimumSeverity)` | Forma antiga: lâmpada ou buzzer por canal e severidade; source é `gpws` ou `test`, severidade `advisory`, `caution` ou `warning` |
 | `setBuzzerVolume(column, row, percent)` | Define volume e alcance do buzzer, de 0 a 100 |
+| `getCalloutConfig()` | Configuração do primeiro Aural Warning Module do painel: `{column, row, volume, range, marks, minimums, minimumsSet, minimumsSource ("set"/"dial"), gpws, bankAngle, systems ("chime"/"off")}`; `minimums` é a altura em uso. `nil` sem módulo |
+| `setMinimums(blocks)` | Define os minimums (0–100 blocos, 0 desliga) de todos os Aural Warning Modules do painel e para de seguir o dial; retorna quantos módulos aceitaram |
 | `applyBasicSetup()` | Volta todas as lâmpadas e buzzers para a indicação padrão (Atenção GPWS); retorna quantos módulos configurou |
 | `testPanel()` | Acende lâmpadas e exercita buzzers por 3 segundos |
 | `setMuted(muted)` | Silencia/reativa os buzzers da mesa sem desligar lâmpadas |

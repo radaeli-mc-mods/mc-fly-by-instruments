@@ -109,13 +109,24 @@ segundos e graus, não limites aeronáuticos reais.
 
 | Função (canal) | Modo real | Comportamento |
 |---|---|---|
-| Terrain ahead (`terrain`) | FLTA | `CAUTION` com contato que ameaça a trajetória a ≤32 blocos; em aproximação, ≤8. |
-| Pull up (`pull_up`) | 2 | `WARNING` imediato para contato que ameaça a trajetória a ≤8 blocos no cone frontal de 45°, ou tempo até o solo ≤2 s em descida. |
+| Terrain ahead (`terrain`) | FLTA | `CAUTION` com contato que ameaça a trajetória a ≤20 s de distância no ritmo atual (em aproximação, ≤5 s). Ver *Tempo até o contato* abaixo. |
+| Pull up (`pull_up`) | 2 | `WARNING` imediato para contato que ameaça a trajetória a ≤10 s de distância no ritmo atual no cone frontal de 45° (em aproximação, ≤3 s), ou tempo até o solo ≤2 s em descida. |
 | Sink rate (`sink_rate`) | 1 | `CAUTION` a partir de 6 blocos/s de descida; `WARNING` a partir de 12. |
 | Don't sink (`dont_sink`) | 3 | `WARNING` por perda ≥4 blocos frente ao pico recente na decolagem/subida (janela de 5 s). |
-| Too low (`too_low`) | 4 | Fora do solo: `CAUTION` a ≤8 blocos AGL, `WARNING` a ≤3; em aproximação, ≤3 e ≤1. |
+| Too low (`too_low`) | 4 | Fora do solo: `CAUTION` a ≤8 blocos AGL, `WARNING` a ≤3; em aproximação, ≤3 e ≤1. Em decolagem/subida (fase `TAKEOFF`/`CLIMB`, velocidade vertical > 0,5 bloco/s) fica quieto: subir não é estar baixo demais. Nivelar baixo volta a alertar; perder altura logo após decolar é do `dont_sink`. |
 | Bank angle (`bank_angle`) | 6 | `CAUTION` a partir de 30°, `WARNING` a partir de 45°, pela pose do sublevel e o nariz da aeronave. |
 | GPWS INOP (`sensor_fail`) | — | `CAUTION` se a rede não está completa, falta o Radar Altimeter ou uma fonte instalada falhou/está obsoleta. |
+
+**Tempo até o contato.** Terrain e Pull up não usam mais uma distância fixa: o
+computador calcula a velocidade de aproximação de cada contato (a velocidade da
+aeronave projetada na linha de visada até ele, em blocos/s; o terreno é
+estático) e o tempo até o contato é `distância ÷ velocidade de aproximação`. Uma
+aeronave rápida é avisada de mais longe que uma lenta, e quem está parado ou se
+afastando (aproximação < 0,5 bloco/s) não gera alerta por aquele contato. O
+alcance do scanner (128 blocos) continua limitando a antecedência: a 20 blocos/s
+o aviso de 10 s só chega quando o contato está a 128 blocos ou menos. Sem
+velocidade conhecida (scanner fora de uma aeronave) vale o limite antigo de
+distância: Pull up a ≤8 blocos e Terrain a ≤32 (≤8 em aproximação).
 
 A sensibilidade desloca os limites em 20%: limites de distância crescem em
 `alta`; limites de descida, perda de altitude e bank diminuem em `alta`. Há 10%
@@ -152,6 +163,7 @@ continua sendo a ferramenta de topologia do cabo.
 | `test()` | Roda o autoteste; `false` se já está em teste. |
 | `setSensitivity(value)` | `low`, `normal` ou `high`. |
 | `setInhibited(function, bool)` | Inibe ou reativa uma função (ou `"all"` para todas as funções inibíveis); `sensor_fail` não pode ser inibido. |
+| `playCallout(name)` | Fala um callout do catálogo (`pull_up`, `altitude_50`, `minimums`, `master_caution`, ...) pelo Aural Warning Module que fala na rede, com a menor prioridade. `false` sem módulo ou com a fila cheia; erro para nome desconhecido. |
 | `getInhibited([function])` | Sem argumento, retorna tabela `{terrain, pull_up, sink_rate, dont_sink, too_low, bank_angle}` com booleanos; com nome de função ou `"all"`, retorna `boolean`. |
 
 Eventos de snapshot (com o nome da attachment e uma tabela):
@@ -163,6 +175,7 @@ geral) e `avionics_configuration_changed`.
 Eventos diretos de transição GPWS (sem repetição a cada tick):
 - `gpws_state_changed(side, previousState, currentState)` — transições entre `normal`, `caution`, `warning`, `inop` e `test`.
 - `gpws_alert_changed(side, functionId, previousSeverity, currentSeverity)` — transições de severidade efetiva (`none`, `advisory`, `caution`, `warning`) de uma função.
+- `callout_played(side, name)` — um callout começou a tocar (motor ou `playCallout`).
 
 ```lua
 local avionics = assert(peripheral.find("avionics_computer"), "Avionics Computer não encontrado")
@@ -178,6 +191,45 @@ while true do
   end
 end
 ```
+
+## Callouts de voz
+
+O computador é o dono do motor de callouts (`sound/CalloutEngine`), que roda no
+tick dele e fala por meio do [Aural Warning Module](modular-table.md#aural-warning-module)
+eleito na rede. A cada avaliação (o intervalo de varredura do servidor) ele
+recebe as funções GPWS **ativas**, a altura do Radar Altimeter e os alertas
+Systems; entre avaliações só cuida da fila e da repetição.
+
+| Callout | Gatilho | Repetição |
+| --- | --- | --- |
+| PULL UP | `pull_up` ativo | a cada 1,5 s enquanto ativo |
+| TERRAIN, TERRAIN / TERRAIN | `terrain` | dupla ao entrar, depois TERRAIN a cada 3 s |
+| TOO LOW, TERRAIN | `too_low` | ao entrar e a cada 3 s |
+| SINK RATE / DON'T SINK | `sink_rate` / `dont_sink` | ao entrar e a cada 3 s |
+| BANK ANGLE, BANK ANGLE | `bank_angle` | uma vez ao entrar |
+| APPROACHING MINIMUMS / MINIMUMS | AGL desce a minimums + 10 / a minimums | uma vez por aproximação; rearma acima de minimums + 15 |
+| 100 … 5 | AGL desce à marca | uma vez; rearma ao subir marca + 5 |
+| Chime de Master Caution | alerta Systems novo | uma vez por alerta novo |
+| GPWS TEST OK | fim do autoteste | — |
+
+- **Fila com prioridade:** PULL UP > TERRAIN > TOO LOW > SINK RATE > DON'T SINK >
+  BANK ANGLE > minimums > altura > chime/TEST OK > `playCallout` do Lua. Um callout
+  de prioridade maior interrompe o que está tocando (o cliente recebe um *stop*);
+  um de prioridade menor espera a duração do atual (`CalloutDurations`).
+- Callouts de altura e minimums com mais de 1 s de atraso são descartados; se
+  várias marcas passam na mesma amostra, só a mais baixa fala; MINIMUMS substitui
+  a marca da mesma amostra. A primeira leitura só arma as marcas abaixo da altura
+  atual: aeronave parada não fala nada.
+- **Sensor Fail nunca fala.** Funções inibidas (uma a uma ou `all`) não ficam
+  ativas, então não falam. Durante o autoteste nenhum alerta fala; no fim vem
+  GPWS TEST OK.
+- **Silêncio do painel** do módulo que fala cala os alertas GPWS (menos PULL UP,
+  salvo `calloutSilenceMutesPullUp = true`); um alerta que começou durante o
+  silêncio é anunciado quando ele acaba.
+- **Um computador fala por rede:** com vários computadores no mesmo cabo, só o
+  de menor posição de bloco fala. O som é posicional no módulo e acompanha a
+  mesa no sublevel; os pacotes saem só no início e na interrupção de cada fala,
+  para os jogadores dentro do alcance.
 
 ## Mundos antigos
 

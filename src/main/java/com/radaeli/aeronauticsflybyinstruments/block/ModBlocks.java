@@ -102,6 +102,9 @@ public final class ModBlocks {
             ITEMS.register("lamp_module_2x1", () -> new LampModule2x1Item(new Item.Properties()));
     public static final DeferredItem<BuzzerModuleItem> BUZZER_MODULE =
             ITEMS.register("buzzer_module", () -> new BuzzerModuleItem(new Item.Properties()));
+    public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.AuralWarningModuleItem>
+            AURAL_WARNING_MODULE = ITEMS.register("aural_warning_module",
+            () -> new com.radaeli.aeronauticsflybyinstruments.item.AuralWarningModuleItem(new Item.Properties()));
     public static final DeferredItem<FmsModuleItem> FMS_MODULE =
             ITEMS.register("fms_module", () -> new FmsModuleItem(new Item.Properties()));
     public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.AttitudeIndicatorModuleItem>

@@ -97,7 +97,8 @@ public final class PanelInputActions {
                 };
                 computer.setSensitivity(sensitivity);
             });
-            case LUA_INPUT -> { }
+            // Aural Warning Modules that follow a dial read its position at each callout sample.
+            case MINIMUMS, LUA_INPUT -> { }
         }
     }
 

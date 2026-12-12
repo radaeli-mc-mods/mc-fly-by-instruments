@@ -14,11 +14,21 @@ public final class PanelSpatial {
     private PanelSpatial() { }
 
     public static Vec3 moduleWorldPosition(ModularTableBlockEntity table, PanelGrid.Module module) {
-        double emitterHeight = module.type().equals("buzzer") ? 3.0 / 16.0 : 0;
-        Vec3 panel = PanelCoordinates.fromPanel(table.getBlockState().getValue(ModularTableBaseBlock.FACING),
+        var facing = table.getBlockState().getValue(ModularTableBaseBlock.FACING);
+        Vec3 panel = PanelCoordinates.fromPanel(facing,
                 new Vec3((module.column() + module.width() / 2.0) / PanelGrid.SIZE,
-                        PanelCoordinates.SURFACE + emitterHeight, (module.row() + module.height() / 2.0) / PanelGrid.SIZE));
+                        PanelCoordinates.SURFACE + emitterHeight(module.type(), facing), (module.row() + module.height() / 2.0) / PanelGrid.SIZE));
         return toWorld(table, Vec3.atLowerCornerOf(table.getBlockPos()).add(panel.x, panel.y, panel.z));
+    }
+
+    /**
+     * Height of the sound source above the table, in blocks: the top of the buzzer cap (3 units); the Aural Warning
+     * Module's grille, on top of the standing box on floor tables (4) and of the lying plate elsewhere (3).
+     */
+    static double emitterHeight(String type, net.minecraft.core.Direction facing) {
+        if (type.equals("buzzer")) return 3.0 / 16.0;
+        if (type.equals(ModularTableBlockEntity.AURAL_WARNING)) return (facing == net.minecraft.core.Direction.UP ? 4 : 3) / 16.0;
+        return 0;
     }
 
     public static Vec3 tableWorldPosition(ModularTableBlockEntity table) {

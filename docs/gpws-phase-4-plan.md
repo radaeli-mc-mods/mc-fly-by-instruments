@@ -104,10 +104,11 @@ limites aeronáuticos reais.
 
 ## Alertas iniciais
 
-- `TERRAIN`: contato mais próximo na cobertura do scanner ≤ 32 blocos (`CAUTION`);
-  em `APPROACH`, limite padrão de 8 blocos.
-- `PULL_UP`: `WARNING` se contato dentro do cone central de 45° estiver a ≤ 8
-  blocos, ou se o tempo estimado até o solo for ≤ 2 segundos durante descida.
+- `TERRAIN`: contato que ameaça a trajetória a ≤ 20 s no ritmo de aproximação
+  atual (`CAUTION`); em `APPROACH`, ≤ 5 s. Sem velocidade conhecida: ≤ 32 blocos (8 em `APPROACH`).
+- `PULL_UP`: `WARNING` se contato dentro do cone central de 45° estiver a ≤ 10 s
+  (≤ 3 s em `APPROACH`; sem velocidade conhecida, ≤ 8 blocos), ou se o tempo
+  estimado até o solo for ≤ 2 segundos durante descida.
 - `SINK_RATE`: descida ≥ 6 blocos/s (`CAUTION`) ou ≥ 12 blocos/s (`WARNING`).
 - `DON'T SINK`: perda ≥ 4 blocos em relação ao pico AGL registrado durante
   `TAKEOFF`/`CLIMB`, dentro de 5 segundos (`WARNING`).

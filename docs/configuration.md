@@ -41,6 +41,9 @@ wireMaxPoints = 32
 # Default: 8
 # Range: 1 ~ 64
 wireBlocksPerItem = 8
+#Whether silencing a panel also mutes the spoken PULL UP of the Aural Warning Module.
+#Real aircraft keep calling PULL UP while it holds, so the default is false.
+calloutSilenceMutesPullUp = false
 ```
 
 | Key | Type | Default | Accepted values (inclusive) | Effect |
@@ -53,10 +56,11 @@ wireBlocksPerItem = 8
 | `wireMaxSpan` | Integer | 24 | 2–64 | Longest span between consecutive wire nodes, in blocks. |
 | `wireMaxPoints` | Integer | 32 | 2–128 | Maximum points in a wire route, including both ends. |
 | `wireBlocksPerItem` | Integer | 8 | 1–64 | Wire length per item, in blocks; item cost rounds up. |
+| `calloutSilenceMutesPullUp` | Boolean | false | true/false | When true, silencing a panel also mutes the spoken PULL UP of its Aural Warning Module; by default PULL UP keeps speaking. |
 
-All keys are top-level integers. There are no groups, lists, string identifiers or enum values in this file. No separate client/common configuration file is registered by the mod.
+All keys are top-level integers except `calloutSilenceMutesPullUp`, a boolean. There are no groups, lists, string identifiers or enum values in this file. No separate client/common configuration file is registered by the mod.
 
-Per-device ranges, frequencies, aperture, sensitivity, panel indications and waypoints are saved with the devices, not in this file. Wiring View and Ponder keys are set in Minecraft Controls. See the [Ponder tutorials](ponder.md) and functional player guides.
+Per-device ranges, frequencies, aperture, sensitivity, panel indications, callout settings (volume, altitude marks, minimums) and waypoints are saved with the devices, not in this file. Wiring View and Ponder keys are set in Minecraft Controls. See the [Ponder tutorials](ponder.md) and functional player guides.
 
 ---
 
@@ -103,6 +107,9 @@ wireMaxPoints = 32
 # Default: 8
 # Range: 1 ~ 64
 wireBlocksPerItem = 8
+#Whether silencing a panel also mutes the spoken PULL UP of the Aural Warning Module.
+#Real aircraft keep calling PULL UP while it holds, so the default is false.
+calloutSilenceMutesPullUp = false
 ```
 
 | Chave | Tipo | Padrão | Valores aceitos (inclusivos) | Efeito |
@@ -115,7 +122,8 @@ wireBlocksPerItem = 8
 | `wireMaxSpan` | Inteiro | 24 | 2–64 | Maior vão entre nós consecutivos do fio, em blocos. |
 | `wireMaxPoints` | Inteiro | 32 | 2–128 | Máximo de pontos num fio, incluindo as duas extremidades. |
 | `wireBlocksPerItem` | Inteiro | 8 | 1–64 | Comprimento de fio por item, em blocos; custo arredondado para cima. |
+| `calloutSilenceMutesPullUp` | Booleano | false | true/false | Com true, silenciar um painel também cala o PULL UP falado do Aural Warning Module; no padrão o PULL UP continua falando. |
 
-Todas as chaves são inteiros no nível principal. Não há grupos, listas, identificadores de texto ou enums neste arquivo. O mod não registra arquivo separado de configuração de cliente/comum.
+Todas as chaves são inteiros no nível principal, menos `calloutSilenceMutesPullUp`, que é booleana. Não há grupos, listas, identificadores de texto ou enums neste arquivo. O mod não registra arquivo separado de configuração de cliente/comum.
 
-Faixas, frequências, abertura, sensibilidade, indicações e waypoints são salvos nos dispositivos, não neste arquivo. As teclas Wiring View e Ponder são ajustadas nos Controles do Minecraft. Veja os [Tutoriais Ponder](ponder.md) e os guias funcionais.
+Faixas, frequências, abertura, sensibilidade, indicações, ajustes de callouts (volume, marcas de altura, minimums) e waypoints são salvos nos dispositivos, não neste arquivo. As teclas Wiring View e Ponder são ajustadas nos Controles do Minecraft. Veja os [Tutoriais Ponder](ponder.md) e os guias funcionais.

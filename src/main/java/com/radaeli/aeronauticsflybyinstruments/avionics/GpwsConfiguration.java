@@ -74,9 +74,11 @@ public final class GpwsConfiguration {
         double warning = 0;
         double secondary = 0;
         switch (channel) {
-            case TERRAIN -> caution = phase == FlightPhase.APPROACH ? 8 : 32;
+            // Seconds until the aircraft reaches the contact at its current closing speed. Landing short of a
+            // runway is not a hazard, so the approach envelope is much tighter.
+            case TERRAIN -> caution = phase == FlightPhase.APPROACH ? 5 : 20;
             case PULL_UP -> {
-                warning = 8;      // Blocks to a known contact in the central forward cone.
+                warning = phase == FlightPhase.APPROACH ? 3 : 10; // Seconds to a contact in the central forward cone.
                 secondary = 2;    // Seconds to ground during descent.
             }
             case SINK_RATE -> { caution = 6; warning = 12; }

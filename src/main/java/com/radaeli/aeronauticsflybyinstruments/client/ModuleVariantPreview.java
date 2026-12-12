@@ -87,6 +87,8 @@ final class ModuleVariantPreview {
                     buffers, LIGHT, OVERLAY);
             case "buzzer" -> item(ModuleVariantModels.stack(ModBlocks.BUZZER_MODULE.get(), variant, 0), poses,
                     buffers.getBuffer(Sheets.cutoutBlockSheet()));
+            case "aural_warning" -> item(ModuleVariantModels.stack(ModBlocks.AURAL_WARNING_MODULE.get(), variant, 0),
+                    poses, buffers.getBuffer(Sheets.cutoutBlockSheet()));
             case "fms" -> {
                 item(ModuleVariantModels.stack(ModBlocks.FMS_MODULE.get(), variant, 0), poses,
                         buffers.getBuffer(Sheets.solidBlockSheet()));
@@ -150,6 +152,7 @@ final class ModuleVariantPreview {
             case "lamp" -> ModBlocks.LAMP_MODULE.get();
             case "lamp_2x1" -> ModBlocks.LAMP_MODULE_2X1.get();
             case "buzzer" -> ModBlocks.BUZZER_MODULE.get();
+            case "aural_warning" -> ModBlocks.AURAL_WARNING_MODULE.get();
             case "fms" -> ModBlocks.FMS_MODULE.get();
             case PanelCoordinates.ATTITUDE_INDICATOR -> ModBlocks.ATTITUDE_INDICATOR_MODULE.get();
             case PanelCoordinates.ATTITUDE_INDICATOR_3X3 -> ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get();

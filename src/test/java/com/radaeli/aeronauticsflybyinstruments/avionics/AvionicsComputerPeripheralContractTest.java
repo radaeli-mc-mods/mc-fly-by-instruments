@@ -21,7 +21,7 @@ class AvionicsComputerPeripheralContractTest {
                 .map(java.lang.reflect.Method::getName).collect(Collectors.toSet());
         assertEquals(Set.of("getStatus", "getSensors", "getAlerts", "getConfiguration", "test",
                 "setSensitivity", "setInhibited", "getInhibited", "getSystems", "setSystemInhibited",
-                "getSystemInhibited"), methods);
+                "getSystemInhibited", "playCallout"), methods);
         assertEquals("avionics_computer", AvionicsComputerPeripheral.TYPE);
         assertEquals("avionics_alert_changed", AvionicsComputerPeripheral.ALERT_EVENT);
         assertEquals("avionics_sensors_changed", AvionicsComputerPeripheral.SENSORS_EVENT);
@@ -30,13 +30,17 @@ class AvionicsComputerPeripheralContractTest {
         assertEquals("gpws_state_changed", AvionicsComputerPeripheral.GPWS_STATE_EVENT);
         assertEquals("gpws_alert_changed", AvionicsComputerPeripheral.GPWS_ALERT_EVENT);
         assertEquals("system_alert_changed", AvionicsComputerPeripheral.SYSTEM_ALERT_EVENT);
+        assertEquals("callout_played", AvionicsComputerPeripheral.CALLOUT_EVENT);
     }
 
     @Test
     void envelopesAreFixedArcadeThresholds() {
         GpwsConfiguration configuration = new GpwsConfiguration();
-        assertEquals(32, configuration.rule(AlertChannel.TERRAIN, FlightPhase.CRUISE).cautionThreshold(), 0.0);
-        assertEquals(8, configuration.rule(AlertChannel.TERRAIN, FlightPhase.APPROACH).cautionThreshold(), 0.0);
+        // Terrain and pull up are seconds to contact at the current closing speed.
+        assertEquals(20, configuration.rule(AlertChannel.TERRAIN, FlightPhase.CRUISE).cautionThreshold(), 0.0);
+        assertEquals(5, configuration.rule(AlertChannel.TERRAIN, FlightPhase.APPROACH).cautionThreshold(), 0.0);
+        assertEquals(10, configuration.rule(AlertChannel.PULL_UP, FlightPhase.CRUISE).warningThreshold(), 0.0);
+        assertEquals(3, configuration.rule(AlertChannel.PULL_UP, FlightPhase.APPROACH).warningThreshold(), 0.0);
         assertEquals(2, configuration.rule(AlertChannel.PULL_UP, FlightPhase.DESCENT)
                 .secondaryWarningThreshold(), 0.0);
         assertEquals(6, configuration.rule(AlertChannel.SINK_RATE, FlightPhase.DESCENT).cautionThreshold(), 0.0);

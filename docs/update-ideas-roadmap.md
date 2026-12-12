@@ -92,5 +92,6 @@ Conjunto de melhorias visuais e ergonômicas (fora da `v0.5.0-beta.1`, planejada
 ## 7. Roadmap Sugerido por Updates Temáticos
 
 1. **v0.5 — "Interactive Cockpit & Systems"**: Switches/Pushbuttons/Dials na `Modular Table` + Lamp Redstone Link (`beta.1`, concluída), modo Lua completo na mesa (`beta.2`), `Display Link` do Create (`beta.3`), sensores de Mecânica/Fluido/Energia (`beta.4`), tema custom de UI + retrabalho visual de telas/displays + Attitude `3×3` e Dia/Noite manual (`beta.5`), e variantes visuais + `Copycat Modular Table` (`beta.6`, opcionalmente expansível para `v0.6`).
-2. **v0.6 — "IFR & Navigation"**: `HSI / Terrain Display`, Altímetro Barométrico + `VSI`, planos de voo multi-waypoint no `FMS` (+ importação Xaero/JourneyMap) e sistema de pouso **ILS** com beacons de pista.
-3. **v0.7 — "Airspace & Safety"**: `Transponder` + `TCAS`, receptor de Torre de Controle (ATC), **Caixa-Preta** e callouts de áudio (e opcionalmente rádio com `Simple Voice Chat`).
+2. **v0.6 — "Cockpit Instruments & Callouts"** ([plano](v0.6-implementation-plan.md)): callouts de voz (`beta.1`), altímetro + `VSI` com altitude MSL do `ARU` (`beta.2`), `Turn Coordinator` (`beta.3`), `Navigation Display / HSI` (`beta.4`), modo Terrain (TAWS) no ND (`beta.5`) e `EICAS` modular montado por tiles (`beta.6`).
+3. **v0.7 — "IFR & Navigation"**: planos de voo multi-waypoint no `FMS` (+ importação Xaero/JourneyMap) e sistema de pouso **ILS** com beacons de pista.
+4. **v0.8 — "Airspace & Safety"**: `Transponder` + `TCAS`, receptor de Torre de Controle (ATC), **Caixa-Preta** e opcionalmente rádio com `Simple Voice Chat`.

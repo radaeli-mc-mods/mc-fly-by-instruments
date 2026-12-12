@@ -22,6 +22,27 @@ class TablePeripheralTest {
     }
 
     @Test
+    void calloutConfigIsReadAndMinimumsSetFromLua() throws LuaException {
+        var table = table();
+        var peripheral = new TablePeripheral(table);
+        assertNull(peripheral.getCalloutConfig(), "No Aural Warning Module yet");
+        assertEquals(0, peripheral.setMinimums(20));
+        assertTrue(table.placeAuralWarning(2, 1));
+        var config = peripheral.getCalloutConfig();
+        assertEquals(3, config.get("column"));
+        assertEquals(2, config.get("row"));
+        assertEquals(java.util.List.of(50, 40, 30, 20, 10), config.get("marks"));
+        assertEquals(0, config.get("minimums"));
+        assertEquals("chime", config.get("systems"));
+
+        assertEquals(1, peripheral.setMinimums(25));
+        assertEquals(25, peripheral.getCalloutConfig().get("minimums"));
+        assertEquals("set", peripheral.getCalloutConfig().get("minimumsSource"));
+        assertThrows(LuaException.class, () -> peripheral.setMinimums(-1));
+        assertThrows(LuaException.class, () -> peripheral.setMinimums(500));
+    }
+
+    @Test
     void attitudeDisplayModeIsReadAndHeldFromLua() throws Exception {
         var table = table();
         var peripheral = ComputerCraftIntegration.peripheral(table);

@@ -44,8 +44,11 @@ class ModuleVariantPickerScreenTest {
     @Test
     void theModelButtonIsOfferedOnlyWhenTheModuleHasMoreThanOneLook() {
         for (String type : ModuleRotation.TYPES) {
+            // The Aural Warning Module ships its standard look only until its final model brings finishes.
+            if (type.equals("aural_warning")) continue;
             assertTrue(ModuleVariantHost.offered(type), type + " has finishes");
         }
+        assertFalse(ModuleVariantHost.offered("aural_warning"));
         assertFalse(ModuleVariantHost.offered("avionics_computer"));
         assertFalse(ModuleVariantHost.offered(""));
         assertFalse(ModuleVariantHost.offered(null));
