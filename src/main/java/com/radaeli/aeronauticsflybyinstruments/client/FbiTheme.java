@@ -14,8 +14,8 @@ import com.radaeli.ruilib.ui.UiTypography;
  * square, like every other edge in the Create style. Status colours keep their function only: brass light for
  * "ok" on the status socket, amber caution, redstone warning, and a muted green for a source that answers.
  *
- * <p>Built on the public {@link UiTheme} record of R-UI Lib 0.10, so the lib itself needs no change: every
- * component that takes a theme (radio, stepper, divider, input box, info box) draws in these colours.
+ * <p>Built on the public {@link UiTheme} record of R-UI Lib, so the lib itself needs no change: every
+ * component that takes a theme (panel, button, stepper, divider, text field, info box) draws in these colours.
  */
 public final class FbiTheme {
     private FbiTheme() {}

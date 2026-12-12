@@ -634,14 +634,15 @@ Valem independentemente da estética:
 As telas do mod (Avionics Computer, mesa, módulos) seguem a HUD fixa do inspector do
 Exotic Pets (`../pets/.../client/inspector/PetInspectorHud.java`): **limpas, sem ruído**.
 
-- **Tema do mod `FbiTheme`** (2026-12-07, beta 5; substitui o `UiTheme.DARK` da R-UI Lib):
-  painel de ferro escuro quase opaco (`#262628`) numa **moldura de latão** com bisel (latão
-  aceso em cima e à esquerda, sombra `#724731` embaixo e à direita) e dois rebites nos cantos
-  da direita; **faixa de acento de 2 px** à esquerda, na cor do estado quando há um (âmbar em
-  atenção/INOP, vermelho em alerta). Texto pergaminho (`#F6EDD8`), apagado em lona
-  (`#B6AEA1`), cantos retos. Mesmo tema em todas as telas e nos rótulos do mundo.
+- **`Panel` e componentes da R-UI Lib 0.14** (2026-12-12): toda tela e o rótulo do mundo são o
+  `Panel` da lib com o tema `FbiTheme`: painel de ferro escuro quase opaco (`#262628`) com
+  **contorno de latão de 1 px** (`#9E6947`) igual nos quatro lados, **sem faixa lateral, bisel
+  ou rebites**. Texto pergaminho (`#F6EDD8`), apagado em lona (`#B6AEA1`), cantos retos. O
+  conteúdo é descrito pelo `HudPanel` e montado em componentes pelo `HudView`; as telas são
+  `UiScreen` da lib (`HudScreen`).
 - Cabeçalho numa **placa de título** de metal com régua de latão embaixo e um **soquete de
-  status** à esquerda do título, na cor do acento (latão claro quando não há estado): título à
+  status** à esquerda do título, na cor do estado quando há um (âmbar em atenção/INOP, vermelho
+  em alerta; latão claro sem estado): título à
   esquerda, metadado discreto à direita. Logo abaixo, uma linha de
   destaque (`»`) com o estado que importa agora.
 - Seções com título curto em maiúsculas, em latão, separadas por divisor fino.
@@ -651,10 +652,10 @@ Exotic Pets (`../pets/.../client/inspector/PetInspectorHud.java`): **limpas, sem
   ou pela barra lateral (`HudViewport`). O respiro entre seções não é comprimido para caber.
 - Linhas: rótulo apagado à esquerda, valor alinhado à direita, cortado com reticências.
 - Valor que acabou de mudar acende na cor de aviso e esmaece.
-- Cores só com função: sucesso, aviso, erro. A moldura, a placa e o soquete do tema são a
-  única decoração: nada de ícones, outras caixas decorativas ou texto de ajuda permanente;
-  dica só em tooltip. Botões têm bisel de ferro e contorno de latão no hover; barras de
-  rolagem, polegar de latão.
+- Cores só com função: sucesso, aviso, erro. O contorno, a placa e o soquete são a única
+  decoração: nada de ícones, outras caixas decorativas ou texto de ajuda permanente; dica só em
+  tooltip. Botões são o `Button` da lib com o tema (contorno de latão); barras de rolagem,
+  polegar de latão.
 - Ações são poucas, no rodapé, e aplicam na hora: sem Salvar/Cancelar.
 - Escolhas de lista usam o radio da R-UI Lib (`UiPaint.radio`, `Radio.INDICATOR` = 8 px),
   nunca os glifos `●`/`○`, que têm larguras diferentes e fazem o texto pular. A marca tem o
@@ -669,9 +670,9 @@ Exotic Pets (`../pets/.../client/inspector/PetInspectorHud.java`): **limpas, sem
   nunca slider, e respondem à roda do mouse; radio fica para listas que mostram
   as opções lado a lado. A tooltip de uma linha com valor só aparece sobre o rótulo, nunca
   sobre o valor ou as setas.
-- Texto livre (nome, coordenadas) usa o campo do painel (`HudPanel.field`, caixa
-  `UiPaint.input`): rótulo apagado à esquerda, valor na caixa, cursor no fim, erro em
-  vermelho. Formulários de criação são a exceção ao "sem Salvar": abrem numa tela própria
+- Texto livre (nome, coordenadas) usa o campo do painel (`HudPanel.field`, `TextField` da
+  lib): rótulo apagado à esquerda, valor na caixa com cursor e seleção, erro em contorno
+  vermelho. Tab percorre campos e botões. Formulários de criação são a exceção ao "sem Salvar": abrem numa tela própria
   sobre a principal, com Adicionar/Voltar; uma edição vale ao sair (Concluir ou ESC).
   Ação destrutiva pede um segundo clique no mesmo botão ("Confirmar exclusão").
 - Uma escolha de lista pode ter ação secundária no clique direito (editar o item), sempre

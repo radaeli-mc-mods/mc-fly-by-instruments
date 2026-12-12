@@ -5,7 +5,10 @@ import com.radaeli.aeronauticsflybyinstruments.panel.ModuleVariants;
 import com.radaeli.ruilib.ui.Bounds;
 import com.radaeli.ruilib.ui.Divider;
 import com.radaeli.ruilib.ui.Insets;
+import com.radaeli.ruilib.ui.Panel;
+import com.radaeli.ruilib.ui.Spacer;
 import com.radaeli.ruilib.ui.UiContext;
+import com.radaeli.ruilib.ui.UiPaint;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -95,7 +98,9 @@ public final class ModuleVariantPickerScreen extends Screen {
         double seconds = (now - startedAt) / 1.0e9;
 
         Rect panel = frame.panel();
-        HudPanel.frame(g, panel.x0(), panel.y0(), panel.width(), panel.height(), palette.accent());
+        var shell = new Panel(Spacer.fixed(0, 0));
+        shell.layout(font, FbiTheme.THEME, new Bounds(panel.x0(), panel.y0(), panel.width(), panel.height()));
+        shell.render(context(g, mouseX, mouseY));
         header(g, panel);
         divider(g, mouseX, mouseY);
         drawList(g, mouseX, mouseY);
@@ -103,26 +108,21 @@ public final class ModuleVariantPickerScreen extends Screen {
         drawDone(g, mouseX, mouseY);
     }
 
+    private UiContext context(GuiGraphics g, double mouseX, double mouseY) {
+        return new UiContext(g, font, FbiTheme.THEME, mouseX, mouseY, width, height);
+    }
+
     private void header(GuiGraphics g, Rect panel) {
-        var palette = HudPanel.palette();
-        int left = panel.x0() + HudPanel.PAD + 2, right = panel.x1() - HudPanel.PAD, y = panel.y0() + HudPanel.PAD;
-        // The title plate of every screen of the mod: lighter metal, a brass rule, the status socket before the title.
-        g.fill(left - HudPanel.PAD, y - HudPanel.PAD + 2, right + HudPanel.PAD - 2, y + HEADER - 3, FbiTheme.METAL_MID);
-        g.fill(left - HudPanel.PAD, y + HEADER - 3, right + HudPanel.PAD - 2, y + HEADER - 2, FbiTheme.BRASS_DARK);
-        HudPanel.socket(g, left, y + 1, palette.accent());
-        int titleLeft = left + HudPanel.SOCKET + 4;
-        String meta = host.moduleName();
-        int metaWidth = font.width(meta);
-        g.drawString(font, HudPanel.fit(font, getTitle().getString(), right - titleLeft - metaWidth - 6), titleLeft,
-                y + 1, palette.text(), false);
-        g.drawString(font, meta, right - metaWidth, y + 1, palette.mutedText(), false);
+        HudView.paintHeader(g, font, new Bounds(panel.x0() + HudPanel.PAD, panel.y0() + HudPanel.PAD,
+                        panel.width() - 2 * HudPanel.PAD, HEADER), getTitle().getString(), host.moduleName(),
+                HudPanel.palette().accent());
     }
 
     private void divider(GuiGraphics g, int mouseX, int mouseY) {
         Rect line = frame.divider();
         var rule = new Divider(Divider.Orientation.VERTICAL, 1, null, Insets.symmetric(3, 0));
         rule.layout(font, FbiTheme.THEME, new Bounds(line.x0() - 3, line.y0(), 7, line.height()));
-        rule.render(new UiContext(g, font, FbiTheme.THEME, mouseX, mouseY, 0, 0, System.nanoTime()));
+        rule.render(context(g, mouseX, mouseY));
     }
 
     /** Rows of the list inside a scissor; the brass scrollbar appears when they do not all fit. */
@@ -202,8 +202,8 @@ public final class ModuleVariantPickerScreen extends Screen {
             Rect key = new Rect(x, row.y0() + 1, x + keyWidth, row.y1() - 1);
             keys.add(key);
             var toggle = toggles.get(index);
-            HudPanel.key(g, font, key.x0(), key.y0(), key.width(), key.height(), toggleLabel(toggle),
-                    key.contains(mouseX, mouseY), toggle == ModuleVariantPreviewSpec.Toggle.POWER && preview.on);
+            button(g, key, toggleLabel(toggle), mouseX, mouseY,
+                    toggle == ModuleVariantPreviewSpec.Toggle.POWER && preview.on);
         }
         toggleKeys = keys;
         if (view.contains(mouseX, mouseY) && !orbiting) {
@@ -222,8 +222,16 @@ public final class ModuleVariantPickerScreen extends Screen {
 
     private void drawDone(GuiGraphics g, int mouseX, int mouseY) {
         Rect done = frame.done();
-        HudPanel.key(g, font, done.x0(), done.y0(), done.width(), done.height(),
-                Component.translatable(KEY + "done").getString(), done.contains(mouseX, mouseY), false);
+        button(g, done, Component.translatable(KEY + "done").getString(), mouseX, mouseY, false);
+    }
+
+    /** A key painted as the lib paints its buttons; {@code lit} shows a toggle that is on. */
+    private void button(GuiGraphics g, Rect key, String text, int mouseX, int mouseY, boolean lit) {
+        Bounds bounds = new Bounds(key.x0(), key.y0(), key.width(), key.height());
+        UiPaint.button(context(g, mouseX, mouseY), bounds, key.contains(mouseX, mouseY), lit, true, lit);
+        String label = HudPanel.fit(font, text, key.width() - 6);
+        g.drawString(font, label, key.x0() + (key.width() - font.width(label)) / 2,
+                key.y0() + (key.height() - 8) / 2, lit ? FbiTheme.BRASS_BRIGHT : HudPanel.palette().text(), false);
     }
 
     // --- Input -----------------------------------------------------------------------------

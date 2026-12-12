@@ -9,7 +9,7 @@
 - Create Aeronautics bundled 1.3+
 - Sable 2.0.5
 - CC:Tweaked 1.120.0+ (compile-time API; optional at runtime)
-- R-UI Lib 0.10.0+
+- R-UI Lib 0.14.0+
 
 The Gradle properties default to the Create, Create Aeronautics, and Sable JARs
 used by the sibling `sable-horses` workspace. The CC:Tweaked 1.120.0 JAR is
