@@ -91,6 +91,12 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 ? ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get() : ModBlocks.ATTITUDE_INDICATOR_MODULE.get();
         return ModuleVariantModels.stack(item, variant, wedge ? 2 : 1);
     }
+    /** As {@link #attitudeStack}: custom model data 2 is the wedge of a floor table, 1 the flat plate. */
+    private static ItemStack navDisplayStack(String type, boolean wedge, String variant) {
+        var item = PanelCoordinates.NAVIGATION_DISPLAY_3X3.equals(type)
+                ? ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get() : ModBlocks.NAVIGATION_DISPLAY_MODULE.get();
+        return ModuleVariantModels.stack(item, variant, wedge ? 2 : 1);
+    }
     /** Per table and FMS origin cell: when the lock was first drawn, for the compass boot-in. */
     private final java.util.Map<ModularTableBlockEntity, java.util.Map<Integer, Double>> compassLocks =
             new java.util.WeakHashMap<>();
@@ -124,6 +130,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderFms(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelCoordinates.isAttitudeIndicator(module.type())) {
                 renderAttitudeIndicator(table, module, partialTick, facing, poses, buffers, light, overlay);
+            } else if (PanelCoordinates.isNavDisplay(module.type())) {
+                renderNavDisplay(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.SWITCH.equals(module.type())) {
                 renderSwitch(table, module, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.BUTTON.equals(module.type())) {
@@ -352,6 +360,29 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
+    /**
+     * The navigation display: the housing of the attitude indicator's twin and a display drawn from the feed the
+     * server sends for this module ({@link NavDisplayClient}); the red HDG flag without one.
+     */
+    private void renderNavDisplay(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
+                                  Direction facing, PoseStack poses, MultiBufferSource buffers, int light,
+                                  int overlay) {
+        boolean wedge = facing == Direction.UP;
+        poses.pushPose();
+        mount(poses, module, facing);
+        var items = Minecraft.getInstance().getItemRenderer();
+        var stack = navDisplayStack(module.type(), wedge, module.variant());
+        var model = items.getModel(stack, table.getLevel(), null, 0);
+        items.renderModelLists(model, stack, light, overlay, poses, buffers.getBuffer(Sheets.solidBlockSheet()));
+        var mode = table.navDisplayAt(module.column(), module.row())
+                .map(com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayData::displayMode)
+                .orElse(com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData.DisplayMode.AUTO);
+        NavDisplayRenderer.render(poses, buffers, NavDisplayRenderer.Lens.of(module.type()), wedge,
+                NavDisplayClient.state(table.getBlockPos(), module.column(), module.row()),
+                mode.night(NavDisplayRenderer.night(table.getLevel(), partialTick)));
+        poses.popPose();
+    }
+
     private void renderSwitch(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
                               PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
@@ -440,6 +471,12 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 // The flat plate looks the same any way up: its screen shows which way it is turned.
                 AttitudeDisplayRenderer.render(poses, buffers, AttitudeDisplayRenderer.Lens.of(module.type()), wedge,
                         AttitudeDisplayFeed.NO_DATA, 0);
+            }
+            case PanelCoordinates.NAVIGATION_DISPLAY, PanelCoordinates.NAVIGATION_DISPLAY_3X3 -> {
+                boolean wedge = facing == Direction.UP;
+                ghost.item(navDisplayStack(module.type(), wedge, variant));
+                NavDisplayRenderer.render(poses, buffers, NavDisplayRenderer.Lens.of(module.type()), wedge,
+                        NavDisplayState.NO_DATA, 0);
             }
             case PanelInputData.SWITCH -> {
                 ghost.standalone(variant, SWITCH_OFF);

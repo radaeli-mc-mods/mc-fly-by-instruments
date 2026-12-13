@@ -185,6 +185,12 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             com.radaeli.aeronauticsflybyinstruments.network.AttitudeIndicatorNetwork.open(serverPlayer, owner,
                     module.get().column(), module.get().row());
         }
+        boolean nav = module.filter(value -> PanelCoordinates.isNavDisplay(value.type())).isPresent();
+        if (nav && !level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            var owner = placed.get().owner();
+            com.radaeli.aeronauticsflybyinstruments.network.NavDisplayNetwork.open(serverPlayer, owner,
+                    module.get().column(), module.get().row());
+        }
         boolean gauge = module.filter(value -> value.type().equals("gauge")).isPresent();
         if (gauge && !level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             var owner = placed.get().owner();
@@ -197,7 +203,7 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             PanelNetwork.open(serverPlayer, table, placed.map(found -> TablePanel.of(table).toPanel(table, found))
                     .orElse(null));
         }
-        return module.filter(value -> value.type().equals("fms")).isPresent() || attitude || gauge || controlPanel
+        return module.filter(value -> value.type().equals("fms")).isPresent() || attitude || nav || gauge || controlPanel
                 ? net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide)
                 : net.minecraft.world.InteractionResult.PASS;
     }
@@ -276,6 +282,10 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
                     new ItemStack(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
             case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ATTITUDE_INDICATOR_3X3 ->
                     new ItemStack(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.NAVIGATION_DISPLAY ->
+                    new ItemStack(ModBlocks.NAVIGATION_DISPLAY_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.NAVIGATION_DISPLAY_3X3 ->
+                    new ItemStack(ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get());
             case PanelInputData.SWITCH -> new ItemStack(ModBlocks.SWITCH_MODULE.get());
             case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
             case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());

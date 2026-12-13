@@ -14,6 +14,7 @@ public final class ModuleRotation {
     /** Every module type a player can mount. */
     public static final List<String> TYPES = List.of("lamp", "lamp_2x1", "buzzer", "fms",
             PanelCoordinates.ATTITUDE_INDICATOR, PanelCoordinates.ATTITUDE_INDICATOR_3X3,
+            PanelCoordinates.NAVIGATION_DISPLAY, PanelCoordinates.NAVIGATION_DISPLAY_3X3,
             PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL, "gauge", "aural_warning");
 
     /** Cells covered by a module. */
@@ -32,8 +33,8 @@ public final class ModuleRotation {
         return switch (type) {
             case "lamp_2x1", "gauge" -> new Size(2, 1);
             case "fms" -> new Size(2, 3);
-            case PanelCoordinates.ATTITUDE_INDICATOR -> new Size(2, 2);
-            case PanelCoordinates.ATTITUDE_INDICATOR_3X3 -> new Size(3, 3);
+            case PanelCoordinates.ATTITUDE_INDICATOR, PanelCoordinates.NAVIGATION_DISPLAY -> new Size(2, 2);
+            case PanelCoordinates.ATTITUDE_INDICATOR_3X3, PanelCoordinates.NAVIGATION_DISPLAY_3X3 -> new Size(3, 3);
             default -> new Size(1, 1);
         };
     }

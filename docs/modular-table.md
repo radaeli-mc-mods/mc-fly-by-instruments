@@ -494,6 +494,9 @@ consistente com o grid e a orientação da base.
 | `getOutputs()` | Lista módulos, sinal recebido e estado ativo |
 | `getAttitudeDisplayMode(column, row)` | `auto`, `day` ou `night` do Attitude Indicator (2×2 ou 3×3) que cobre a célula; erro se não houver |
 | `setAttitudeDisplayMode(column, row, mode)` | Escolhe `auto`, `day` ou `night` (sem diferenciar maiúsculas); retorna `false` se já estava assim |
+| `getNavDisplay(column, row)` | Navigation Display (2×2 ou 3×3) que cobre a célula: `mode` (`rose`/`arc`), `range`, `orientation`, `cdiScale`, `display`, `status`, `fms` e, quando conhecidos, `heading`, `waypoint`, `distance`, `bearing`, `eta` (s), `crossTrack` (blocos, positivo à direita do `course`) e `groundSpeed`; leituras desconhecidas ficam fora da tabela; erro se não houver display |
+| `setNavMode(column, row, mode)` | Escolhe `rose` ou `arc`; retorna `false` se já estava assim |
+| `setNavRange(column, row, blocks)` | Escolhe a escala do mapa: 250, 500, 1000 ou 2000 blocos; retorna `false` se já estava assim |
 | `setLampTestIntensity(column, row, level)` | Sobreposição visual temporária 0–15 para uma lâmpada 1×1 ou 2×1 |
 | `clearLampTestIntensity(column, row)` | Remove a sobreposição e restaura o estado do sinal/threshold |
 | `getFmsWaypoints(column, row)` | Lista waypoints com UUID, nome, dimensão, coordenadas e seleção |

@@ -82,6 +82,15 @@ public final class PanelInputActions {
             });
             case FMS_CLEAR -> findFms(level, panel).ifPresent(fms ->
                     fms.owner().selectFmsWaypoint(fms.fms().column(), fms.fms().row(), null));
+            case ND_MODE -> {
+                // Flips every Navigation Display of the panel from its own page; none on the panel does nothing.
+                for (var placed : panel.modules()) {
+                    if (!PanelCoordinates.isNavDisplay(placed.module().type())) continue;
+                    placed.owner().navDisplayAt(placed.module().column(), placed.module().row()).ifPresent(nav ->
+                            placed.owner().setNavMode(placed.module().column(), placed.module().row(),
+                                    nav.mode().toggled()));
+                }
+            }
             case REDSTONE_LINK_PULSE, LUA_INPUT -> { }
         }
     }
@@ -97,6 +106,15 @@ public final class PanelInputActions {
                 };
                 computer.setSensitivity(sensitivity);
             });
+            // Position 0 to 3 is the range 250, 500, 1000 or 2000 blocks on every Navigation Display of the panel.
+            case ND_RANGE -> {
+                int range = NavDisplayData.RANGES.get(Math.clamp(data.dialValue(), 0, NavDisplayData.RANGES.size() - 1));
+                for (var placed : TablePanel.of(table).modules()) {
+                    if (PanelCoordinates.isNavDisplay(placed.module().type())) {
+                        placed.owner().setNavRange(placed.module().column(), placed.module().row(), range);
+                    }
+                }
+            }
             // Aural Warning Modules that follow a dial read its position at each callout sample.
             case MINIMUMS, LUA_INPUT -> { }
         }

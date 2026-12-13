@@ -9,6 +9,7 @@ import com.radaeli.aeronauticsflybyinstruments.config.ModConfig;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsLocation;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleData;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleIndex;
+import com.radaeli.aeronauticsflybyinstruments.fms.FmsMountedPose;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsSignalLogic;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsSignalSnapshot;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsWaypoint;
@@ -67,6 +68,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private final Map<Integer, FmsModuleData> fmsModules = new HashMap<>();
     /** Settings of each Attitude Indicator, by origin cell; created on first use. */
     private final Map<Integer, AttitudeIndicatorData> attitudeModules = new HashMap<>();
+    /** Settings of each Navigation Display, by origin cell; created on first use. */
+    private final Map<Integer, NavDisplayData> navModules = new HashMap<>();
+    /** What each Navigation Display's clients were last told, and when (game time). Server only, not saved. */
+    private final Map<Integer, SentNav> navSent = new HashMap<>();
     /** Settings of each Aural Warning Module, by origin cell; created on first use. */
     private final Map<Integer, AuralWarningData> auralModules = new HashMap<>();
     /** What each Attitude Indicator's clients were last told, and when (game time). Server only, not saved. */
@@ -334,8 +339,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         installationTokens.clear();
         fmsModules.clear();
         attitudeModules.clear();
+        navModules.clear();
         auralModules.clear();
         attitudeSent.clear();
+        navSent.clear();
         fmsSignals.clear();
         lampTestIntensities.clear();
         lampLinkData.clear();
@@ -1095,6 +1102,131 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 .noneMatch(module -> cellKey(module.column(), module.row()) == key));
     }
 
+    // --- Navigation Display ----------------------------------------------------------------
+
+    private record SentNav(NavDisplayFeed.Sample sample, long gameTime) {}
+
+    /** Settings of the Navigation Display at this origin cell (a copy), or empty when there is none. */
+    public java.util.Optional<NavDisplayData> navDisplayAt(int column, int row) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isNavDisplay(found.type()));
+        if (module.isEmpty()) return java.util.Optional.empty();
+        var found = module.orElseThrow();
+        return java.util.Optional.of(navModules.computeIfAbsent(cellKey(found.column(), found.row()),
+                ignored -> new NavDisplayData()).copy());
+    }
+
+    public boolean setNavMode(int column, int row, NavDisplayData.Mode mode) {
+        return changeNavModule(column, row, data -> {
+            if (data.mode() == mode) return false;
+            data.setMode(mode);
+            return true;
+        });
+    }
+
+    public boolean setNavOrientation(int column, int row, NavDisplayData.Orientation orientation) {
+        return changeNavModule(column, row, data -> {
+            if (data.orientation() == orientation) return false;
+            data.setOrientation(orientation);
+            return true;
+        });
+    }
+
+    /** Sets the range in blocks; false for a value the display does not offer (see {@link NavDisplayData#RANGES}). */
+    public boolean setNavRange(int column, int row, int blocks) {
+        if (!NavDisplayData.RANGES.contains(blocks)) return false;
+        return changeNavModule(column, row, data -> data.setRange(blocks));
+    }
+
+    /** Sets the blocks per dot of the deviation bar; false for a value the display does not offer. */
+    public boolean setNavCdiScale(int column, int row, int blocksPerDot) {
+        if (!NavDisplayData.CDI_SCALES.contains(blocksPerDot)) return false;
+        return changeNavModule(column, row, data -> data.setCdiScale(blocksPerDot));
+    }
+
+    /** Links the display to the FMS with this identity, or to the first one found when {@code id} is null. */
+    public boolean setNavFmsLink(int column, int row, java.util.UUID id) {
+        return changeNavModule(column, row, data -> {
+            if (java.util.Objects.equals(data.fmsLink().orElse(null), id)) return false;
+            data.setFmsLink(id);
+            return true;
+        });
+    }
+
+    public boolean setNavDisplayMode(int column, int row, AttitudeIndicatorData.DisplayMode mode) {
+        return changeNavModule(column, row, data -> {
+            if (data.displayMode() == mode) return false;
+            data.setDisplayMode(mode);
+            return true;
+        });
+    }
+
+    /** Applies a setting to the module at this origin cell; {@code change} says whether anything changed. */
+    private boolean changeNavModule(int column, int row, java.util.function.Predicate<NavDisplayData> change) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isNavDisplay(found.type()));
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        var data = navModules.computeIfAbsent(cellKey(found.column(), found.row()), ignored -> new NavDisplayData());
+        var before = data.copy();
+        change.test(data);
+        if (data.equals(before)) return true;
+        setChanged();
+        syncClient();
+        navSent.remove(cellKey(found.column(), found.row()));
+        return true;
+    }
+
+    /** The feed of the Navigation Display at this origin cell as of now; server only. */
+    public NavDisplayFeed.Sample navSample(int column, int row) {
+        var data = navDisplayAt(column, row);
+        if (data.isEmpty() || !(level instanceof ServerLevel serverLevel)) {
+            return NavDisplayFeed.Sample.DISCONNECTED;
+        }
+        var source = connectedSource(serverLevel, TablePanel.of(this));
+        return NavDisplaySampler.sample(serverLevel, this, source, data.get(), serverLevel.getGameTime());
+    }
+
+    /** An FMS module a Navigation Display can be linked to, for its screen. */
+    public record NavFmsChoice(java.util.UUID id, BlockPos table, int column, int row, String waypoint,
+                               boolean onPanel) {}
+
+    /** The FMS modules the display at this origin cell can follow, own panel first; server only. */
+    public java.util.List<NavFmsChoice> navFmsChoices() {
+        if (!(level instanceof ServerLevel serverLevel)) return java.util.List.of();
+        var source = connectedSource(serverLevel, TablePanel.of(this));
+        return NavDisplaySampler.candidates(serverLevel, this, source).stream()
+                .map(candidate -> new NavFmsChoice(candidate.id(), candidate.owner().getBlockPos(),
+                        candidate.module().column(), candidate.module().row(),
+                        candidate.data().selectedWaypoint().map(FmsWaypoint::name).orElse(""), candidate.onPanel()))
+                .toList();
+    }
+
+    /** Samples every Navigation Display of this table and tells the players watching it what changed. */
+    private void sampleNavDisplays(ServerLevel serverLevel, long now) {
+        var displays = grid.modules().stream().filter(module -> PanelCoordinates.isNavDisplay(module.type())).toList();
+        if (displays.isEmpty()) {
+            navSent.clear();
+            return;
+        }
+        if (Math.floorMod(now + worldPosition.asLong(), (long) ATTITUDE_SAMPLE_TICKS) != 0) return;
+        var source = connectedSource(serverLevel, TablePanel.of(this));
+        for (var module : displays) {
+            int key = cellKey(module.column(), module.row());
+            var settings = navModules.computeIfAbsent(key, ignored -> new NavDisplayData());
+            var sample = NavDisplaySampler.sample(serverLevel, this, source, settings, now);
+            var last = navSent.get(key);
+            if (last != null && !sample.differsFrom(last.sample()) && now - last.gameTime() < ATTITUDE_HEARTBEAT_TICKS) {
+                continue;
+            }
+            navSent.put(key, new SentNav(sample, now));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(serverLevel,
+                    new net.minecraft.world.level.ChunkPos(worldPosition),
+                    com.radaeli.aeronauticsflybyinstruments.network.NavDisplayPayload.of(worldPosition,
+                            module.column(), module.row(), sample));
+        }
+        navSent.keySet().removeIf(key -> displays.stream()
+                .noneMatch(module -> cellKey(module.column(), module.row()) == key));
+    }
+
     public record FmsModuleAt(int column, int row, FmsModuleData data) {}
 
     public java.util.List<FmsModuleAt> fmsModules() {
@@ -1166,9 +1298,24 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
 
     public boolean selectFmsWaypoint(int column, int row, java.util.UUID id) {
         FmsModuleData data = mutableFmsAt(column, row);
-        if (data == null || !data.select(id)) return false;
+        if (data == null) return false;
+        // Direct-to: the course starts where the aircraft is now (server only; the world position of the FMS).
+        boolean selected = id == null || !(level instanceof ServerLevel)
+                ? data.select(id)
+                : data.select(id, courseOriginX(column, row), courseOriginZ(column, row));
+        if (!selected) return false;
         fmsChanged(column, row, id == null ? "cleared" : "selected", data.selectedWaypoint().orElse(null));
         return true;
+    }
+
+    private double courseOriginX(int column, int row) {
+        var module = grid.at(column, row).orElse(null);
+        return module == null ? Double.NaN : FmsMountedPose.ofWorld(this, module).position().x;
+    }
+
+    private double courseOriginZ(int column, int row) {
+        var module = grid.at(column, row).orElse(null);
+        return module == null ? Double.NaN : FmsMountedPose.ofWorld(this, module).position().z;
     }
 
     /** Screen preference only: waypoints and signals do not change, so no peripheral event. */
@@ -1249,6 +1396,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             }
         }
         table.sampleAttitudeIndicators(level, now);
+        table.sampleNavDisplays(level, now);
         table.sampleGauges(level, now, false);
         table.tickInputModules(now);
         var panel = TablePanel.of(table);
@@ -1457,7 +1605,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         }
     }
 
-    private String dimensionId() {
+    String dimensionId() {
         return level == null ? "" : level.dimension().location().toString();
     }
 
@@ -1509,6 +1657,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             if (PanelCoordinates.isAttitudeIndicator(module.type())) {
                 attitudeModules.remove(cellKey(module.column(), module.row()));
                 attitudeSent.remove(cellKey(module.column(), module.row()));
+            }
+            if (PanelCoordinates.isNavDisplay(module.type())) {
+                navModules.remove(cellKey(module.column(), module.row()));
+                navSent.remove(cellKey(module.column(), module.row()));
             }
             if (module.type().equals(AURAL_WARNING)) auralModules.remove(cellKey(module.column(), module.row()));
             if (module.type().equals(GAUGE)) {
@@ -1577,6 +1729,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = attitudeModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AttitudeData", data.save());
             }
+            if (PanelCoordinates.isNavDisplay(module.type())) {
+                var data = navModules.get(cellKey(module.column(), module.row()));
+                if (data != null) entry.put("NavData", data.save());
+            }
             if (module.type().equals(AURAL_WARNING)) {
                 var data = auralModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AuralData", data.save());
@@ -1615,6 +1771,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         installationTokens.clear();
         fmsModules.clear();
         attitudeModules.clear();
+        navModules.clear();
         auralModules.clear();
         gaugeSources.clear();
         lampLinkData.clear();
@@ -1639,11 +1796,13 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     && (width == 2 && (height == 3 || height == 2) || width == 3 && height == 2);
             boolean validAttitude = type.equals(PanelCoordinates.ATTITUDE_INDICATOR) && width == 2 && height == 2
                     || type.equals(PanelCoordinates.ATTITUDE_INDICATOR_3X3) && width == 3 && height == 3;
+            boolean validNav = type.equals(PanelCoordinates.NAVIGATION_DISPLAY) && width == 2 && height == 2
+                    || type.equals(PanelCoordinates.NAVIGATION_DISPLAY_3X3) && width == 3 && height == 3;
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
             boolean validGauge = type.equals(GAUGE) && (width == 2 && height == 1 || width == 1 && height == 2);
             boolean validAural = type.equals(AURAL_WARNING) && width == 1 && height == 1;
-            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validInput || validGauge
-                    || validAural) {
+            if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validNav || validInput
+                    || validGauge || validAural) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";
                 double threshold = entry.contains("Threshold", Tag.TAG_DOUBLE) ? entry.getDouble("Threshold") : 0.5;
                 String outputSource = entry.contains("OutputSource", Tag.TAG_STRING)
@@ -1681,6 +1840,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     } else if (restored && validAttitude && entry.contains("AttitudeData", Tag.TAG_COMPOUND)) {
                         attitudeModules.put(cellKey(column, row),
                                 AttitudeIndicatorData.load(entry.getCompound("AttitudeData")));
+                    } else if (restored && validNav && entry.contains("NavData", Tag.TAG_COMPOUND)) {
+                        navModules.put(cellKey(column, row), NavDisplayData.load(entry.getCompound("NavData")));
                     } else if (restored && (validLamp || validLamp2x1)) {
                         if (entry.contains("LampLinkData", Tag.TAG_COMPOUND)) {
                             lampLinkData.put(cellKey(column, row),

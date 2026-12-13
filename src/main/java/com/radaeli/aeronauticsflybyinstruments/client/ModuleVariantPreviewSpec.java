@@ -69,7 +69,7 @@ final class ModuleVariantPreviewSpec {
     static List<Toggle> toggles(String type) {
         if (isLamp(type)) return List.of(Toggle.POWER, Toggle.LAMP_COLOR);
         if (PanelInputData.SWITCH.equals(type) || PanelInputData.BUTTON.equals(type)) return List.of(Toggle.POWER);
-        if (PanelCoordinates.isAttitudeIndicator(type)) return List.of(Toggle.ATTITUDE_SHAPE);
+        if (PanelCoordinates.isDisplayInstrument(type)) return List.of(Toggle.ATTITUDE_SHAPE);
         return List.of();
     }
 
@@ -90,6 +90,10 @@ final class ModuleVariantPreviewSpec {
             case "fms" -> new Bounds(3, 0, 1, 13, 3, 15);
             case PanelCoordinates.ATTITUDE_INDICATOR -> wedge ? new Bounds(3, 0, 3, 13, 12, 14)
                     : new Bounds(3, 0, 3, 13, 3, 13);
+            case PanelCoordinates.NAVIGATION_DISPLAY -> wedge ? new Bounds(3, 0, 3, 13, 12, 14)
+                    : new Bounds(3, 0, 3, 13, 3, 13);
+            case PanelCoordinates.NAVIGATION_DISPLAY_3X3 -> wedge ? new Bounds(1, 0, 1, 15, 12, 16)
+                    : new Bounds(1, 0, 1, 15, 3, 15);
             case PanelCoordinates.ATTITUDE_INDICATOR_3X3 -> wedge ? new Bounds(1, 0, 1, 15, 12, 16)
                     : new Bounds(1, 0, 1, 15, 3, 15);
             default -> new Bounds(4, 0, 4, 12, 4, 12);

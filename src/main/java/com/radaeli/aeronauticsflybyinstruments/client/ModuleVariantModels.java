@@ -71,7 +71,11 @@ public final class ModuleVariantModels {
             Map.entry("fms", List.of("fms_module_2x3")),
             Map.entry(PanelCoordinates.ATTITUDE_INDICATOR, List.of("attitude_indicator_desk", "attitude_indicator_wall")),
             Map.entry(PanelCoordinates.ATTITUDE_INDICATOR_3X3,
-                    List.of("attitude_indicator_3x3_desk", "attitude_indicator_3x3_wall")));
+                    List.of("attitude_indicator_3x3_desk", "attitude_indicator_3x3_wall")),
+            Map.entry(PanelCoordinates.NAVIGATION_DISPLAY,
+                    List.of("navigation_display_desk", "navigation_display_wall")),
+            Map.entry(PanelCoordinates.NAVIGATION_DISPLAY_3X3,
+                    List.of("navigation_display_3x3_desk", "navigation_display_3x3_wall")));
 
     /** Variant models whose JSON exists, filled while the models are registered (reloaded with the resources). */
     private static volatile Set<ModelResourceLocation> available = Set.of();
@@ -168,6 +172,7 @@ public final class ModuleVariantModels {
                 ModBlocks.AURAL_WARNING_MODULE.get(),
                 ModBlocks.SWITCH_MODULE.get(), ModBlocks.BUTTON_MODULE.get(), ModBlocks.DIAL_MODULE.get(),
                 ModBlocks.GAUGE_MODULE.get(), ModBlocks.FMS_MODULE.get(), ModBlocks.ATTITUDE_INDICATOR_MODULE.get(),
-                ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
+                ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get(), ModBlocks.NAVIGATION_DISPLAY_MODULE.get(),
+                ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get());
     }
 }

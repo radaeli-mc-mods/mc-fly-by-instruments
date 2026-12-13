@@ -9,8 +9,10 @@ public final class NetworkProtocol {
     /**
      * 6: first unified version (0.5.0); every registrar used its own number before (1 to 5).
      * 7: callout play/stop and the Aural Warning Module screen; the Minimums dial action (0.6.0).
+     * 8: the Navigation Display feed, screen and actions; the ND Range dial action and ND Mode button action
+     * (0.6.0-beta.2).
      */
-    public static final String VERSION = "7";
+    public static final String VERSION = "8";
 
     private NetworkProtocol() {}
 }

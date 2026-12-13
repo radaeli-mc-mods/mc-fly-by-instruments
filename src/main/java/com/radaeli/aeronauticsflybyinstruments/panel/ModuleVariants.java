@@ -49,6 +49,8 @@ public final class ModuleVariants {
         BY_TYPE.put("fms", List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR, List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR_3X3, List.of(STANDARD, BRASS, ANDESITE));
+        BY_TYPE.put(PanelCoordinates.NAVIGATION_DISPLAY, List.of(STANDARD, BRASS, ANDESITE));
+        BY_TYPE.put(PanelCoordinates.NAVIGATION_DISPLAY_3X3, List.of(STANDARD, BRASS, ANDESITE));
     }
 
     private static ModuleVariant shape(String id, int number) {

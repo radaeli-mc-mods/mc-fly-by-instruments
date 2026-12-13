@@ -42,6 +42,20 @@ public record FmsMountedPose(Vec3 position, double heading, boolean fromReferenc
     }
 
     /**
+     * As {@link #of} with the table's own sublevel pose (the logical one, as the FMS display source does), or the
+     * level as it is for a table outside a sublevel. Server and client.
+     */
+    public static FmsMountedPose ofWorld(ModularTableBlockEntity table, PanelGrid.Module module) {
+        var subLevel = FmsLocation.subLevel(table);
+        UnaryOperator<Vec3> position = UnaryOperator.identity(), normal = UnaryOperator.identity();
+        if (subLevel != null) {
+            position = point -> subLevel.logicalPose().transformPosition(point);
+            normal = direction -> subLevel.logicalPose().transformNormal(direction);
+        }
+        return of(table, module, position, normal);
+    }
+
+    /**
      * @param nose world direction of the Reference Unit's nose, or null without a unit; a vertical nose
      *             has no heading, so the FMS's own is used then too
      */

@@ -162,6 +162,8 @@ public final class PanelInputScreen extends HudScreen implements ModuleVariantHo
                     () -> stepPulseTicks(-5), () -> stepPulseTicks(5));
         } else if (data.buttonAction() == PanelInputData.ButtonAction.LUA_INPUT) {
             panel.note(tr(KEY + "lua_note"));
+        } else if (data.buttonAction() == PanelInputData.ButtonAction.ND_MODE) {
+            panel.note(tr(KEY + "nd_mode_note"));
         }
     }
 
@@ -184,6 +186,10 @@ public final class PanelInputScreen extends HudScreen implements ModuleVariantHo
             panel.section(tr(KEY + "dial_section"));
             panel.row(tr(KEY + "minimums"), tr(KEY + "minimums_positions"));
             panel.note(tr(KEY + "minimums_note"));
+        } else if (data.dialAction() == PanelInputData.DialAction.ND_RANGE) {
+            panel.section(tr(KEY + "dial_section"));
+            panel.row(tr(KEY + "nd_range"), tr(KEY + "nd_range_positions"));
+            panel.note(tr(KEY + "nd_range_note"));
         } else {
             panel.section(tr(KEY + "dial_section"));
             panel.row(tr(KEY + "sensitivity"), tr(KEY + "sensitivity_positions"));

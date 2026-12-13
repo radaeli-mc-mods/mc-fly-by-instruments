@@ -60,6 +60,59 @@ class TablePeripheralTest {
     }
 
     @Test
+    void navDisplayIsReadAndSetFromLua() throws Exception {
+        var table = table();
+        var peripheral = ComputerCraftIntegration.peripheral(table);
+        assertThrows(LuaException.class, () -> peripheral.getNavDisplay(1, 1), "No display yet");
+        assertTrue(table.placeSpanning(com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.NAVIGATION_DISPLAY_3X3,
+                0, 0, 3, 3, null));
+        var info = peripheral.getNavDisplay(2, 2);
+        assertEquals("rose", info.get("mode"));
+        assertEquals(500, info.get("range"));
+        assertEquals("heading_up", info.get("orientation"));
+        assertEquals(25, info.get("cdiScale"));
+        assertFalse(info.containsKey("heading"), "No reference unit on the test table: no heading");
+        assertFalse(info.containsKey("eta"));
+        assertFalse(info.containsKey("crossTrack"));
+
+        assertTrue(peripheral.setNavMode(3, 3, "ARC"), "Any cell, any case");
+        assertFalse(peripheral.setNavMode(1, 1, "arc"), "Already the map");
+        assertEquals("arc", peripheral.getNavDisplay(1, 1).get("mode"));
+        assertTrue(peripheral.setNavRange(1, 1, 2000));
+        assertFalse(peripheral.setNavRange(2, 2, 2000), "Already 2000");
+        assertEquals(2000, peripheral.getNavDisplay(1, 1).get("range"));
+        assertThrows(LuaException.class, () -> peripheral.setNavMode(1, 1, "radar"));
+        assertThrows(LuaException.class, () -> peripheral.setNavRange(1, 1, 300));
+        assertThrows(LuaException.class, () -> peripheral.setNavRange(1, 4, 500));
+        assertNotNull(TablePeripheral.class.getMethod("getNavDisplay", int.class, int.class)
+                .getAnnotation(dan200.computercraft.api.lua.LuaFunction.class));
+        assertNotNull(TablePeripheral.class.getMethod("setNavMode", int.class, int.class, String.class)
+                .getAnnotation(dan200.computercraft.api.lua.LuaFunction.class));
+        assertNotNull(TablePeripheral.class.getMethod("setNavRange", int.class, int.class, int.class)
+                .getAnnotation(dan200.computercraft.api.lua.LuaFunction.class));
+    }
+
+    @Test
+    void navDisplayReadingsAreOmittedWhenUnknownAndPresentWhenKnown() {
+        var data = new com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayData();
+        var sample = new com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.Sample(
+                com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.Status.OK,
+                com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorFeed.Link.OK,
+                com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorFeed.Link.OK,
+                com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.FmsState.OK, 90,
+                java.util.List.of(new com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.Waypoint("Home", 85, 400, true)),
+                80, -12, 10, Double.NaN, data.mode(), false, 500, 25);
+        var result = TablePeripheral.describeNavDisplay(data, sample);
+        assertEquals("Home", result.get("waypoint"));
+        assertEquals(400.0, result.get("distance"));
+        assertEquals(-12.0, result.get("crossTrack"));
+        assertEquals(80.0, result.get("course"));
+        assertEquals(90.0, result.get("heading"));
+        assertEquals(10.0, result.get("groundSpeed"));
+        assertFalse(result.containsKey("eta"), "Not closing: unknown");
+    }
+
+    @Test
     void buzzerIsVisibleThroughTheTableApiButCannotActivateLampOrSignalControls() throws LuaException {
         var table = table();
         assertTrue(table.placeBuzzer(2, 1));

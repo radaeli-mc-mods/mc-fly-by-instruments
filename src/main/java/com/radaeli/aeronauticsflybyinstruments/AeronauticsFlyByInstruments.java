@@ -50,6 +50,7 @@ public final class AeronauticsFlyByInstruments {
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.AttitudeReferenceNetwork::registerPayloads);
         modEventBus.addListener(FmsNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.AttitudeIndicatorNetwork::registerPayloads);
+        modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.NavDisplayNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.WireNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.SystemProbeNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.GaugeNetwork::registerPayloads);
@@ -69,6 +70,7 @@ public final class AeronauticsFlyByInstruments {
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.BuzzerAudio::onPlaySound);
             NeoForge.EVENT_BUS.addListener(PanelInputHandler::onMouseScroll);
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.AttitudeDisplayClient::onLoggingOut);
+            NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.NavDisplayClient::onLoggingOut);
             if (!FMLEnvironment.production) {
                 modEventBus.addListener(TerrainScannerDebug::registerKeyMapping);
                 NeoForge.EVENT_BUS.addListener(TerrainScannerDebug::onClientTick);

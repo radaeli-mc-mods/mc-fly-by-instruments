@@ -440,6 +440,77 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         return table.setAttitudeDisplayMode(column - 1, row - 1, resolved);
     }
 
+    /**
+     * The Navigation Display covering this cell: its settings ({@code mode} rose or arc, {@code range} in blocks,
+     * {@code orientation}, {@code cdiScale}, {@code display}) and what it reads now ({@code status}, {@code heading},
+     * and with a selected FMS waypoint its {@code waypoint} name, {@code distance}, {@code eta} in seconds,
+     * {@code crossTrack} in blocks, positive when right of the {@code course}, and {@code groundSpeed}). Readings
+     * that are unknown are left out of the table.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getNavDisplay(int column, int row) throws LuaException {
+        validateCell(column, row);
+        var data = table.navDisplayAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no navigation display at that cell"));
+        return describeNavDisplay(data, table.navSample(column - 1, row - 1));
+    }
+
+    static Map<String, Object> describeNavDisplay(com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayData data,
+                                                  com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.Sample sample) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("mode", data.mode().id());
+        result.put("range", data.range());
+        result.put("orientation", data.orientation().id());
+        result.put("cdiScale", data.cdiScale());
+        result.put("display", data.displayMode().id());
+        result.put("status", sample.status().id());
+        result.put("fms", sample.fms().id());
+        if (sample.status() == com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.Status.OK) {
+            result.put("heading", sample.heading());
+        }
+        var active = sample.active();
+        if (active != null) {
+            result.put("waypoint", active.name());
+            result.put("distance", active.distance());
+            result.put("bearing", active.bearing());
+        }
+        putFinite(result, "eta", sample.eta());
+        putFinite(result, "crossTrack", sample.crossTrack());
+        putFinite(result, "course", sample.course());
+        putFinite(result, "groundSpeed", sample.groundSpeed());
+        return Map.copyOf(result);
+    }
+
+    private static void putFinite(Map<String, Object> result, String key, double value) {
+        if (Double.isFinite(value)) result.put(key, value);
+    }
+
+    /** Sets the page of the Navigation Display covering this cell: {@code rose} or {@code arc}. Returns whether it changed. */
+    @LuaFunction(mainThread = true)
+    public boolean setNavMode(int column, int row, String mode) throws LuaException {
+        validateCell(column, row);
+        var resolved = com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayData.Mode
+                .byId(mode == null ? "" : mode.toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new LuaException("Navigation mode must be rose or arc"));
+        var current = table.navDisplayAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no navigation display at that cell"));
+        if (current.mode() == resolved) return false;
+        return table.setNavMode(column - 1, row - 1, resolved);
+    }
+
+    /** Sets the map range of the Navigation Display covering this cell: 250, 500, 1000 or 2000 blocks. Returns whether it changed. */
+    @LuaFunction(mainThread = true)
+    public boolean setNavRange(int column, int row, int blocks) throws LuaException {
+        validateCell(column, row);
+        if (!com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayData.RANGES.contains(blocks)) {
+            throw new LuaException("Navigation range must be 250, 500, 1000, or 2000 blocks");
+        }
+        var current = table.navDisplayAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no navigation display at that cell"));
+        if (current.range() == blocks) return false;
+        return table.setNavRange(column - 1, row - 1, blocks);
+    }
+
     private PanelGrid.Module requireLuaLamp(int column, int row) throws LuaException {
         validateCell(column, row);
         var module = table.grid().at(column - 1, row - 1).filter(ModularTableBlockEntity::isLampModule)

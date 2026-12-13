@@ -98,6 +98,63 @@ class FmsModuleDataTest {
         assertEquals(-11.0, restored.z(), 0.0);
     }
 
+    @Test
+    void selectingWithAnOriginCapturesTheCourseAndItSurvivesSaveAndCopy() {
+        var data = new FmsModuleData();
+        var waypoint = waypoint("Home", 100, 64, -200);
+        data.add(waypoint);
+        assertTrue(data.courseOrigin().isEmpty());
+        assertTrue(data.select(waypoint.id(), 12.5, -3.25));
+        assertEquals(new FmsModuleData.CourseOrigin(12.5, -3.25), data.courseOrigin().orElseThrow());
+        assertEquals(data.courseOrigin(), data.copy().courseOrigin());
+        var restored = FmsModuleData.load(data.save());
+        assertEquals(waypoint.id(), restored.selectedWaypointId().orElseThrow());
+        assertEquals(new FmsModuleData.CourseOrigin(12.5, -3.25), restored.courseOrigin().orElseThrow());
+    }
+
+    @Test
+    void aSaveFromBeforeCoursesHasNoCourseUntilTheNextSelect() {
+        var waypoint = waypoint("Home", 100, 64, -200);
+        var old = new FmsModuleData(UUID.randomUUID(), List.of(waypoint), waypoint.id()).save();
+        assertFalse(old.contains("CourseOriginX"), "No origin is written without one");
+        var loaded = FmsModuleData.load(old);
+        assertEquals(waypoint.id(), loaded.selectedWaypointId().orElseThrow(), "The waypoint stays selected");
+        assertTrue(loaded.courseOrigin().isEmpty(), "but without a course");
+        assertTrue(loaded.select(waypoint.id(), 1, 2));
+        assertTrue(loaded.courseOrigin().isPresent());
+    }
+
+    @Test
+    void thePlainSelectClearsTheCourseAndAClearedOrDeletedTargetDropsIt() {
+        var data = new FmsModuleData();
+        var waypoint = waypoint("Home", 0, 64, 0);
+        data.add(waypoint);
+        data.select(waypoint.id(), 5, 5);
+        assertTrue(data.select(waypoint.id()), "Selected again without a position");
+        assertTrue(data.courseOrigin().isEmpty());
+        data.select(waypoint.id(), 5, 5);
+        assertTrue(data.select(null, 5, 5));
+        assertTrue(data.courseOrigin().isEmpty(), "No waypoint, no course");
+        data.select(waypoint.id(), 5, 5);
+        data.delete(waypoint.id());
+        assertTrue(data.courseOrigin().isEmpty());
+        assertFalse(FmsModuleData.load(data.save()).save().contains("CourseOriginX"));
+    }
+
+    @Test
+    void aNonFiniteOriginSelectsWithoutACourseAndACorruptOneIsIgnoredOnLoad() {
+        var data = new FmsModuleData();
+        var waypoint = waypoint("Home", 0, 64, 0);
+        data.add(waypoint);
+        assertTrue(data.select(waypoint.id(), Double.NaN, 4));
+        assertTrue(data.courseOrigin().isEmpty());
+        data.select(waypoint.id(), 1, 2);
+        var tag = data.save();
+        tag.putDouble("CourseOriginX", Double.POSITIVE_INFINITY);
+        assertTrue(FmsModuleData.load(tag).courseOrigin().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> new FmsModuleData.CourseOrigin(Double.NaN, 0));
+    }
+
     private static FmsWaypoint waypoint(String name, double x, double y, double z) {
         return new FmsWaypoint(UUID.randomUUID(), name, "minecraft:overworld", x, y, z);
     }

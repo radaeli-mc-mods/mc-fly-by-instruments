@@ -41,6 +41,8 @@ public final class ItemTooltips {
             guide(ModBlocks.FMS_NAVIGATOR.get());
             guide(ModBlocks.ATTITUDE_INDICATOR_MODULE.get());
             guide(ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get());
+            guide(ModBlocks.NAVIGATION_DISPLAY_MODULE.get());
+            guide(ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get());
             guide(ModBlocks.SWITCH_MODULE.get());
             guide(ModBlocks.BUTTON_MODULE.get());
             guide(ModBlocks.DIAL_MODULE.get());

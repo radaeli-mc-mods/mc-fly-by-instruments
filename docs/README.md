@@ -23,6 +23,8 @@
 - [Plano: Attitude Reference Unit e Attitude Indicator (fases 1, 3 em parte e 4 implementadas)](attitude-reference-unit-plan.md)
 - [Plano: módulo Attitude Indicator na mesa, 2×2 e 3×3, com modo Dia/Noite/Auto](attitude-table-module-plan.md)
 - [Fase 4 — GPWS Computer e motor de alertas (arquivado)](gpws-phase-4-plan.md)
+- [Plano de implementação da v0.6 (betas 1–5)](v0.6-implementation-plan.md)
+  - **Navigation Display** (`2×2` e `3×3`, beta.2): gêmeo do Attitude Indicator com página `ROSE` (HSI) ou `ARC` (mapa), escala 250/500/1000/2000 blocos e CDI de 10/25/50 blocos por ponto. A proa vem da Attitude Reference Unit mais próxima; o rumo, o desvio, a distância e o ETA vêm do FMS do mesmo painel (ou o escolhido na tela), com o curso "direct-to" capturado na seleção do waypoint (`FmsModuleData.courseOrigin`). A velocidade no solo e o ETA vêm do Velocity Sensor (componente horizontal do eixo do sensor; sem ETA quando a aproximação é menor que 0,05 b/s). A matemática pura está em `fms/NavMath`, a escolha das fontes em `panel/NavDisplayFeed`; o servidor envia só mudanças, no máximo 10 Hz, e repete a cada 1 s. O Dial Knob ganha a ação `ND range`, o Pushbutton `ND page`, e o CC:Tweaked `getNavDisplay`, `setNavMode` e `setNavRange` (ver [modular-table.md](modular-table.md)).
 - [PRD e roadmap](../PRD.md)
 
 - [Ponder: tutoriais (20 cenas, 3 de atitude, 2 de sistemas, 1 dos controles do painel) e requisitos opcionais](ponder.md)

@@ -26,6 +26,8 @@ export const ITEMS = {
   fms_module: ['brass', 'andesite'],
   attitude_indicator_module: ['brass', 'andesite'],
   attitude_indicator_3x3_module: ['brass', 'andesite'],
+  navigation_display_module: ['brass', 'andesite'],
+  navigation_display_3x3_module: ['brass', 'andesite'],
 };
 
 const strip = id => id.slice(`${NS}:block/`.length);

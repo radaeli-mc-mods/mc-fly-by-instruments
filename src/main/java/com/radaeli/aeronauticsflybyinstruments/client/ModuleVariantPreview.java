@@ -104,6 +104,14 @@ final class ModuleVariantPreview {
                 AttitudeDisplayRenderer.render(poses, buffers, AttitudeDisplayRenderer.Lens.of(type), state.wedge,
                         AttitudeDisplayMock.sample(seconds), 0);
             }
+            case PanelCoordinates.NAVIGATION_DISPLAY, PanelCoordinates.NAVIGATION_DISPLAY_3X3 -> {
+                var module = PanelCoordinates.NAVIGATION_DISPLAY_3X3.equals(type)
+                        ? ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get() : ModBlocks.NAVIGATION_DISPLAY_MODULE.get();
+                item(ModuleVariantModels.stack(module, variant, state.wedge ? 2 : 1), poses,
+                        buffers.getBuffer(Sheets.solidBlockSheet()));
+                NavDisplayRenderer.render(poses, buffers, NavDisplayRenderer.Lens.of(type), state.wedge,
+                        NavDisplayState.NO_DATA, 0);
+            }
             case PanelInputData.SWITCH -> {
                 standalone(variant, state.on ? ModuleVariantModels.SWITCH_ON : ModuleVariantModels.SWITCH_OFF, poses,
                         buffers);
@@ -156,6 +164,8 @@ final class ModuleVariantPreview {
             case "fms" -> ModBlocks.FMS_MODULE.get();
             case PanelCoordinates.ATTITUDE_INDICATOR -> ModBlocks.ATTITUDE_INDICATOR_MODULE.get();
             case PanelCoordinates.ATTITUDE_INDICATOR_3X3 -> ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get();
+            case PanelCoordinates.NAVIGATION_DISPLAY -> ModBlocks.NAVIGATION_DISPLAY_MODULE.get();
+            case PanelCoordinates.NAVIGATION_DISPLAY_3X3 -> ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get();
             case PanelInputData.SWITCH -> ModBlocks.SWITCH_MODULE.get();
             case PanelInputData.BUTTON -> ModBlocks.BUTTON_MODULE.get();
             case PanelInputData.DIAL -> ModBlocks.DIAL_MODULE.get();

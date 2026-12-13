@@ -439,7 +439,31 @@ final class AttitudeDisplayLayout {
                 Map.entry('G', new String[]{".XXX.", "X...X", "X....", "X.XXX", "X...X", "X...X", ".XXX."}),
                 Map.entry('L', new String[]{"X....", "X....", "X....", "X....", "X....", "X....", "XXXXX"}),
                 Map.entry('T', new String[]{"XXXXX", "..X..", "..X..", "..X..", "..X..", "..X..", "..X.."}),
-                Map.entry('-', new String[]{".....", ".....", ".....", "XXXXX", ".....", ".....", "....."}));
+                Map.entry('-', new String[]{".....", ".....", ".....", "XXXXX", ".....", ".....", "....."}),
+                // The rest of the alphabet and a few signs, for the Navigation Display (waypoint names, ETA).
+                Map.entry('B', new String[]{"XXXX.", "X...X", "X...X", "XXXX.", "X...X", "X...X", "XXXX."}),
+                Map.entry('C', new String[]{".XXX.", "X...X", "X....", "X....", "X....", "X...X", ".XXX."}),
+                Map.entry('E', new String[]{"XXXXX", "X....", "X....", "XXXX.", "X....", "X....", "XXXXX"}),
+                Map.entry('F', new String[]{"XXXXX", "X....", "X....", "XXXX.", "X....", "X....", "X...."}),
+                Map.entry('H', new String[]{"X...X", "X...X", "X...X", "XXXXX", "X...X", "X...X", "X...X"}),
+                Map.entry('I', new String[]{".XXX.", "..X..", "..X..", "..X..", "..X..", "..X..", ".XXX."}),
+                Map.entry('J', new String[]{"..XXX", "...X.", "...X.", "...X.", "...X.", "X..X.", ".XX.."}),
+                Map.entry('K', new String[]{"X...X", "X..X.", "X.X..", "XX...", "X.X..", "X..X.", "X...X"}),
+                Map.entry('M', new String[]{"X...X", "XX.XX", "X.X.X", "X.X.X", "X...X", "X...X", "X...X"}),
+                Map.entry('N', new String[]{"X...X", "X...X", "XX..X", "X.X.X", "X..XX", "X...X", "X...X"}),
+                Map.entry('O', new String[]{".XXX.", "X...X", "X...X", "X...X", "X...X", "X...X", ".XXX."}),
+                Map.entry('Q', new String[]{".XXX.", "X...X", "X...X", "X...X", "X.X.X", "X..X.", ".XX.X"}),
+                Map.entry('R', new String[]{"XXXX.", "X...X", "X...X", "XXXX.", "X.X..", "X..X.", "X...X"}),
+                Map.entry('U', new String[]{"X...X", "X...X", "X...X", "X...X", "X...X", "X...X", ".XXX."}),
+                Map.entry('V', new String[]{"X...X", "X...X", "X...X", "X...X", "X...X", ".X.X.", "..X.."}),
+                Map.entry('W', new String[]{"X...X", "X...X", "X...X", "X.X.X", "X.X.X", "X.X.X", ".X.X."}),
+                Map.entry('X', new String[]{"X...X", "X...X", ".X.X.", "..X..", ".X.X.", "X...X", "X...X"}),
+                Map.entry('Y', new String[]{"X...X", "X...X", "X...X", ".X.X.", "..X..", "..X..", "..X.."}),
+                Map.entry('Z', new String[]{"XXXXX", "....X", "...X.", "..X..", ".X...", "X....", "XXXXX"}),
+                Map.entry('+', new String[]{".....", "..X..", "..X..", "XXXXX", "..X..", "..X..", "....."}),
+                Map.entry('>', new String[]{".X...", "..X..", "...X.", "....X", "...X.", "..X..", ".X..."}),
+                Map.entry('.', new String[]{".", ".", ".", ".", ".", "X", "X"}),
+                Map.entry(':', new String[]{".", "X", "X", ".", "X", "X", "."}));
 
         private Glyphs() {}
 
