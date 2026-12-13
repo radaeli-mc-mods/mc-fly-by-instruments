@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "aeronautics_fly_by_instruments:modular_table_base", "required": false },
+    { "id": "aeronautics_fly_by_instruments:copycat_modular_table", "required": false }
+  ]
+}
