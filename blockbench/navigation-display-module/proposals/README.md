@@ -1,9 +1,9 @@
-# Navigation Display 2×2 e 3×3 — propostas (v0.6.0-beta.4)
+# Navigation Display 2×2 e 3×3 — propostas (v0.6.0-beta.2)
 
 Estudos para o `Navigation Display` antes da modelagem. Guia: [visual v2.1](../../../docs/visual-design-guide.md),
 seção 9 (carcaça 10×10 / 14×14, módulo de display de pé com 12 de altura, atlas 32×32 / 64×64) e §9.4 (conteúdo
 de tela como display aceso, fonte do mod, latão só no que importa). Plano:
-[v0.6, fase beta.4](../../../docs/v0.6-implementation-plan.md#fase-v060-beta4--navigation-display--hsi).
+[v0.6, fase beta.2](../../../docs/v0.6-implementation-plan.md#fase-v060-beta2--navigation-display--hsi).
 
 | Arquivo | Conteúdo |
 | --- | --- |
