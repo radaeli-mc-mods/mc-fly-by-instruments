@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/navigation_display_desk",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/navigation_display_module",
+    "particle": "create:block/brass_casing"
+  }
+}

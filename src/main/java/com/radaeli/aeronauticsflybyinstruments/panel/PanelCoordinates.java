@@ -19,6 +19,24 @@ public final class PanelCoordinates {
     public static boolean isAttitudeIndicator(String type) {
         return ATTITUDE_INDICATOR.equals(type) || ATTITUDE_INDICATOR_3X3.equals(type);
     }
+    /** Module type of the 2x2 navigation display (HSI / map): the twin of the attitude indicator, same housing geometry. */
+    public static final String NAVIGATION_DISPLAY = "navigation_display";
+    /** Module type of the 3x3 navigation display: the same instrument and settings on a bigger lens. */
+    public static final String NAVIGATION_DISPLAY_3X3 = "navigation_display_3x3";
+
+    /** Either size of navigation display: they share settings, feed, screen and mounting rules. */
+    public static boolean isNavDisplay(String type) {
+        return NAVIGATION_DISPLAY.equals(type) || NAVIGATION_DISPLAY_3X3.equals(type);
+    }
+
+    /**
+     * Whether the module is a display instrument housed like the attitude indicator: a slanted wedge with an upright
+     * lens on a floor table, a flat plate on the others, turned toward the player who placed it.
+     */
+    public static boolean isDisplayInstrument(String type) {
+        return isAttitudeIndicator(type) || isNavDisplay(type);
+    }
+
     /** The upright display of the attitude indicator stands 12 px over the table: its top meets the block top (guide §9.2 exception). */
     public static final double DISPLAY_HEIGHT = 12.0 / 16;
 
@@ -28,7 +46,7 @@ public final class PanelCoordinates {
      * outside its cell); on wall and ceiling tables it is the flat 3 px plate and keeps the ordinary volume.
      */
     public static double moduleTop(String type, Direction facing) {
-        return isAttitudeIndicator(type) && facing == Direction.UP ? 1.0 : MODULE_TOP;
+        return isDisplayInstrument(type) && facing == Direction.UP ? 1.0 : MODULE_TOP;
     }
 
     /**
@@ -55,7 +73,7 @@ public final class PanelCoordinates {
      * turns the player chose, on top of the attitude indicator's own facing ({@link #attitudeTurn}).
      */
     public static double moduleTurn(Direction facing, PanelGrid.Module module) {
-        double base = isAttitudeIndicator(module.type()) ? attitudeTurn(facing, module.view()) : 0;
+        double base = isDisplayInstrument(module.type()) ? attitudeTurn(facing, module.view()) : 0;
         return base + 90 * module.rotation();
     }
 

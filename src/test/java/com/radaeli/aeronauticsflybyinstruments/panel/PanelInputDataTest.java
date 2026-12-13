@@ -66,4 +66,20 @@ class PanelInputDataTest {
         assertFalse(data.transmitsLink(PanelInputData.DIAL));
         assertEquals(2, data.effectiveDialSteps());
     }
+
+    @Test
+    void theNavigationDisplayActionsHaveTheirOwnShapeAndSurviveASave() {
+        var data = new PanelInputData();
+        data.setDialAction(PanelInputData.DialAction.ND_RANGE);
+        assertFalse(data.transmitsLink(PanelInputData.DIAL));
+        assertEquals(NavDisplayData.RANGES.size() - 1, data.effectiveDialSteps(), "One position per range");
+        data.setDialValue(99);
+        assertEquals(3, data.dialValue(), "Clamped to the last range");
+        data.setButtonAction(PanelInputData.ButtonAction.ND_MODE);
+        var loaded = PanelInputData.load(data.save(REGISTRIES), REGISTRIES);
+        assertEquals(PanelInputData.DialAction.ND_RANGE, loaded.dialAction());
+        assertEquals(PanelInputData.ButtonAction.ND_MODE, loaded.buttonAction());
+        assertEquals(3, loaded.dialValue());
+        assertEquals(0, loaded.transmittedPower(PanelInputData.BUTTON, true), "It is not a Redstone Link pulse");
+    }
 }

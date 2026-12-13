@@ -51,6 +51,8 @@ public final class ModuleVariantNetwork {
             FmsNetwork.open(player, owner.getBlockPos(), column, row, owner);
         } else if (PanelCoordinates.isAttitudeIndicator(type)) {
             AttitudeIndicatorNetwork.open(player, owner, column, row);
+        } else if (PanelCoordinates.isNavDisplay(type)) {
+            NavDisplayNetwork.open(player, owner, column, row);
         } else if (type.equals(ModularTableBlockEntity.GAUGE)) {
             GaugeNetwork.open(player, owner, column, row);
         } else {

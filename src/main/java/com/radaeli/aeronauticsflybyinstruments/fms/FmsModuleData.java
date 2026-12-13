@@ -9,12 +9,25 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Module identity, waypoint database, selected destination, and bearing reference. */
+/**
+ * Module identity, waypoint database, selected destination, bearing reference and the course captured when the
+ * destination was selected ("direct-to": the line from where the aircraft was to the waypoint, which the
+ * Navigation Display's CDI measures its deviation from).
+ */
 public final class FmsModuleData {
     private UUID id;
     private final List<FmsWaypoint> waypoints;
     private UUID selectedWaypoint;
     private boolean relativeBearing;
+    /** World X/Z the aircraft was at when {@link #selectedWaypoint} was selected; null without a captured course. */
+    private CourseOrigin courseOrigin;
+
+    /** Horizontal world position a course starts from. */
+    public record CourseOrigin(double x, double z) {
+        public CourseOrigin {
+            if (!Double.isFinite(x) || !Double.isFinite(z)) throw new IllegalArgumentException("Course origin must be finite");
+        }
+    }
 
     public FmsModuleData() {
         this(UUID.randomUUID(), List.of(), null);
@@ -25,6 +38,14 @@ public final class FmsModuleData {
         this.waypoints = new ArrayList<>(waypoints);
         this.selectedWaypoint = selectedWaypoint;
         if (selectedWaypoint != null && find(selectedWaypoint).isEmpty()) this.selectedWaypoint = null;
+    }
+
+    /**
+     * Where the course to the selected waypoint starts, when it was captured at selection. Empty for a save from
+     * before courses existed, or when the origin could not be read: the CDI stays hidden until the next select.
+     */
+    public Optional<CourseOrigin> courseOrigin() {
+        return selectedWaypoint == null ? Optional.empty() : Optional.ofNullable(courseOrigin);
     }
 
     public UUID id() { return id; }
@@ -44,6 +65,7 @@ public final class FmsModuleData {
     public FmsModuleData copy() {
         var copy = new FmsModuleData(id, waypoints, selectedWaypoint);
         copy.relativeBearing = relativeBearing;
+        copy.courseOrigin = courseOrigin;
         return copy;
     }
 
@@ -73,13 +95,30 @@ public final class FmsModuleData {
 
     public boolean delete(UUID waypointId) {
         boolean removed = waypoints.removeIf(waypoint -> waypoint.id().equals(waypointId));
-        if (removed && waypointId.equals(selectedWaypoint)) selectedWaypoint = null;
+        if (removed && waypointId.equals(selectedWaypoint)) {
+            selectedWaypoint = null;
+            courseOrigin = null;
+        }
         return removed;
     }
 
+    /** Selects a waypoint (or none) without a course: the origin is unknown, so the CDI stays hidden. */
     public boolean select(UUID waypointId) {
         if (waypointId != null && find(waypointId).isEmpty()) return false;
         selectedWaypoint = waypointId;
+        courseOrigin = null;
+        return true;
+    }
+
+    /**
+     * Selects a waypoint and captures the course from the aircraft's world position now ({@code originX},
+     * {@code originZ}) to it. A non-finite position selects without a course.
+     */
+    public boolean select(UUID waypointId, double originX, double originZ) {
+        if (!select(waypointId)) return false;
+        if (waypointId != null && Double.isFinite(originX) && Double.isFinite(originZ)) {
+            courseOrigin = new CourseOrigin(originX, originZ);
+        }
         return true;
     }
 
@@ -96,6 +135,10 @@ public final class FmsModuleData {
         waypoints.forEach(waypoint -> list.add(waypoint.save()));
         tag.put("Waypoints", list);
         if (relativeBearing) tag.putBoolean("RelativeBearing", true);
+        if (selectedWaypoint != null && courseOrigin != null) {
+            tag.putDouble("CourseOriginX", courseOrigin.x());
+            tag.putDouble("CourseOriginZ", courseOrigin.z());
+        }
         return tag;
     }
 
@@ -110,6 +153,12 @@ public final class FmsModuleData {
         UUID selected = tag.hasUUID("SelectedWaypoint") ? tag.getUUID("SelectedWaypoint") : null;
         var data = new FmsModuleData(id, waypoints, selected);
         data.relativeBearing = tag.getBoolean("RelativeBearing");
+        // A save from before courses existed has no origin: no course until the next select.
+        if (data.selectedWaypoint != null && tag.contains("CourseOriginX", Tag.TAG_DOUBLE)
+                && tag.contains("CourseOriginZ", Tag.TAG_DOUBLE)) {
+            double x = tag.getDouble("CourseOriginX"), z = tag.getDouble("CourseOriginZ");
+            if (Double.isFinite(x) && Double.isFinite(z)) data.courseOrigin = new CourseOrigin(x, z);
+        }
         return data;
     }
 }

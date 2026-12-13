@@ -99,14 +99,14 @@ final class AttitudeIndicatorSampler {
         return nose;
     }
 
-    private static AttitudeIndicatorFeed.AttitudeSource unitSource(AttitudeReferenceUnitBlockEntity aru, long distance,
+    static AttitudeIndicatorFeed.AttitudeSource unitSource(AttitudeReferenceUnitBlockEntity aru, long distance,
                                                                    Object host, long now, long maxAge) {
         var reading = aru.reading();
         return new AttitudeIndicatorFeed.AttitudeSource(distance, Sable.HELPER.getContaining(aru) == host,
                 aru.sensorAvailability().isOperating(now, maxAge) && fresh(reading.gameTime(), now, maxAge), reading);
     }
 
-    private static boolean fresh(long readingTime, long now, long maxAge) {
+    static boolean fresh(long readingTime, long now, long maxAge) {
         return readingTime <= now && now - readingTime <= maxAge;
     }
 }

@@ -73,6 +73,7 @@ public final class TableInteraction {
                 : item instanceof AuralWarningModuleItem ? ModularTableBlockEntity.AURAL_WARNING
                 : item instanceof FmsModuleItem ? "fms"
                 : item instanceof AttitudeIndicatorModuleItem attitude ? attitude.moduleType()
+                : item instanceof com.radaeli.aeronauticsflybyinstruments.item.NavDisplayModuleItem nav ? nav.moduleType()
                 : item instanceof SwitchModuleItem ? PanelInputData.SWITCH
                 : item instanceof ButtonModuleItem ? PanelInputData.BUTTON
                 : item instanceof DialModuleItem ? PanelInputData.DIAL
