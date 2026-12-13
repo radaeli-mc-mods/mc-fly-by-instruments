@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigation Display — layouts de tela</title>
+<meta name="claude:search" content="Estúdio de layouts de tela para o Navigation Display / HSI de um mod de Minecraft de aviônica. Seis opções de distribuição de informação nos tamanhos 2×2 e 3×3, animadas, com modos rosa e arco, comparação lado a lado e orçamento de área e de campos. Visual de bancada de cockpit em ferro escuro e latão.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#E9E1CF,#18181A);--card:light-dark(#F6EDD8,#262628);--ink:light-dark(#2B2B2B,#F6EDD8);
+--mut:light-dark(#5A4424,#B6AEA1);--line:light-dark(#BF8E55,#9E6947);--soft:light-dark(#E0D2AE,#36363A);--acc:light-dark(#8A5A38,#E4B763)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700}h2{font-size:26px;font-weight:600}h3{font-size:20px;font-weight:600}
+p{margin:0}code{font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header.top{background:#262628;color:#F6EDD8;border-bottom:1px solid #9E6947}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px 18px}
+header.top p{color:#B6AEA1;max-width:70ch;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:13px;padding:3px 9px;border:1px solid #9E6947;color:#E4B763;white-space:nowrap}
+nav.tabs{background:#262628;position:sticky;top:0;z-index:5;border-bottom:1px solid #9E6947}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto}
+nav.tabs a{flex:none;color:#B6AEA1;text-decoration:none;padding:12px 14px;font:600 16px "Barlow Condensed",sans-serif;border-bottom:3px solid transparent}
+nav.tabs a[aria-current=page]{color:#F6EDD8;border-bottom-color:#E4B763}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #E4B763;outline-offset:2px}
+main{padding-block:20px 48px}
+section.tab{display:none;flex-direction:column;gap:18px}section.tab.on{display:flex}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--card);border:1px solid var(--line);padding:10px 12px}
+.bar label,.grp{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{background:transparent;color:var(--ink);border:0;padding:0 12px;min-height:36px;font:500 14px Barlow,sans-serif;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:#9E6947;color:#FFF7E4}
+select{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:36px;padding:0 6px}
+input[type=range]{accent-color:#BF8E55;width:110px}input[type=checkbox]{accent-color:#BF8E55;width:18px;height:18px}
+.why{background:#262628;color:#F6EDD8;border:1px solid #9E6947;padding:16px 18px;display:grid;gap:12px}
+.why h2{color:#E4B763}
+.why ol{margin:0;padding-left:20px;display:grid;gap:6px;color:#D4C2A4;max-width:95ch}.why b{color:#F6EDD8}
+.fam{display:flex;flex-direction:column;gap:10px}
+.fam>h2{display:flex;gap:10px;align-items:baseline}.fam>h2 span{font:500 15px Barlow,sans-serif;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+.card .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rec{background:#9E6947;color:#FFF7E4;padding:1px 8px;font-size:13px;white-space:nowrap}
+.duo{display:grid;grid-template-columns:1fr 1.45fr;gap:10px;align-items:end}
+figure{margin:0;display:flex;flex-direction:column;gap:4px}figcaption{font-size:13px;color:var(--mut)}
+canvas.disp{width:100%;display:block;background:#13161D}canvas.disp.px{image-rendering:pixelated}
+.small canvas.disp{width:auto}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut)}.stats b{color:var(--ink);font-weight:600}
+ul.pts{margin:0;padding-left:18px;font-size:15px;display:grid;gap:3px}ul.pts b{color:var(--acc);font-weight:600}
+.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:760px){.side{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{font:600 16px "Barlow Condensed",sans-serif;color:var(--acc)}
+td.c{text-align:center}.y{color:var(--acc);font-weight:600}.r{color:#5371C6;font-weight:600}.n{color:var(--mut)}
+.scroll{overflow-x:auto}
+.note{font-size:14px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.cols h3{color:var(--acc)}
+.verdict{background:#262628;color:#F6EDD8;border:1px solid #9E6947;padding:18px;display:grid;gap:10px}
+.verdict h2{color:#E4B763}.verdict p{color:#D4C2A4;max-width:85ch}
+.barrow{display:grid;grid-template-columns:7em 1fr 3.5em;gap:8px;align-items:center;font-size:14px}
+.barrow i{display:block;height:10px;background:#BF8E55}.barrow .t{background:var(--soft)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div>
+    <h1>Navigation Display — layouts de tela</h1>
+    <p>Seis formas de distribuir proa, curso, distância, velocidade e ETA nas lentes 2×2 e 3×3, duas por família (A Gêmeo, B Bitácula, C Vidro). Só a tela: a carcaça é a do estúdio anterior.</p>
+  </div>
+  <div class="chips"><span class="chip">2×2 · 48×48 DP</span><span class="chip">3×3 · 72×60 DP</span><span class="chip">fonte 5×7 do mod</span><span class="chip">ROSE / ARC</span></div>
+</div></header>
+<nav class="tabs" aria-label="Seções"><div class="wrap">
+  <a href="#layouts">Layouts</a><a href="#lado">Lado a lado</a><a href="#orcamento">Orçamento</a><a href="#recomendacao">Recomendação</a>
+</div></nav>
+
+<main class="wrap">
+<section class="tab" id="t-layouts">
+  <div class="why">
+    <h2>Por que a tela anterior ficou apertada</h2>
+    <ol>
+      <li><b>O 3×3 não ganhava espaço, só zoom.</b> O Attitude Indicator desenha o mesmo quadro de 48 DP nas duas lentes e só o amplia (lente de 10 em vez de 8 de altura). Mantendo o DP do mesmo tamanho físico (6 DP por unidade do modelo), a lente 12×10 vira <b>72×60 DP: 87% mais área</b> que o 58×48 usado antes.</li>
+      <li><b>Faixas fixas comiam um terço da lente.</b> Duas faixas de 9 DP no 2×2 levam 37% da área para mostrar três números.</li>
+      <li><b>Tudo em 0,75 DP.</b> Rótulos e unidades podem ir a 0,5 DP (o ADI já faz isso nas unidades); só o número principal precisa de 0,75.</li>
+      <li><b>Cantos vazios.</b> Uma rosa redonda numa lente quadrada deixa quatro cantos livres, bons para leituras curtas.</li>
+    </ol>
+  </div>
+  <div class="bar">
+    <div class="grp">Modo <span class="seg" data-k="mode"><button data-v="ROSE">ROSE</button><button data-v="ARC">ARC</button></span></div>
+    <div class="grp">Tela <span class="seg" data-k="theme"><button data-v="DAY">Day</button><button data-v="AUTO">Auto</button><button data-v="NIGHT">Night</button></span></div>
+    <div class="grp">Grade do 3×3 <span class="seg" data-k="grid3"><button data-v="const">DP constante (72×60)</button><button data-v="old">48 DP ampliado</button></span></div>
+    <label>Estado <select class="selState"><option value="ok">Normal</option><option value="nocourse">Sem origem de curso</option><option value="nofms">Sem FMS</option><option value="inop">ARU ausente</option></select></label>
+    <label><input type="checkbox" class="chkTaws"> TAWS</label>
+    <label><input type="checkbox" class="chkPx"> Grade de DP</label>
+    <label><input type="checkbox" class="chkSmall"> Tamanho pequeno</label>
+  </div>
+  <p class="note">Simulação de exemplo: voo a 14 b/s por PISTA, TORRE, MINA e VILA, saindo e voltando do curso para o CDI se mexer. “Tamanho pequeno” desenha 3 px por DP, perto do que a lente ocupa na tela a cerca de 1,5 bloco.</p>
+  <div id="fams" class="fam" style="gap:22px"></div>
+</section>
+
+<section class="tab" id="t-lado">
+  <div class="bar">
+    <label>Esquerda <select id="selL"></select></label>
+    <label>Direita <select id="selR"></select></label>
+    <div class="grp">Tamanho <span class="seg" data-k="sideSize"><button data-v="2x2">2×2</button><button data-v="3x3">3×3</button></span></div>
+    <div class="grp">Modo <span class="seg" data-k="mode"><button data-v="ROSE">ROSE</button><button data-v="ARC">ARC</button></span></div>
+    <div class="grp">Tela <span class="seg" data-k="theme"><button data-v="DAY">Day</button><button data-v="AUTO">Auto</button><button data-v="NIGHT">Night</button></span></div>
+    <label><input type="checkbox" class="chkTaws"> TAWS</label>
+    <label><input type="checkbox" class="chkPx"> Grade de DP</label>
+  </div>
+  <div class="side">
+    <figure><canvas class="disp" id="cvL"></canvas><figcaption id="capL"></figcaption></figure>
+    <figure><canvas class="disp" id="cvR"></canvas><figcaption id="capR"></figcaption></figure>
+  </div>
+</section>
+
+<section class="tab" id="t-orcamento">
+  <div class="card"><h2>Campos visíveis por layout</h2>
+    <p class="note"><span class="y">●</span> sempre &nbsp; <span class="r">↻</span> em rodízio ou página &nbsp; <span class="n">○</span> só como símbolo no mapa &nbsp; <span class="n">—</span> ausente</p>
+    <div class="scroll"><table id="covTable"></table></div>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>Área de mapa (modo ROSE, 3×3 em DP constante)</h3><div id="areaBars" style="display:grid;gap:6px"></div></div>
+    <div class="card"><h3>Quanto texto cabe numa linha</h3>
+      <table><thead><tr><th>Fonte</th><th>Altura</th><th>2×2 (48)</th><th>3×3 (72)</th></tr></thead><tbody>
+      <tr><td>1 DP</td><td>7 DP</td><td>8 caracteres</td><td>12 caracteres</td></tr>
+      <tr><td>0,75 DP</td><td>5,25 DP</td><td>10</td><td>16</td></tr>
+      <tr><td>0,5 DP</td><td>3,5 DP</td><td>16</td><td>24</td></tr></tbody></table>
+      <p class="note">Glifo 5×7 com 1 coluna de espaço. Uma leitura típica (“840b”, “1:24”, “PISTA”) tem 4 ou 5 caracteres.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="t-recomendacao">
+  <div class="verdict">
+    <h2>Recomendação: DP constante no 3×3, A2 no 2×2 e C2 no 3×3</h2>
+    <p>Antes de escolher layout, a mudança que mais rende é desenhar o 3×3 em 72×60 DP em vez de ampliar o 2×2: o espaço extra vira uma coluna de dados de verdade. No 2×2, a rosa cheia com leituras nos cantos (A2) mostra os cinco números principais sem faixas, e a seta de curso e o CDI ficam grandes. No 3×3, mapa à esquerda e painel lateral (C2) lê como um ND real e não depende de rodízio. Os dois usam a mesma paleta, a mesma fonte e o mesmo bloco de “leitura” (rótulo 0,5 + valor 0,75), então dá para escrever um único <code>NavDisplayLayout</code> com dois quadros, como o <code>AttitudeDisplayLayout</code> faz.</p>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>Se a carcaça for A (Gêmeo)</h3><ul class="pts"><li><b>2×2</b> A2 Cantos.</li><li><b>3×3</b> A1 Fitas finas com coluna, ou C2 com as cores do A.</li><li>Faixas do A1 ficam só onde o ADI também tem fita, para o par combinar.</li></ul></div>
+    <div class="card"><h3>Se a carcaça for B (Bitácula)</h3><ul class="pts"><li><b>2×2</b> B2 Meia-rosa: escala maior e uma fileira de tambores.</li><li><b>3×3</b> B1 com tambores à direita.</li><li>Tambores sempre escuros: leem em pergaminho de dia e à noite.</li></ul></div>
+    <div class="card"><h3>Decisões abertas</h3><ul class="pts">
+      <li><b>Rodízio</b> (C2 2×2): bom para caber, ruim para olhar rápido. Vale como opção de configuração, não como padrão.</li>
+      <li><b>0,5 DP</b> para valores nos cantos: confirmar a 1 bloco no jogo, com e sem shader.</li>
+      <li><b>ADI 3×3</b>: se o ND passar a DP constante, o ADI 3×3 deveria seguir para os dois combinarem.</li>
+      <li><b>XTK numérico</b> (desvio em blocos): só cabe no 3×3; no 2×2 fica a barra do CDI.</li>
+    </ul></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S={mode:'ROSE',theme:'AUTO',grid3:'const',state:'ok',taws:false,px:false,small:false,sideSize:'2x2',L:'A1',R:'A2',range:1000,cdi:25,sky:.2};
+
+/* ---------- font ---------- */
+const GSRC={'0':'0E11131519110E','1':'040C040404040E','2':'0E11010204081F','3':'1F02040201110E','4':'02060A121F0202','5':'1F101E0101110E','6':'0608101E11110E','7':'1F010204080808','8':'0E11110E11110E','9':'0E11110F01020C',
+A:'0E11111F111111',B:'1E11111E11111E',C:'0E11101010110E',D:'1C12111111121C',E:'1F10101E10101F',F:'1F10101E101010',G:'0E11101711110F',H:'1111111F111111',I:'0E04040404040E',J:'0702020202120C',K:'11121418141211',L:'1010101010101F',M:'111B1515111111',N:'11111915131111',O:'0E11111111110E',P:'1E11111E101010',Q:'0E11111115120D',R:'1E11111E141211',S:'0F10100E01011E',T:'1F040404040404',U:'1111111111110E',V:'11111111110A04',W:'1111111515150A',X:'11110A040A1111',Y:'1111110A040404',Z:'1F01020408101F',
+':':'000C0C000C0C00','.':'00000000000C0C','-':'0000001F000000','/':'01010204081010','+':'0004041F040400','>':'08040201020408','<':'02040810080402',b:'1010161911111E',s:'00000E100E011E',k:'10101214181412',m:'00001A15151111',' ':'00000000000000'};
+const GL={};for(const k in GSRC){const h=GSRC[k];GL[k]=[0,1,2,3,4,5,6].map(r=>parseInt(h.substr(r*2,2),16))}
+function txt(c,s,x,y,p,col,al){s=String(s);const w=s.length*6*p-p;let x0=al==='c'?x-w/2:al==='r'?x-w:x;c.fillStyle=col;
+ for(const ch of s){const g=GL[ch]||GL[ch.toUpperCase()];if(g)for(let r=0;r<7;r++){const v=g[r];if(v)for(let k=0;k<5;k++)if(v&(16>>k))c.fillRect(x0+k*p,y+r*p,p,p)}x0+=6*p}return w}
+const tw=(s,p)=>String(s).length*6*p-p;
+let MINP=1;const T_=txt;function t(c,s,x,y,p,col,al){if(p<MINP)MINP=p;return T_(c,s,x,y,p,col,al)}
+
+/* ---------- simulation ---------- */
+const WPTS=[{n:'PISTA',x:0,z:-620},{n:'TORRE',x:520,z:-940},{n:'MINA',x:980,z:-330},{n:'VILA',x:430,z:240}];
+const sim={x:-60,z:120,hdg:350,gs:14,act:0,ox:-60,oz:120,t:0};
+const D2R=Math.PI/180,norm=a=>((a%360)+360)%360,sd=a=>{a=norm(a);return a>180?a-360:a};
+function step(dt){sim.t+=dt;const w=WPTS[sim.act];const dx=w.x-sim.x,dz=w.z-sim.z;const brg=norm(Math.atan2(dx,-dz)/D2R);
+ const d=sd(brg+Math.sin(sim.t*.11)*28-sim.hdg);sim.hdg=norm(sim.hdg+Math.max(-3*dt,Math.min(3*dt,d)));
+ sim.gs=14+Math.sin(sim.t*.07)*2;sim.x+=Math.sin(sim.hdg*D2R)*sim.gs*dt*6;sim.z-=Math.cos(sim.hdg*D2R)*sim.gs*dt*6;
+ if(Math.hypot(dx,dz)<40){sim.ox=sim.x;sim.oz=sim.z;sim.act=(sim.act+1)%WPTS.length}}
+function nav(){const ok=S.state!=='inop',fms=S.state!=='nofms',crsOk=fms&&S.state!=='nocourse';
+ const w=WPTS[sim.act],dx=w.x-sim.x,dz=w.z-sim.z,dist=Math.hypot(dx,dz),brg=norm(Math.atan2(dx,-dz)/D2R);
+ const cx=w.x-sim.ox,cz=w.z-sim.oz,cl=Math.hypot(cx,cz)||1,crs=norm(Math.atan2(cx,-cz)/D2R);
+ const ax=sim.x-sim.ox,az=sim.z-sim.oz,xtk=(cx/cl)*az-(cz/cl)*ax;
+ const wl=WPTS.map((p,i)=>{const a=p.x-sim.x,b=p.z-sim.z;return{n:p.n,i,dist:Math.hypot(a,b),brg:norm(Math.atan2(a,-b)/D2R),act:i===sim.act}});
+ return{ok,fms,crsOk,hdg:sim.hdg,gs:sim.gs,w:w.n,dist,brg,crs,xtk,eta:dist/Math.max(sim.gs,.01),wl,ox:sim.ox,oz:sim.oz,x:sim.x,z:sim.z}}
+const fD=d=>d<1000?String(Math.round(d)):(d/1000).toFixed(1)+'k';
+const fE=s=>{if(!isFinite(s))return'--:--';const m=Math.floor(s/60);return m>99?'>99m':m+':'+String(Math.floor(s%60)).padStart(2,'0')};
+const f3=h=>String(Math.round(norm(h))%360).padStart(3,'0');
+const fX=x=>Math.abs(x)<.5?'0':Math.round(Math.abs(x))+(x>0?'R':'L');
+const terrain=(x,z)=>62+58*Math.sin(x/170)*Math.cos(z/210)+38*Math.sin((x+z)/95)+20*Math.cos(x/60-z/80);
+const ALT=118;
+
+/* ---------- palette ---------- */
+const K={cream:'#F6EDD8',brass:'#E4B763',lead:'#2B2D33',band:'#20232A',rule:'#282C37',bezel:'#13161D',muted:'#8A90A6',amber:'#F7CB6C',red:'#E02020',blue:'#5371C6',green:'#4F9A55'};
+const mixC=(a,b,t)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);const f=sh=>Math.round(((A>>sh)&255)*(1-t)+((B>>sh)&255)*t);return'#'+((1<<24)|(f(16)<<16)|(f(8)<<8)|f(0)).toString(16).slice(1)};
+const dark=()=>S.theme==='DAY'?0:S.theme==='NIGHT'?1:S.sky;
+function theme(f){const t=dark(),n=t>=.5;
+ if(f==='A')return{bg:mixC('#9FB0E8','#3A3F50',t),mark:n?K.cream:K.lead,sub:n?K.muted:'#4A5480',route:K.brass,ac:K.cream};
+ if(f==='B')return{bg:mixC('#EEE4CE','#20232A',t),ring:mixC('#D4C2A4','#333846',t),mark:n?K.cream:'#676562',sub:n?K.muted:'#949188',route:K.brass,ac:n?K.cream:'#4A4846'};
+ return{bg:mixC('#2A2E3A','#13161D',t),mark:n?'#E6DDC8':K.cream,sub:K.muted,route:K.blue,ac:K.brass}}
+
+/* ---------- primitives ---------- */
+function line(c,a,b,x,y,col,w){c.strokeStyle=col;c.lineWidth=w||1;c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke()}
+function poly(c,P,fill,stroke,w){c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w||1;c.stroke()}}
+const pol=(cx,cy,a,r)=>[cx+Math.sin(a*D2R)*r,cy-Math.cos(a*D2R)*r];
+function plane(c,x,y,rot,s,fill){c.save();c.translate(x,y);c.rotate(rot*D2R);poly(c,[[0,-1.6],[.35,-.6],[1.7,.1],[1.7,.55],[.35,.25],[.25,1],[.8,1.4],[.8,1.7],[0,1.5],[-.8,1.7],[-.8,1.4],[-.25,1],[-.35,.25],[-1.7,.55],[-1.7,.1],[-.35,-.6]].map(q=>[q[0]*s,q[1]*s]),fill,K.lead,.6);c.restore()}
+function tri(c,x,y,rot,s){c.save();c.translate(x,y);c.rotate(rot*D2R);poly(c,[[0,-s*1.3],[s,s],[0,s*.4],[-s,s]],K.brass,K.lead,.6);c.restore()}
+const dia=(c,x,y,r,f,s)=>poly(c,[[x,y-r],[x+r,y],[x,y+r],[x-r,y]],f,s,.7);
+function acft(c,x,y,rot,T,f){if(f==='C')tri(c,x,y,rot,1.5);else plane(c,x,y,rot,1.15,T.ac)}
+function flag(c,x,y){const w=tw('HDG',.75)+3;c.fillStyle=K.red;c.fillRect(x-w/2,y-3.3,w,6.6);t(c,'HDG',x,y-2.6,.75,'#FFF2E6','c')}
+
+/* rose: full ring, or a sector (span<360) */
+function rose(c,o,N,T){const{cx,cy,R}=o,rot=N.ok?-N.hdg:0,span=o.span||360,lp=o.lp||.5;
+ if(o.fill){c.fillStyle=o.fill;c.beginPath();c.arc(cx,cy,R,0,7);if(o.ringW){c.arc(cx,cy,R-o.ringW,0,7,true)}c.fill()}
+ if(!N.ok){c.beginPath();c.arc(cx,cy,R,0,7);c.strokeStyle=T.sub;c.lineWidth=.7;c.stroke();return}
+ for(let d=0;d<360;d+=5){const rel=sd(d+rot);if(span<360&&Math.abs(rel)>span/2)continue;const fine=R>=17;if(!fine&&d%10)continue;
+  const L=d%30===0?3:d%10===0?2:1.2,p1=pol(cx,cy,rel,R),p2=pol(cx,cy,rel,R-L);line(c,p1[0],p1[1],p2[0],p2[1],T.mark,d%30?.6:1)}
+ for(let d=0;d<360;d+=30){const rel=sd(d+rot);if(span<360&&Math.abs(rel)>span/2-6)continue;const card={0:'N',90:'E',180:'S',270:'W'}[d];
+  if(!card&&R<17)continue;const q=pol(cx,cy,rel,R-4-3.5*lp);t(c,card||String(d/10),q[0],q[1]-3.5*lp,lp,card&&o.cardCol?o.cardCol:T.mark,'c')}}
+function cdi(c,o,N,T){if(!(N.ok&&N.fms&&N.crsOk))return;const{cx,cy,R}=o,rot=-N.hdg,dots=R>=17?5:2;const dev=Math.max(-5,Math.min(5,-N.xtk/S.cdi)),sp=R*.6/dots,off=dev/5*dots*sp;
+ c.save();c.translate(cx,cy);c.rotate((N.crs+rot)*D2R);for(let i=1;i<=dots;i++)for(const s of[-1,1]){c.beginPath();c.arc(s*i*sp,0,.55,0,7);c.strokeStyle=T.mark;c.lineWidth=.5;c.stroke()}
+ const col=o.col||K.brass,L=R-2;poly(c,[[-.6,-L],[.6,-L],[.6,-6],[-.6,-6]],col,K.lead,.4);poly(c,[[0,-L-1.5],[2.1,-L+1.6],[-2.1,-L+1.6]],col,K.lead,.4);
+ if(!o.noTail)poly(c,[[-.6,6],[.6,6],[.6,L],[-.6,L]],col,K.lead,.4);poly(c,[[off-.6,-5],[off+.6,-5],[off+.6,5],[off-.6,5]],col,K.lead,.4);c.restore()}
+function brgMark(c,o,N){if(!(N.ok&&N.fms))return;const q=pol(o.cx,o.cy,N.brg-N.hdg,o.R+1.3);dia(c,q[0],q[1],1.2,K.brass,K.lead)}
+function taws(c,o,N){if(!(S.taws&&N.ok))return;const{cx,cy,R,half,x0,y0,x1,y1}=o;
+ for(let y=Math.ceil(y0);y<y1;y+=2)for(let x=Math.ceil(x0)+((y>>1)&1);x<x1;x+=2){const dx=x-cx,dy=y-cy,r=Math.hypot(dx,dy);if(r>R||r<1)continue;const a=Math.atan2(dx,-dy)/D2R;if(Math.abs(a)>half)continue;
+  const ring=Math.floor(r/R*12),sec=Math.floor((a+180)/360*48),rr=(ring+.5)/12*S.range,aa=(sec+.5)/48*360-180+N.hdg;
+  const cl=ALT-terrain(N.x+Math.sin(aa*D2R)*rr,N.z-Math.cos(aa*D2R)*rr);const col=cl<0?K.red:cl<20?K.amber:cl<50?K.green:null;if(col){c.fillStyle=col;c.fillRect(x,y,1,1)}}}
+/* arc map: aircraft at (cx,cy), heading up */
+function arcMap(c,o,N,T,f){const{cx,cy,R,half,x0,y0,x1,y1}=o;c.save();c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();
+ taws(c,o,N);const a0=(-90-half)*D2R,a1=(-90+half)*D2R;c.strokeStyle=T.mark;c.lineWidth=.8;c.beginPath();c.arc(cx,cy,R,a0,a1);c.stroke();c.setLineDash([1,1.5]);c.lineWidth=.6;c.beginPath();c.arc(cx,cy,R/2,a0,a1);c.stroke();c.setLineDash([]);
+ if(N.ok){for(let d=Math.ceil((N.hdg-half)/5)*5;d<=N.hdg+half;d+=5){const rel=d-N.hdg,nd=norm(d),L=nd%30===0?3:nd%10===0?2:1;const p1=pol(cx,cy,rel,R),p2=pol(cx,cy,rel,R-L);line(c,p1[0],p1[1],p2[0],p2[1],T.mark,.7);
+   if(nd%30===0&&Math.abs(rel)<half-5){const q=pol(cx,cy,rel,R-6);t(c,String(Math.round(nd/10)),q[0],q[1]-1.75,.5,T.mark,'c')}}
+  if(N.fms){const pos=w=>{const rel=w.brg-N.hdg,r=w.dist/S.range*R;return pol(cx,cy,rel,r).concat([r])};const P=N.wl.map(pos);
+   c.setLineDash([1.2,1.2]);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];line(c,a[0],a[1],b[0],b[1],T.sub,.5)}c.setLineDash([]);
+   if(N.crsOk){const og=pos({brg:norm(Math.atan2(N.ox-N.x,-(N.oz-N.z))/D2R),dist:Math.hypot(N.ox-N.x,N.oz-N.z)});line(c,og[0],og[1],P[sim.act][0],P[sim.act][1],T.route,1)}
+   N.wl.forEach((w,i)=>{const p=P[i];if(p[2]>R*1.2)return;dia(c,p[0],p[1],1.6,w.act?K.brass:null,w.act?K.lead:T.mark);if(w.act||o.names)t(c,w.n,p[0]+2.6,p[1]-1.75,.5,w.act?K.brass:T.sub,'l')})}}
+ t(c,String(S.range/2),cx-Math.sin(half*D2R)*R/2-1,cy-Math.cos(half*D2R)*R/2-4,.5,T.sub,'r');
+ c.restore();acft(c,cx,cy,0,T,f)}
+/* readout block: caption (0.5) over value (0.75) */
+function read(c,x,y,cap,val,o={}){const p=o.p||.75,al=o.al||'l',col=o.col||K.cream;if(cap)t(c,cap,x,y,.5,o.capCol||K.muted,al);const vy=cap?y+4.5:y;const w=t(c,val,x,vy,p,col,al);
+ if(o.unit){const ux=al==='r'?x+1:(al==='c'?x+w/2+1:x+w+1);t(c,o.unit,ux,vy+7*p-3.5,.5,K.muted,'l')}}
+function inline(c,x,y,w,cap,val,col,p){t(c,cap,x,y+(7*(p||.6)-3.5)/2,.5,K.muted,'l');t(c,val,x+w,y,p||.6,col||K.cream,'r')}
+function hdgBox(c,cx,y,N,p,frame){const s=N.ok?f3(N.hdg):'---',w=tw(s,p)+3,h=7*p+2.2;c.fillStyle=K.bezel;c.fillRect(cx-w/2,y,w,h);c.strokeStyle=frame||K.brass;c.lineWidth=.5;c.strokeRect(cx-w/2,y,w,h);t(c,s,cx,y+1.1,p,N.ok?K.cream:K.amber,'c');return h}
+function lubber(c,cx,y){poly(c,[[cx,y+3.4],[cx-1.6,y],[cx+1.6,y]],K.brass,K.lead,.4)}
+const V=N=>({w:N.fms?N.w:'---',d:N.fms?fD(N.dist):'---',e:N.fms?fE(N.eta):'--:--',g:N.ok?String(Math.round(N.gs)):'--',b:N.ok&&N.fms?f3(N.brg):'---',x:N.fms&&N.crsOk?fX(N.xtk):'---'});
+const arcMode=()=>S.mode==='ARC';
+
+/* ---------- the six layouts: each returns map area (DP²) ---------- */
+const L={};
+L.A1={fam:'A',name:'A1 · Fitas finas',sub:'faixas de 7 DP e, no 3×3, coluna de dados',
+ draw(c,W,H,big,N){const T=theme('A'),v=V(N),tb=7,bb=7,col=big?22:0,mw=W-col,mx=mw/2;c.fillStyle=T.bg;c.fillRect(0,0,W,H);
+  if(arcMode()){const cy=H-bb-3,R=Math.min(H-tb-bb-5,mw*.95);arcMap(c,{cx:mx,cy,R,half:45,x0:0,y0:tb,x1:mw,y1:H-bb,names:big},N,T,'A')}
+  else{const R=Math.min(mw,H-tb-bb)/2-1,cy=(tb+H-bb)/2;rose(c,{cx:mx,cy,R},N,T);cdi(c,{cx:mx,cy,R},N,T);brgMark(c,{cx:mx,cy,R},N);acft(c,mx,cy,0,T,'A')}
+  if(!N.ok)flag(c,mx,H/2);
+  c.fillStyle=K.band;c.fillRect(0,0,W,tb);c.fillRect(0,H-bb,W,bb);c.fillStyle=K.rule;c.fillRect(0,tb,W,.5);c.fillRect(0,H-bb-.5,W,.5);
+  hdgBox(c,mx,.4,N,.75);t(c,arcMode()?fD(S.range):'ROSE',1.2,1.8,.5,K.muted,'l');
+  if(!big){t(c,v.w,W-1.2,1.8,.5,K.brass,'r');read(c,1.2,H-bb+1,null,v.d,{unit:'b'});read(c,W-1.2,H-bb+1,null,v.e,{al:'r'})}
+  else{t(c,'XTK',1.2,H-bb+1.8,.5,K.muted,'l');t(c,v.x,12,H-bb+1,.75,K.cream,'l');
+   c.fillStyle=K.band;c.fillRect(mw,0,col,H);c.fillStyle=K.rule;c.fillRect(mw,0,.5,H);
+   const rows=[['WPT',v.w,K.brass],['BRG',v.b],['DIST',v.d],['GS',v.g],['ETA',v.e]],sp=(H-2)/rows.length;
+   rows.forEach((r,i)=>read(c,W-1.5,1.5+i*sp,r[0],r[1],{al:'r',col:r[2],p:r[1].length>4?.6:.75}))}
+  return mw*(H-tb-bb)}};
+L.A2={fam:'A',name:'A2 · Cantos',sub:'rosa do tamanho da lente, leituras nos cantos',rec:'2x2',
+ draw(c,W,H,big,N){const T=theme('A'),v=V(N),cx=W/2,R2=H/2-1.2;c.fillStyle=T.bg;c.fillRect(0,0,W,H);let area;
+  const p=big?.75:.5;
+  if(arcMode()){const cy=H-3.5,R=Math.min(H-8,W*.95);arcMap(c,{cx,cy,R,half:48,x0:0,y0:0,x1:W,y1:H,names:big},N,T,'A');area=W*H*.62}
+  else{const R=H/2-1.2,cy=H/2;rose(c,{cx,cy,R,lp:big?.6:.5},N,T);cdi(c,{cx,cy,R:R-1},N,T);brgMark(c,{cx,cy,R:R-1.5},N);acft(c,cx,cy,0,T,'A');area=Math.PI*R*R}
+  if(!N.ok)flag(c,cx,H/2+7);
+  lubber(c,cx,0);hdgBox(c,cx,arcMode()?.5:4,N,.75);
+  const pad=.8,corner=(x,y,al,cap,val,col)=>{if(big)read(c,x,y,cap,val,{al,col,p:.75});else{t(c,val,x,y,p,col||K.cream,al)}};
+  // corners: shade boxes for legibility
+  const cw=big?20:12.5,ch=big?10:4.6;c.fillStyle='rgba(19,22,29,.78)';[[0,0],[W-cw,0],[0,H-ch],[W-cw,H-ch]].forEach(([x,y])=>c.fillRect(x,y,cw,ch));
+  corner(pad,pad*.6,'l',big?'GS':null,big?v.g:v.g+'b/s');
+  if(big)corner(W-pad,pad*.6,'r','WPT',v.w,K.brass);else{corner(W-pad,pad*.6,'r',null,v.e,K.brass);if(N.fms&&!arcMode()){const ww=tw(v.w,.5)+2;c.fillStyle='rgba(19,22,29,.78)';c.fillRect(cx-ww/2,H/2+R2*.5,ww,4.6);t(c,v.w,cx,H/2+R2*.5+.6,.5,K.brass,'c')}}
+  corner(pad,H-ch+.6,'l',big?'DIST':null,big?v.d:v.d+'b');
+  if(big)corner(W-pad,H-ch+.6,'r','ETA',v.e);else corner(W-pad,H-ch+.6,'r',null,fD(S.range),K.muted);
+  return area}};
+L.B1={fam:'B',name:'B1 · Bitácula + tambores',sub:'mostrador redondo e tambores escuros para os números',
+ draw(c,W,H,big,N){const T=theme('B'),v=V(N);c.fillStyle=K.band;c.fillRect(0,0,W,H);const R=big?H/2-6:H/2-.5,cx=big?R+3:W/2,cy=H/2;
+  c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();c.fillStyle=T.bg;c.fillRect(0,0,W,H);
+  if(arcMode()){c.fillStyle=T.ring;c.fillRect(0,0,W,H);c.fillStyle=T.bg;c.beginPath();c.arc(cx,cy,R-3.5,0,7);c.fill();arcMap(c,{cx,cy:cy+R*.55,R:R*1.15,half:40,x0:0,y0:0,x1:W,y1:H},N,T,'B')}
+  else{rose(c,{cx,cy,R:R-.4,fill:T.ring,ringW:6,lp:.5},N,T);cdi(c,{cx,cy,R:R-7},N,T);acft(c,cx,cy,0,T,'B')}
+  c.restore();c.strokeStyle='#9E6947';c.lineWidth=.8;c.beginPath();c.arc(cx,cy,R-.3,0,7);c.stroke();lubber(c,cx,cy-R+.6);
+  if(!N.ok)flag(c,cx,cy+3);
+  const drum=(x,y,w,cap,val,col)=>{const p=Math.min(.75,(w-2.5)/(Math.max(3,val.length)*6-1));c.fillStyle=K.bezel;c.fillRect(x,y,w,7*p+2.4);c.strokeStyle='#9E6947';c.lineWidth=.5;c.strokeRect(x,y,w,7*p+2.4);t(c,val,x+w-1.2,y+1.2,p,col||K.cream,'r');if(cap)t(c,cap,x,y-4.2,.5,K.muted,'l')};
+  if(!big){drum(cx-7,cy-15,14,null,N.ok?f3(N.hdg):'---',N.ok?K.cream:K.amber);c.fillStyle=K.bezel;c.fillRect(cx-9,cy+6,18,10.4);c.strokeStyle='#9E6947';c.lineWidth=.5;c.strokeRect(cx-9,cy+6,18,10.4);t(c,v.d+'b',cx+7.8,cy+7,.6,K.cream,'r');t(c,v.e,cx+7.8,cy+12,.5,K.brass,'r')}
+  else{const x=2*R+7,w=W-x-1.5,rows=[['HDG',N.ok?f3(N.hdg):'---'],['DIST',v.d],['GS',v.g],['ETA',v.e,K.brass]],sp=(H-4)/rows.length;rows.forEach((r,i)=>drum(x,5+i*sp,w,r[0],r[1],r[2]));t(c,v.w,cx,cy+R*.45,.5,K.brass,'c')}
+  return Math.PI*(R-6)*(R-6)}};
+L.B2={fam:'B',name:'B2 · Meia-rosa',sub:'só a metade da frente da rosa, maior, e fileira de tambores',rec:null,
+ draw(c,W,H,big,N){const T=theme('B'),v=V(N),dr=big?14:11.5;c.fillStyle=T.bg;c.fillRect(0,0,W,H);
+  const cx=W/2,cy=H-dr-(big?4:3),R=Math.min(cy-1,W/2-1);
+  if(arcMode()){arcMap(c,{cx,cy,R,half:62,x0:0,y0:0,x1:W,y1:H-dr,names:big},N,T,'B')}
+  else{c.save();c.beginPath();c.rect(0,0,W,H-dr);c.clip();rose(c,{cx,cy,R,fill:T.ring,ringW:5,span:200,lp:big?.6:.5},N,T);c.fillStyle=T.bg;c.beginPath();c.arc(cx,cy,R-5,0,7);c.fill();
+   rose(c,{cx,cy,R,span:200,lp:big?.6:.5},N,T);cdi(c,{cx,cy,R:R-6,noTail:true},N,T);c.restore();acft(c,cx,cy,0,T,'B')}
+  if(!N.ok)flag(c,cx,cy-9);lubber(c,cx,cy-R);hdgBox(c,cx,cy-R+4.5,N,.75,'#9E6947');
+  c.fillStyle=K.band;c.fillRect(0,H-dr,W,dr);c.fillStyle='#9E6947';c.fillRect(0,H-dr,W,.5);
+  const cells=big?[['DIST',v.d+'b'],['GS',v.g+'b/s'],['ETA',v.e,K.brass],['WPT',v.w,K.brass]]:[['DIST',v.d],['ETA',v.e,K.brass],['GS',v.g]];const cw=W/cells.length;
+  cells.forEach((q,i)=>{const x=i*cw;if(i){c.fillStyle=K.rule;c.fillRect(x,H-dr+1,.5,dr-2)}read(c,x+cw/2,H-dr+1.3,q[0],q[1],{al:'c',col:q[2],p:Math.min(big?.75:.6,(cw-2)/(q[1].length*6-1))})});
+  return Math.PI*R*R/2}};
+L.C1={fam:'C',name:'C1 · Mapa + tiras',sub:'mapa quase cheio, tira de dados em cima e rótulos de tecla embaixo',
+ draw(c,W,H,big,N){const T=theme('C'),v=V(N),tb=big?9:7,bb=5;c.fillStyle=T.bg;c.fillRect(0,0,W,H);const cx=W/2;
+  if(arcMode()){const cy=H-bb-3,R=Math.min(H-tb-bb-4,W*.95);arcMap(c,{cx,cy,R,half:50,x0:0,y0:tb,x1:W,y1:H-bb,names:big},N,T,'C')}
+  else{const R=(H-tb-bb)/2-1,cy=(tb+H-bb)/2;rose(c,{cx,cy,R,fill:'#20232A',cardCol:K.brass},N,T);cdi(c,{cx,cy,R,col:K.blue},N,T);brgMark(c,{cx,cy,R:R-1.5},N);acft(c,cx,cy,0,T,'C')}
+  if(!N.ok)flag(c,cx,H/2);
+  c.fillStyle='rgba(19,22,29,.9)';c.fillRect(0,0,W,tb);c.fillRect(0,H-bb,W,bb);c.fillStyle=K.rule;c.fillRect(0,tb,W,.5);c.fillRect(0,H-bb,W,.5);
+  hdgBox(c,cx,big?1:.3,N,big?.75:.6,K.cream);
+  if(!big){t(c,'GS',1,.8,.5,K.muted,'l');t(c,v.g,1,4.1,.4,K.cream,'l');t(c,v.d,W-1,.8,.5,K.cream,'r');t(c,v.e,W-1,4.1,.4,K.brass,'r')}
+  else{read(c,1.2,.4,'GS',v.g,{p:.6});read(c,12,.4,'ETA',v.e,{p:.6,col:K.brass});read(c,W-1.2,.4,v.w,v.d+'b',{al:'r',capCol:K.brass,p:.6})}
+  if(arcMode())t(c,fD(S.range),1.2,tb+1.5,.5,K.muted,'l');
+  ['MODE','RNG-','RNG+','TAWS'].forEach((l,i)=>t(c,l,W/8*(2*i+1),H-bb+1,big?.5:.42,i===3&&S.taws?K.green:K.muted,'c'));
+  return W*(H-tb-bb)}};
+L.C2={fam:'C',name:'C2 · Mapa + painel',sub:'2×2: linha de dados em rodízio; 3×3: painel lateral fixo',rec:'3x3',
+ draw(c,W,H,big,N){const T=theme('C'),v=V(N);c.fillStyle=T.bg;c.fillRect(0,0,W,H);const pw=big?27:0,mw=W-pw,cx=mw/2,bl=big?0:7.5;
+  if(arcMode()){const cy=H-bl-3.5,R=Math.min(H-bl-6,mw*.95);arcMap(c,{cx,cy,R,half:48,x0:0,y0:0,x1:mw,y1:H-bl,names:big},N,T,'C')}
+  else{const R=Math.min(mw,H-bl)/2-1,cy=(H-bl)/2;rose(c,{cx,cy,R,fill:'#20232A',cardCol:K.brass,lp:big?.6:.5},N,T);cdi(c,{cx,cy,R,col:K.blue},N,T);brgMark(c,{cx,cy,R:R-1.5},N);acft(c,cx,cy,0,T,'C')}
+  if(!N.ok)flag(c,cx,H/2);
+  if(!big){const ph=Math.floor(performance.now()/2500)%4,items=[['DIST',v.d+'b'],['ETA',v.e],['GS',v.g+'b/s'],['WPT',v.w]];const it=items[ph];
+   c.fillStyle='rgba(19,22,29,.92)';c.fillRect(0,H-bl,W,bl);c.fillStyle=K.rule;c.fillRect(0,H-bl,W,.5);
+   t(c,it[0],1.2,H-bl+2.2,.5,K.muted,'l');t(c,it[1],W-1.2,H-bl+1.3,.75,it[0]==='WPT'?K.brass:K.cream,'r');
+   for(let i=0;i<4;i++){c.fillStyle=i===ph?K.brass:'#3A3F50';c.fillRect(13+i*2,H-bl+3.2,1,1)}
+   c.fillStyle='rgba(19,22,29,.7)';c.fillRect(cx-8,0,16,7.6);hdgBox(c,cx,.4,N,.75,K.cream)}
+  else{c.fillStyle=K.band;c.fillRect(mw,0,pw,H);c.fillStyle=K.rule;c.fillRect(mw,0,.5,H);
+   hdgBox(c,mw+pw/2,1,N,.75,K.cream);t(c,v.w,mw+pw/2,10,.6,K.brass,'c');
+   const rows=[['BRG',v.b],['DST',v.d],['GS',v.g],['ETA',v.e],['XTK',v.x]],y0=17,sp=(H-y0-(arcMode()?6:1))/rows.length;
+   rows.forEach((r,i)=>inline(c,mw+1.5,y0+i*sp,pw-3,r[0],r[1],K.cream,.6));
+   if(arcMode())t(c,fD(S.range),mw+pw/2,H-4.5,.5,K.muted,'c')}
+  return big?mw*H:W*(H-bl)}};
+const ORDER=['A1','A2','B1','B2','C1','C2'];
+
+const COV={ // field: [2x2,3x3] ; y sempre, r rodízio, m símbolo, - ausente
+ A1:{HDG:'yy',WPT:'yy',BRG:'my',DIST:'yy',GS:'-y',ETA:'yy',XTK:'-y',CDI:'yy'},
+ A2:{HDG:'yy',WPT:'yy',BRG:'mm',DIST:'yy',GS:'yy',ETA:'yy',XTK:'--',CDI:'yy'},
+ B1:{HDG:'yy',WPT:'-y',BRG:'mm',DIST:'yy',GS:'-y',ETA:'yy',XTK:'--',CDI:'yy'},
+ B2:{HDG:'yy',WPT:'-y',BRG:'mm',DIST:'yy',GS:'yy',ETA:'yy',XTK:'--',CDI:'yy'},
+ C1:{HDG:'yy',WPT:'my',BRG:'mm',DIST:'yy',GS:'yy',ETA:'yy',XTK:'--',CDI:'yy'},
+ C2:{HDG:'yy',WPT:'ry',BRG:'my',DIST:'ry',GS:'ry',ETA:'ry',XTK:'-y',CDI:'yy'}};
+const NOTES={
+ A1:['<b>Ganho</b> faixas de 9 para 7 DP; no 3×3 a coluna traz WPT, BRG, DIST, GS e ETA, e a faixa de baixo mostra o XTK.','<b>Custo</b> ainda perde 29% do 2×2 para as faixas; GS só no 3×3.'],
+ A2:['<b>Ganho</b> rosa com raio de 23 DP no 2×2 (era 13,5): seta de curso e CDI quase dobram. Os cinco números aparecem.','<b>Custo</b> valores dos cantos em 0,5 DP no 2×2; o fundo dos cantos escurece para ler sobre o azul de dia.'],
+ B1:['<b>Ganho</b> tambores escuros leem igual de dia e de noite; no 3×3 a coluna de tambores tem largura de verdade.','<b>Custo</b> o anel de pergaminho come 6 DP de raio; sem XTK numérico.'],
+ B2:['<b>Ganho</b> só a frente da rosa, com raio maior: a escala de proa fica 40% maior. Fileira de tambores na largura toda.','<b>Custo</b> sem a cauda da seta de curso; atrás da aeronave não aparece nada.'],
+ C1:['<b>Ganho</b> tiras finas (7 e 5 DP); rótulos das teclas ficam onde o dedo vai.','<b>Custo</b> no 2×2 os valores de cima caem para 0,4 DP; nome do waypoint só no mapa.'],
+ C2:['<b>Ganho</b> 3×3 com painel de 6 campos fixos e mapa limpo; 2×2 com mapa quase cheio.','<b>Custo</b> no 2×2 DIST, ETA, GS e WPT se revezam a cada 2,5 s: bom para caber, ruim para olhada rápida.']};
+
+/* ---------- render ---------- */
+const dims=(id,size)=>{if(size==='2x2')return[48,48];const f=L[id].fam;if(S.grid3==='old')return f==='C'?[64,48]:[58,48];return f==='C'?[72,54]:[72,60]};
+const off=document.createElement('canvas');
+function render(cv,id,size,N){const[Wd,Hd]=dims(id,size);const w=S.small?Wd*3:cv.parentElement.clientWidth;if(!w)return null;
+ const dpr=Math.min(2,window.devicePixelRatio||1),h=Math.round(w*Hd/Wd);cv.style.width=w+'px';cv.style.height=h+'px';const W=Math.round(w*dpr),H=Math.round(h*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ MINP=1;let area;const c=cv.getContext('2d');
+ if(S.px){off.width=Wd*2;off.height=Hd*2;const o=off.getContext('2d');o.setTransform(2,0,0,2,0,0);area=L[id].draw(o,Wd,Hd,size==='3x3',N);c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.drawImage(off,0,0,W,H);
+  const s=H/Hd;if(s>=5){c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=1;c.beginPath();for(let i=1;i<Wd;i++){c.moveTo(i*s,0);c.lineTo(i*s,H)}for(let j=1;j<Hd;j++){c.moveTo(0,j*s);c.lineTo(W,j*s)}c.stroke()}}
+ else{const s=H/Hd;c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,Wd,Hd);area=L[id].draw(c,Wd,Hd,size==='3x3',N)}
+ c.setTransform(1,0,0,1,0,0);c.strokeStyle=K.bezel;c.lineWidth=Math.max(1,H/Hd);c.strokeRect(0,0,W,H);
+ return{frac:Math.min(1,area/(Wd*Hd)),minp:MINP,dim:Wd+'×'+Hd}}
+
+/* ---------- build ---------- */
+const famInfo={A:['Família A · Gêmeo','fitas e cores do Attitude Indicator'],B:['Família B · Bitácula','pergaminho, latão e tambores'],C:['Família C · Vidro','mapa escuro, rota azul, teclas']};
+$('#fams').innerHTML=['A','B','C'].map(f=>`<div class="fam"><h2>${famInfo[f][0]} <span>${famInfo[f][1]}</span></h2><div class="grid2">${ORDER.filter(id=>L[id].fam===f).map(id=>{const l=L[id];
+ return`<article class="card" id="card-${id}"><div class="hd"><h3>${l.name}</h3>${l.rec?`<span class="rec">Recomendado no ${l.rec==='2x2'?'2×2':'3×3'}</span>`:''}</div><p class="note">${l.sub}</p>
+ <div class="duo"><figure><canvas class="disp" id="c2-${id}"></canvas><figcaption id="s2-${id}">2×2</figcaption></figure><figure><canvas class="disp" id="c3-${id}"></canvas><figcaption id="s3-${id}">3×3</figcaption></figure></div>
+ <ul class="pts">${NOTES[id].map(n=>`<li>${n}</li>`).join('')}</ul></article>`}).join('')}</div></div>`).join('');
+const opts=ORDER.map(id=>`<option value="${id}">${L[id].name}</option>`).join('');$('#selL').innerHTML=opts;$('#selR').innerHTML=opts;$('#selL').value=S.L;$('#selR').value=S.R;
+$('#selL').onchange=e=>S.L=e.target.value;$('#selR').onchange=e=>S.R=e.target.value;
+
+const sym={y:'<span class="y">●</span>',r:'<span class="r">↻</span>',m:'<span class="n">○</span>','-':'<span class="n">—</span>'};
+const F=['HDG','WPT','BRG','DIST','GS','ETA','XTK','CDI'];
+$('#covTable').innerHTML=`<thead><tr><th>Layout</th>${F.map(f=>`<th>${f}<br><span class="note">2×2 · 3×3</span></th>`).join('')}</tr></thead><tbody>${ORDER.map(id=>`<tr><td>${L[id].name}</td>${F.map(f=>`<td class="c">${sym[COV[id][f][0]]} ${sym[COV[id][f][1]]}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+function syncSeg(){$$('.seg[data-k]').forEach(g=>{const k=g.dataset.k;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(S[k])===b.dataset.v)))})}
+$$('.seg[data-k] button').forEach(b=>b.onclick=()=>{S[b.parentElement.dataset.k]=b.dataset.v;syncSeg();areaBars()});
+const bindAll=(sel,ev,fn)=>$$(sel).forEach(el=>el.addEventListener(ev,e=>{fn(e);$$(sel).forEach(o=>{if(o!==e.target){if(o.type==='checkbox')o.checked=e.target.checked;else o.value=e.target.value}})}));
+bindAll('.selState','change',e=>S.state=e.target.value);bindAll('.chkTaws','change',e=>S.taws=e.target.checked);
+bindAll('.chkPx','change',e=>{S.px=e.target.checked;$$('canvas.disp').forEach(c=>c.classList.toggle('px',S.px))});
+bindAll('.chkSmall','change',e=>{S.small=e.target.checked;$('#fams').classList.toggle('small',S.small)});
+syncSeg();
+
+function areaBars(){const N=nav(),cv=document.createElement('canvas');cv.width=10;cv.height=10;const mode=S.mode,g=S.grid3;S.mode='ROSE';S.grid3='const';
+ const rows=ORDER.map(id=>{const out=[];['2x2','3x3'].forEach(sz=>{const[Wd,Hd]=dims(id,sz);const c=cv.getContext('2d');out.push(Math.min(1,L[id].draw(c,Wd,Hd,sz==='3x3',N)/(Wd*Hd)))});return[id,out]});S.mode=mode;S.grid3=g;
+ $('#areaBars').innerHTML=rows.map(([id,o])=>`<div class="barrow"><span>${id} 2×2</span><span class="t"><i style="width:${Math.round(o[0]*100)}%"></i></span><span>${Math.round(o[0]*100)}%</span></div><div class="barrow"><span>${id} 3×3</span><span class="t"><i style="width:${Math.round(o[1]*100)}%;background:#9E6947"></i></span><span>${Math.round(o[1]*100)}%</span></div>`).join('')+'<p class="note">Rosa: área do círculo útil; ARC e mapa: retângulo livre de faixas e painéis.</p>'}
+areaBars();
+
+const TABS=['layouts','lado','orcamento','recomendacao'];
+function route(){const h=location.hash.slice(1),tb=TABS.includes(h)?h:'layouts';TABS.forEach(x=>$('#t-'+x).classList.toggle('on',x===tb));$$('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+tb?'page':'false'))}
+window.addEventListener('hashchange',route);route();
+
+const pct=v=>Math.round(v*100)+'%',fp=v=>String(Math.round(v*100)/100).replace('.',',');
+let last=performance.now(),acc=1;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;step(dt);acc+=dt;
+ if(acc>.06){acc=0;const N=nav(),tab=TABS.find(x=>$('#t-'+x).classList.contains('on'));
+  if(tab==='layouts')ORDER.forEach(id=>['2x2','3x3'].forEach(sz=>{const k=sz==='2x2'?'2':'3';const r=render($(`#c${k}-${id}`),id,sz,N);if(r)$(`#s${k}-${id}`).textContent=`${sz.replace('x','×')} · ${r.dim} DP · mapa ${pct(r.frac)} · fonte mín. ${fp(r.minp)} DP`}));
+  if(tab==='lado')[['#cvL','#capL',S.L],['#cvR','#capR',S.R]].forEach(([cv,cap,id])=>{const r=render($(cv),id,S.sideSize,N);if(r)$(cap).textContent=`${L[id].name} · ${S.sideSize.replace('x','×')} · ${r.dim} DP · mapa ${pct(r.frac)} · fonte mín. ${fp(r.minp)} DP`})}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
