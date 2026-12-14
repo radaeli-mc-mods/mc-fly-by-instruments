@@ -102,6 +102,22 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     /** Joined-panel cache, owned by TablePanel.of. */
     TablePanel panel;
     int panelVersion = -1;
+    /** Ball-joint tilt of the panel this table belongs to (every member carries the same). */
+    private final PanelTiltState tiltState = new PanelTiltState();
+
+    public PanelTiltState tiltState() { return tiltState; }
+
+    /** The collision of a tilted table: its tilted slab inside its own cell. */
+    public net.minecraft.world.phys.shapes.VoxelShape tiltCollision() {
+        return tiltState.collision(getBlockState().getValue(ModularTableBaseBlock.FACING), worldPosition);
+    }
+
+    /** Sets the panel tilt of this table (the server does it for every member at once) and sends it. */
+    void applyTilt(PanelTilt target, long now, long signature, java.util.List<BlockPos> holders) {
+        tiltState.set(target, now, signature, holders, worldPosition);
+        setChanged();
+        syncClient();
+    }
     private int footprintVersion = -1;
 
     public ModularTableBlockEntity(BlockPos pos, BlockState state) {
@@ -1416,6 +1432,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         table.sampleGauges(level, now, false);
         table.tickInputModules(now);
         var panel = TablePanel.of(table);
+        PanelTiltControl.tick(level, table, panel, now);
         panel.tickAlerts(table, now, interval, () -> sampleGpwsAlerts(level, panel),
                 (owner, module, severity) -> PanelAudio.play(level, owner, module, severity, module.buzzerVolume()));
         int version = TablePanel.version(level);
@@ -1774,6 +1791,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         var signals = new CompoundTag();
         testSignals.forEach(signals::putDouble);
         tag.put("TestSignals", signals);
+        tiltState.save(tag);
     }
 
     @Override
@@ -1972,7 +1990,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                         entry.getInt("Severity")));
             }
         }
+        tiltState.load(tag);
         if (level != null && !level.isClientSide) refreshLinkBridge();
+        if (level != null && level.isClientSide) TiltedTables.track(this);
     }
 
     @Override
@@ -2055,6 +2075,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         requestModelDataUpdate();
         TablePanel.invalidate(level);
         FmsModuleIndex.register(this);
+        if (level != null && level.isClientSide) TiltedTables.track(this);
         sampleFmsSignals(false);
         refreshLinkBridge();
     }

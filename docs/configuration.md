@@ -44,6 +44,10 @@ wireBlocksPerItem = 8
 #Whether silencing a panel also mutes the spoken PULL UP of the Aural Warning Module.
 #Real aircraft keep calling PULL UP while it holds, so the default is false.
 calloutSilenceMutesPullUp = false
+#Steepest tilt a Table Holder ball joint may give a panel, in degrees (floored to 5-degree steps).
+# Default: 45
+# Range: 0 ~ 75
+tableTiltMaxDegrees = 45
 ```
 
 | Key | Type | Default | Accepted values (inclusive) | Effect |
@@ -57,6 +61,7 @@ calloutSilenceMutesPullUp = false
 | `wireMaxPoints` | Integer | 32 | 2–128 | Maximum points in a wire route, including both ends. |
 | `wireBlocksPerItem` | Integer | 8 | 1–64 | Wire length per item, in blocks; item cost rounds up. |
 | `calloutSilenceMutesPullUp` | Boolean | false | true/false | When true, silencing a panel also mutes the spoken PULL UP of its Aural Warning Module; by default PULL UP keeps speaking. |
+| `tableTiltMaxDegrees` | Integer | 45 | 0–75 | Steepest tilt of a panel on Table Holders, in degrees; floored to 5-degree steps, 0 turns the ball joint off. A lower value levels panels tilted past it. |
 
 All keys are top-level integers except `calloutSilenceMutesPullUp`, a boolean. There are no groups, lists, string identifiers or enum values in this file. No separate client/common configuration file is registered by the mod.
 
@@ -110,6 +115,10 @@ wireBlocksPerItem = 8
 #Whether silencing a panel also mutes the spoken PULL UP of the Aural Warning Module.
 #Real aircraft keep calling PULL UP while it holds, so the default is false.
 calloutSilenceMutesPullUp = false
+#Steepest tilt a Table Holder ball joint may give a panel, in degrees (floored to 5-degree steps).
+# Default: 45
+# Range: 0 ~ 75
+tableTiltMaxDegrees = 45
 ```
 
 | Chave | Tipo | Padrão | Valores aceitos (inclusivos) | Efeito |
@@ -123,6 +132,7 @@ calloutSilenceMutesPullUp = false
 | `wireMaxPoints` | Inteiro | 32 | 2–128 | Máximo de pontos num fio, incluindo as duas extremidades. |
 | `wireBlocksPerItem` | Inteiro | 8 | 1–64 | Comprimento de fio por item, em blocos; custo arredondado para cima. |
 | `calloutSilenceMutesPullUp` | Booleano | false | true/false | Com true, silenciar um painel também cala o PULL UP falado do Aural Warning Module; no padrão o PULL UP continua falando. |
+| `tableTiltMaxDegrees` | Inteiro | 45 | 0–75 | Inclinação máxima de um painel em Table Holders, em graus; arredondada para baixo em passos de 5°, 0 desliga a junta. Um valor menor nivela os painéis inclinados além dele. |
 
 Todas as chaves são inteiros no nível principal, menos `calloutSilenceMutesPullUp`, que é booleana. Não há grupos, listas, identificadores de texto ou enums neste arquivo. O mod não registra arquivo separado de configuração de cliente/comum.
 

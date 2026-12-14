@@ -21,14 +21,14 @@ class TableHolderBlockTest {
     }
 
     @Test
-    void shapeIsTheUnionOfTheThreePartsInEveryFacingAsTheReadmeTabulates() {
+    void shapeIsTheUnionOfTheFivePartsInEveryFacingAsTheReadmeTabulates() {
         var readme = java.util.Map.of(
-                Direction.UP, expected(new int[]{0, 0, 0, 16, 8, 16}, new int[]{4, 8, 4, 12, 13, 12}, new int[]{2, 13, 2, 14, 16, 14}),
-                Direction.DOWN, expected(new int[]{0, 8, 0, 16, 16, 16}, new int[]{4, 3, 4, 12, 8, 12}, new int[]{2, 0, 2, 14, 3, 14}),
-                Direction.NORTH, expected(new int[]{0, 0, 8, 16, 16, 16}, new int[]{4, 4, 3, 12, 12, 8}, new int[]{2, 2, 0, 14, 14, 3}),
-                Direction.SOUTH, expected(new int[]{0, 0, 0, 16, 16, 8}, new int[]{4, 4, 8, 12, 12, 13}, new int[]{2, 2, 13, 14, 14, 16}),
-                Direction.WEST, expected(new int[]{8, 0, 0, 16, 16, 16}, new int[]{3, 4, 4, 8, 12, 12}, new int[]{0, 2, 2, 3, 14, 14}),
-                Direction.EAST, expected(new int[]{0, 0, 0, 8, 16, 16}, new int[]{8, 4, 4, 13, 12, 12}, new int[]{13, 2, 2, 16, 14, 14}));
+                Direction.UP, expected(new int[]{0, 0, 0, 16, 8, 16}, new int[]{6, 8, 6, 10, 10, 10}, new int[]{5, 10, 5, 11, 12, 11}, new int[]{4, 12, 4, 12, 15, 12}, new int[]{2, 15, 2, 14, 16, 14}),
+                Direction.DOWN, expected(new int[]{0, 8, 0, 16, 16, 16}, new int[]{6, 6, 6, 10, 8, 10}, new int[]{5, 4, 5, 11, 6, 11}, new int[]{4, 1, 4, 12, 4, 12}, new int[]{2, 0, 2, 14, 1, 14}),
+                Direction.NORTH, expected(new int[]{0, 0, 8, 16, 16, 16}, new int[]{6, 6, 6, 10, 10, 8}, new int[]{5, 5, 4, 11, 11, 6}, new int[]{4, 4, 1, 12, 12, 4}, new int[]{2, 2, 0, 14, 14, 1}),
+                Direction.SOUTH, expected(new int[]{0, 0, 0, 16, 16, 8}, new int[]{6, 6, 8, 10, 10, 10}, new int[]{5, 5, 10, 11, 11, 12}, new int[]{4, 4, 12, 12, 12, 15}, new int[]{2, 2, 15, 14, 14, 16}),
+                Direction.WEST, expected(new int[]{8, 0, 0, 16, 16, 16}, new int[]{6, 6, 6, 8, 10, 10}, new int[]{4, 5, 5, 6, 11, 11}, new int[]{1, 4, 4, 4, 12, 12}, new int[]{0, 2, 2, 1, 14, 14}),
+                Direction.EAST, expected(new int[]{0, 0, 0, 8, 16, 16}, new int[]{8, 6, 6, 10, 10, 10}, new int[]{10, 5, 5, 12, 11, 11}, new int[]{12, 4, 4, 15, 12, 12}, new int[]{15, 2, 2, 16, 14, 14}));
         for (Direction facing : Direction.values()) {
             var state = holder(facing);
             var outline = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
@@ -37,6 +37,18 @@ class TableHolderBlockTest {
             assertFalse(Shapes.joinIsNotEmpty(
                     state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty()), outline,
                     net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME), "collision equals the outline " + facing);
+        }
+    }
+
+    @Test
+    void aTiltedHolderKeepsOnlyItsFootToPickAndCollide() {
+        for (Direction facing : Direction.values()) {
+            var state = holder(facing).setValue(TableHolderBlock.TILTED, true);
+            var foot = TableHolderBlock.footShape(facing);
+            assertFalse(Shapes.joinIsNotEmpty(state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), foot,
+                    net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME), "outline " + facing);
+            var bounds = foot.bounds();
+            assertEquals(8 / 16.0, bounds.max(facing.getAxis()) - bounds.min(facing.getAxis()), 1e-9, "half a block tall");
         }
     }
 
