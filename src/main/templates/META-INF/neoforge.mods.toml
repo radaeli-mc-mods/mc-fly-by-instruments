@@ -12,6 +12,9 @@ ${mod_description}
 This initial scaffold intentionally does not implement GPWS features yet.
 '''
 
+[[mixins]]
+config="${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

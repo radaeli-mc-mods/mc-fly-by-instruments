@@ -14,6 +14,7 @@ import com.radaeli.aeronauticsflybyinstruments.panel.ModuleRotation;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelInputData;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltFrame;
 import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.client.Minecraft;
@@ -105,16 +106,54 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         blocks = context.getBlockRenderDispatcher();
     }
 
-    /** Modules may run up to one table past this one, so do not cull them with the block. */
+    /**
+     * Modules may run up to one table past this one, so do not cull them with the block. A tilted table also covers
+     * where the tilt puts it and its holder.
+     */
     @Override
     public AABB getRenderBoundingBox(ModularTableBlockEntity table) {
-        return new AABB(table.getBlockPos()).inflate(1);
+        var box = new AABB(table.getBlockPos()).inflate(1);
+        var state = table.getBlockState();
+        if (!state.getValue(ModularTableBaseBlock.TILTED)) return box;
+        var frame = table.tiltState().target(state.getValue(ModularTableBaseBlock.FACING), table.getBlockPos());
+        var cell = new AABB(table.getBlockPos());
+        for (int corner = 0; corner < 8; corner++) {
+            var point = frame.apply(new Vec3((corner & 1) == 0 ? cell.minX : cell.maxX,
+                    (corner & 2) == 0 ? cell.minY : cell.maxY, (corner & 4) == 0 ? cell.minZ : cell.maxZ));
+            box = box.minmax(new AABB(point, point).inflate(1));
+        }
+        return box;
+    }
+
+    /** Set while the tilt screen draws its preview: the frame to draw the table in, body and holder included. */
+    private static PanelTiltFrame previewFrame;
+
+    /** Draws {@code table} as the tilt screen shows it: body, modules and the ball joint of its holder in {@code frame}. */
+    void renderPreview(ModularTableBlockEntity table, PanelTiltFrame frame, float partialTick, PoseStack poses,
+                       MultiBufferSource buffers, int light, int overlay) {
+        previewFrame = frame;
+        try {
+            render(table, partialTick, poses, buffers, light, overlay);
+        } finally {
+            previewFrame = null;
+        }
     }
 
     @Override
     public void render(ModularTableBlockEntity table, float partialTick, PoseStack poses,
                        MultiBufferSource buffers, int light, int overlay) {
-        var facing = table.getBlockState().getValue(ModularTableBaseBlock.FACING);
+        var state = table.getBlockState();
+        var facing = state.getValue(ModularTableBaseBlock.FACING);
+        PanelTiltFrame frame = previewFrame;
+        if (frame == null && state.getValue(ModularTableBaseBlock.TILTED) && table.getLevel() != null) {
+            frame = table.tiltState().frame(facing, table.getBlockPos(), table.getLevel().getGameTime() + partialTick);
+        }
+        if (frame != null) {
+            poses.pushPose();
+            poses.mulPose(frame.local(table.getBlockPos()));
+            renderBody(table, state, poses, buffers, light, overlay);
+            TiltPicking.outline(table, poses, buffers);
+        }
         poses.pushPose();
         orient(poses, facing);
         for (var module : table.grid().modules()) {
@@ -210,6 +249,86 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
             }
         }
         highlightCopycatPart(table, facing, poses, buffers, light, overlay);
+        poses.popPose();
+        if (frame != null) {
+            poses.popPose();
+            renderJoint(table, frame, facing, poses, buffers, light, overlay);
+        }
+    }
+
+    /** The table's own block model, drawn here while the block is in the tilted state (its chunk model is off). */
+    private void renderBody(ModularTableBlockEntity table, BlockState state, PoseStack poses, MultiBufferSource buffers,
+                            int light, int overlay) {
+        var resting = state.setValue(ModularTableBaseBlock.TILTED, false);
+        var model = blocks.getBlockModel(resting);
+        var level = table.getLevel();
+        var data = level == null ? table.getModelData()
+                : model.getModelData(level, table.getBlockPos(), resting, table.getModelData());
+        var random = RandomSource.create(42);
+        for (var renderType : model.getRenderTypes(resting, random, data)) {
+            blocks.getModelRenderer().renderModel(poses.last(),
+                    buffers.getBuffer(net.neoforged.neoforge.client.RenderTypeHelper.getEntityRenderType(renderType, false)),
+                    resting, model, 1f, 1f, 1f, light, overlay, data, renderType);
+        }
+    }
+
+    /**
+     * The ball joint of the holder carrying this table: the socket cup (collar) and flange turn with the panel about the
+     * ball's centre, the ball rides the rod's end, the sleeve and the telescopic rod reach from the foot to the ball.
+     */
+    private void renderJoint(ModularTableBlockEntity table, PanelTiltFrame frame, Direction facing, PoseStack poses,
+                             MultiBufferSource buffers, int light, int overlay) {
+        var tablePos = table.getBlockPos();
+        var holder = ModularTableBaseBlock.support(table.getBlockState(), tablePos);
+        if (!frame.holders().contains(holder)) return;
+        var offset = Vec3.atLowerCornerOf(holder.subtract(tablePos));
+        var base = Vec3.atLowerCornerOf(holder);
+        var models = Minecraft.getInstance().getModelManager();
+        var buffer = buffers.getBuffer(Sheets.cutoutBlockSheet());
+
+        poses.pushPose();
+        poses.mulPose(frame.local(tablePos));
+        poses.translate(offset.x, offset.y, offset.z);
+        orient(poses, facing);
+        blocks.getModelRenderer().renderModel(poses.last(), buffer, null, models.getModel(TableHolderModels.HEAD),
+                1f, 1f, 1f, light, overlay);
+        poses.popPose();
+
+        var ballRest = frame.ballRest(holder).subtract(base);
+        var ball = frame.ball(holder).subtract(base);
+        var rod = frame.rod(holder);
+        var normal = PanelTiltFrame.normal(facing);
+        var lean = new org.joml.Quaternionf().rotationTo((float) normal.x, (float) normal.y, (float) normal.z,
+                (float) rod.x, (float) rod.y, (float) rod.z);
+
+        // The ball sits on the rod's end: it follows the panel's ball point and leans with the rod. The cup turns
+        // about the same centre, its rim there, so the two always overlap.
+        poses.pushPose();
+        poses.translate(offset.x + ball.x, offset.y + ball.y, offset.z + ball.z);
+        poses.mulPose(lean);
+        poses.translate(-ballRest.x, -ballRest.y, -ballRest.z);
+        orient(poses, facing);
+        blocks.getModelRenderer().renderModel(poses.last(), buffer, null, models.getModel(TableHolderModels.BALL),
+                1f, 1f, 1f, light, overlay);
+        poses.popPose();
+
+        var foot = frame.footTop(holder).subtract(base);
+        poses.pushPose();
+        poses.translate(offset.x + foot.x, offset.y + foot.y, offset.z + foot.z);
+        poses.mulPose(lean);
+        poses.translate(-foot.x, -foot.y, -foot.z);
+        orient(poses, facing);
+        blocks.getModelRenderer().renderModel(poses.last(), buffer, null, models.getModel(TableHolderModels.SLEEVE),
+                1f, 1f, 1f, light, overlay);
+        poses.popPose();
+
+        poses.pushPose();
+        poses.translate(offset.x + ball.x, offset.y + ball.y, offset.z + ball.z);
+        poses.mulPose(lean);
+        poses.translate(-ballRest.x, -ballRest.y, -ballRest.z);
+        orient(poses, facing);
+        blocks.getModelRenderer().renderModel(poses.last(), buffer, null, models.getModel(TableHolderModels.ROD),
+                1f, 1f, 1f, light, overlay);
         poses.popPose();
     }
 

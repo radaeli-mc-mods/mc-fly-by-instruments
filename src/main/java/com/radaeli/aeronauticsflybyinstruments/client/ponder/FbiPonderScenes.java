@@ -11,6 +11,7 @@ import com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorFeed.Statu
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.block.TableHolderBlock;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelTilt;
 import com.radaeli.aeronauticsflybyinstruments.block.AvionicsComputerBlock;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleData;
@@ -515,9 +516,46 @@ public final class FbiPonderScenes {
         node(s, u, onHolder, true, Direction.SOUTH); node(s, u, onComputer, true, Direction.WEST);
         route(s, onHolder, onComputer);
         say(s, "table_holder.network", onHolder, PonderPalette.OUTPUT);
+        // The ball joint: an empty hand opens the tilt screen, the whole panel turns on the holder.
+        BlockPos[] panel = {left, mid, right};
+        click(s, holder, null, false);
+        say(s, "table_holder.tilt", holder);
+        // The face turns north: the south edge rises, clear of the Wire Connector on the holder's south face.
+        tilt(s, panel, holder, 0, 30);
+        say(s, "table_holder.tilt_panel", mid);
+        say(s, "table_holder.tilt_level", mid, PonderPalette.RED);
+        tilt(s, panel, holder, 30, 0);
         click(s, holder, "create:wrench", false);
         say(s, "table_holder.wrench", holder);
         end(s);
+    }
+    /**
+     * Turns the panel of {@code tables} on {@code holder} from one disc y to another in 5-degree steps (the face turns
+     * north for positive y). Each step is set already settled, so the scene does not depend on the Ponder level's clock.
+     */
+    private static void tilt(SceneBuilder s, BlockPos[] tables, BlockPos holder, int from, int to) {
+        if (from == 0) tilted(s, tables, holder, true);
+        int step = Integer.signum(to - from) * PanelTilt.STEP;
+        for (int y = from + step; ; y += step) {
+            int angle = y;
+            for (BlockPos table : tables) {
+                s.world().modifyBlockEntity(table, ModularTableBlockEntity.class, t -> {
+                    long settled = t.getLevel() == null ? 0 : t.getLevel().getGameTime() - PanelTilt.ANIMATION_TICKS;
+                    t.tiltState().set(new PanelTilt(0, angle), settled, 0, java.util.List.of(holder), t.getBlockPos());
+                });
+            }
+            s.idle(2);
+            if (y == to) break;
+        }
+        if (to == 0) tilted(s, tables, holder, false);
+        s.idle(10);
+    }
+    /** The tilted state: the tables' block models off (their renderer draws them), the holder down to its foot. */
+    private static void tilted(SceneBuilder s, BlockPos[] tables, BlockPos holder, boolean on) {
+        for (BlockPos table : tables) {
+            s.world().modifyBlock(table, state -> state.setValue(ModularTableBaseBlock.TILTED, on), false);
+        }
+        s.world().modifyBlock(holder, state -> state.setValue(TableHolderBlock.TILTED, on), false);
     }
     private static void alerts(SceneBuilder s, SceneBuildingUtil u) {
         begin(s); cabin(s, u);

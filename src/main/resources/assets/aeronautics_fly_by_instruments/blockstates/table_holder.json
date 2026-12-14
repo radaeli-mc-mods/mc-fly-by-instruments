@@ -1,28 +1,54 @@
 {
   "variants": {
-    "facing=up": {
+    "facing=up,tilted=false": {
       "model": "aeronautics_fly_by_instruments:block/table_holder"
     },
-    "facing=down": {
+    "facing=up,tilted=true": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder_foot"
+    },
+    "facing=down,tilted=false": {
       "model": "aeronautics_fly_by_instruments:block/table_holder",
       "x": 180
     },
-    "facing=north": {
+    "facing=down,tilted=true": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder_foot",
+      "x": 180
+    },
+    "facing=north,tilted=false": {
       "model": "aeronautics_fly_by_instruments:block/table_holder",
       "x": 90
     },
-    "facing=south": {
+    "facing=north,tilted=true": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder_foot",
+      "x": 90
+    },
+    "facing=south,tilted=false": {
       "model": "aeronautics_fly_by_instruments:block/table_holder",
       "x": 90,
       "y": 180
     },
-    "facing=west": {
+    "facing=south,tilted=true": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder_foot",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,tilted=false": {
       "model": "aeronautics_fly_by_instruments:block/table_holder",
       "x": 90,
       "y": 270
     },
-    "facing=east": {
+    "facing=west,tilted=true": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder_foot",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,tilted=false": {
       "model": "aeronautics_fly_by_instruments:block/table_holder",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,tilted=true": {
+      "model": "aeronautics_fly_by_instruments:block/table_holder_foot",
       "x": 90,
       "y": 90
     }

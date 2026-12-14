@@ -16,16 +16,25 @@ import static com.radaeli.aeronauticsflybyinstruments.sensor.SensorModelChecks.*
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Table Holder (v0.5.0-beta.6): iron foot with data sockets, brass neck, iron mounting flange under the table
- * (blockbench/table-holder/README.md). The parts and socket height are the asset contract; TableHolderBlock exposes
- * them and builds its VoxelShape and CableSocketProvider from them (TableHolderBlockTest).
+ * Table Holder (v0.5.0-beta.6, ball joint since v0.6.0-beta.2): iron foot with data sockets, iron sleeve, brass ball,
+ * iron socket collar and mounting flange under the table (blockbench/table-holder/README.md). The parts and socket
+ * height are the asset contract; TableHolderBlock exposes them and builds its VoxelShape and CableSocketProvider from
+ * them (TableHolderBlockTest); PanelTiltFrame pivots on the ball's centre and the foot's top.
  */
 class TableHolderAssetsTest {
     private static final String NS = "aeronautics_fly_by_instruments";
     private static final String ROOT = "/assets/" + NS + "/";
-    /** {inPlaneMin, inPlaneMax, heightMin, heightMax} in pixels, facing UP, square in the face plane. */
+    /** Model cubes {inPlaneMin, inPlaneMax, heightMin, heightMax} in pixels, facing UP, square in the face plane. */
     private static final Map<String, int[]> PARTS = Map.of(
-            "foot", TableHolderBlock.PARTS[0], "neck", TableHolderBlock.PARTS[1], "head", TableHolderBlock.PARTS[2]);
+            "foot", new int[]{0, 16, 0, 8}, "sleeve", new int[]{6, 10, 7, 12}, "ball", new int[]{5, 11, 10, 14},
+            "collar", new int[]{4, 12, 12, 15}, "head", new int[]{2, 14, 15, 16});
+    /** The telescopic rod: only in its part model, hidden inside the foot, sleeve and ball at rest. */
+    private static final int[] ROD = {7, 9, 0, 12};
+    /** Part models of the ball joint and their cubes (the table renderer draws them while the panel is tilted). */
+    private static final Map<String, Set<String>> PART_MODELS = Map.of(
+            "table_holder_foot", Set.of("foot"), "table_holder_sleeve", Set.of("sleeve"),
+            "table_holder_rod", Set.of("rod"), "table_holder_ball", Set.of("ball"),
+            "table_holder_head", Set.of("collar", "flange"));
     /** Side sockets sit this many pixels above the foot's base, centred in the face plane. */
     private static final int SOCKET_HEIGHT = TableHolderBlock.SOCKET_HEIGHT;
     /** Blockstate rotations, end-rod style (the wire nodes use the same). */
@@ -59,18 +68,51 @@ class TableHolderAssetsTest {
         var model = model("table_holder");
         assertEquals(Set.of(NS + ":block/table_holder"), textureIds(model));
         var elements = model.getAsJsonArray("elements");
-        assertEquals(PARTS.size(), elements.size(), "foot, neck and head: three cubes");
+        assertEquals(PARTS.size(), elements.size(), "foot, sleeve, ball, collar and flange: five cubes, no rod");
         for (var entry : PARTS.entrySet()) {
-            var cube = element(model, entry.getKey());
-            int[] p = entry.getValue();
-            assertArrayEquals(new double[]{p[0], p[2], p[0]}, vector(cube.getAsJsonArray("from")), entry.getKey());
-            assertArrayEquals(new double[]{p[1], p[3], p[1]}, vector(cube.getAsJsonArray("to")), entry.getKey());
+            String name = entry.getKey().equals("head") ? "flange" : entry.getKey();
+            assertCube(element(model, name), entry.getValue(), name);
         }
-        // Stacked without gaps from the host face to the table's bottom face (y = 16).
-        assertEquals(PARTS.get("foot")[3], PARTS.get("neck")[2]);
-        assertEquals(PARTS.get("neck")[3], PARTS.get("head")[2]);
         assertEquals(16, PARTS.get("head")[3], "the flange meets the mounted table");
         assertTrue(PARTS.get("head")[0] > 0, "the flange steps in under the table's 4 px rim band");
+        // The block's shape parts follow the visible cubes, stacked without gaps from the host face to y = 16.
+        int[][] shape = TableHolderBlock.PARTS;
+        assertArrayEquals(PARTS.get("foot"), shape[0]);
+        assertArrayEquals(PARTS.get("head"), shape[shape.length - 1]);
+        assertArrayEquals(PARTS.get("collar"), shape[3]);
+        assertEquals(PARTS.get("ball")[0], shape[2][0]);
+        assertEquals(PARTS.get("sleeve")[0], shape[1][0]);
+        for (int i = 1; i < shape.length; i++) assertEquals(shape[i - 1][3], shape[i][2], "shape part " + i);
+        // The tilt pivots where the model has them: the ball's centre and the foot's top.
+        int[] ball = PARTS.get("ball");
+        assertEquals((ball[2] + ball[3]) / 2.0, com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltFrame.BALL * 16);
+        assertEquals(PARTS.get("foot")[3], com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltFrame.FOOT_TOP * 16);
+        // The socket cup turns with the panel about the ball's centre: its rim sits at that centre and it is wider than
+        // the ball, so it grips the ball at every tilt (a collar above the centre swung off it and left a gap).
+        int[] cup = PARTS.get("collar");
+        assertEquals(com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltFrame.BALL * 16, cup[2]);
+        assertTrue(cup[0] < ball[0] && cup[1] > ball[1] && cup[3] > ball[3], "the cup wraps the ball's top half");
+    }
+
+    private static void assertCube(com.google.gson.JsonObject cube, int[] p, String name) {
+        assertArrayEquals(new double[]{p[0], p[2], p[0]}, vector(cube.getAsJsonArray("from")), name);
+        assertArrayEquals(new double[]{p[1], p[3], p[1]}, vector(cube.getAsJsonArray("to")), name);
+    }
+
+    @Test
+    void partModelsCutTheJointFromTheSameExport() throws Exception {
+        for (var entry : PART_MODELS.entrySet()) {
+            var model = json("models/block/" + entry.getKey() + ".json");
+            var names = new java.util.HashSet<String>();
+            for (var element : model.getAsJsonArray("elements")) names.add(element.getAsJsonObject().get("name").getAsString());
+            assertEquals(entry.getValue(), names, entry.getKey());
+            assertEquals(NS + ":block/table_holder", model.getAsJsonObject("textures").get("0").getAsString());
+        }
+        var rod = model("table_holder_rod");
+        assertCube(element(rod, "rod"), ROD, "rod");
+        // The rod's top is the ball's centre; its length is the rod's whole travel out of the sleeve.
+        assertEquals(com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltFrame.BALL * 16, ROD[3]);
+        assertEquals(com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltFrame.MAX_EXTENSION * 16, ROD[3] - ROD[2]);
     }
 
     @Test
@@ -166,14 +208,17 @@ class TableHolderAssetsTest {
     @Test
     void blockstateTurnsTheUpModelToEveryFacingAndTheItemUsesIt() throws Exception {
         var variants = json("blockstates/table_holder.json").getAsJsonObject("variants");
-        assertEquals(6, variants.size());
+        assertEquals(12, variants.size());
         for (var facing : Direction.values()) {
-            var variant = variants.getAsJsonObject("facing=" + facing.getSerializedName());
-            assertNotNull(variant, facing.getSerializedName());
-            assertEquals(NS + ":block/table_holder", variant.get("model").getAsString());
-            int[] r = ROTATIONS.get(facing);
-            assertEquals(r[0], variant.has("x") ? variant.get("x").getAsInt() : 0, facing + " x");
-            assertEquals(r[1], variant.has("y") ? variant.get("y").getAsInt() : 0, facing + " y");
+            for (boolean tilted : new boolean[]{false, true}) {
+                var variant = variants.getAsJsonObject("facing=" + facing.getSerializedName() + ",tilted=" + tilted);
+                assertNotNull(variant, facing.getSerializedName());
+                // A tilted panel's holder keeps only its foot: the table renderer draws the joint.
+                assertEquals(NS + ":block/table_holder" + (tilted ? "_foot" : ""), variant.get("model").getAsString());
+                int[] r = ROTATIONS.get(facing);
+                assertEquals(r[0], variant.has("x") ? variant.get("x").getAsInt() : 0, facing + " x");
+                assertEquals(r[1], variant.has("y") ? variant.get("y").getAsInt() : 0, facing + " y");
+            }
         }
         // The rotation table itself: UP turned by each entry points to that facing.
         for (var facing : Direction.values()) {

@@ -1,5 +1,11 @@
 package com.radaeli.aeronauticsflybyinstruments.block;
 
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.InteractionResult;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,8 +40,16 @@ import java.util.function.Predicate;
 public final class TableHolderBlock extends Block implements AvionicsWrenchable, CableSocketProvider {
     public static final MapCodec<TableHolderBlock> CODEC = simpleCodec(TableHolderBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
-    /** Pedestal parts {inPlaneMin, inPlaneMax, heightMin, heightMax} in pixels (foot, neck, flange), facing UP. */
-    public static final int[][] PARTS = {{0, 16, 0, 8}, {4, 12, 8, 13}, {2, 14, 13, 16}};
+    /**
+     * The panel it carries is tilted: the block model keeps only the foot, and the table's renderer draws the ball
+     * joint (sleeve, ball, socket collar and flange) where the tilt puts it.
+     */
+    public static final BooleanProperty TILTED = BooleanProperty.create("tilted");
+    /**
+     * Pedestal parts {inPlaneMin, inPlaneMax, heightMin, heightMax} in pixels, facing UP: foot, sleeve, ball (below
+     * the socket cup), socket cup (collar) and flange. The ball's centre, the joint's pivot, is 12 px above the base.
+     */
+    public static final int[][] PARTS = {{0, 16, 0, 8}, {6, 10, 8, 10}, {5, 11, 10, 12}, {4, 12, 12, 15}, {2, 14, 15, 16}};
     /** Side sockets sit this many pixels above the foot's base, centred in the face plane. */
     public static final int SOCKET_HEIGHT = 4;
 
@@ -43,7 +57,7 @@ public final class TableHolderBlock extends Block implements AvionicsWrenchable,
 
     public TableHolderBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(TILTED, false));
     }
 
     @Override
@@ -53,7 +67,7 @@ public final class TableHolderBlock extends Block implements AvionicsWrenchable,
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, TILTED);
     }
 
     // --- Placement -------------------------------------------------------------------------
@@ -127,6 +141,19 @@ public final class TableHolderBlock extends Block implements AvionicsWrenchable,
 
     // --- Shape -----------------------------------------------------------------------------
 
+    private static final Map<Direction, VoxelShape> FEET = feet();
+
+    private static Map<Direction, VoxelShape> feet() {
+        var feet = new EnumMap<Direction, VoxelShape>(Direction.class);
+        for (Direction facing : Direction.values()) feet.put(facing, box(facing, PARTS[0][0], PARTS[0][1], PARTS[0][2], PARTS[0][3]));
+        return feet;
+    }
+
+    /** The foot alone: what stays put when the panel tilts. */
+    public static VoxelShape footShape(Direction facing) {
+        return FEET.get(facing);
+    }
+
     private static Map<Direction, VoxelShape> shapes() {
         var shapes = new EnumMap<Direction, VoxelShape>(Direction.class);
         for (Direction facing : Direction.values()) {
@@ -156,7 +183,33 @@ public final class TableHolderBlock extends Block implements AvionicsWrenchable,
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return state.getValue(TILTED) ? FEET.get(state.getValue(FACING)) : SHAPES.get(state.getValue(FACING));
+    }
+
+    /** Out of the tilted state as soon as the table in front of it is not tilted any more (or is gone). */
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
+                                     BlockPos pos, BlockPos neighborPos) {
+        if (state.getValue(TILTED) && direction == state.getValue(FACING)
+                && !(neighbor.getBlock() instanceof ModularTableBaseBlock && neighbor.getValue(ModularTableBaseBlock.TILTED))) {
+            return state.setValue(TILTED, false);
+        }
+        return state;
+    }
+
+    // --- Tilt ------------------------------------------------------------------------------
+
+    /** An empty hand opens the tilt screen of the panel the holder carries. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        // The game also lands here with an item in hand (a table to place on the flange, a connector): only an empty
+        // main hand opens the screen.
+        if (!player.getMainHandItem().isEmpty() || resolveMountedTable(level, pos) == null) return InteractionResult.PASS;
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            com.radaeli.aeronauticsflybyinstruments.network.TableTiltNetwork.open(serverPlayer, pos);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     // --- Cable sockets ---------------------------------------------------------------------
@@ -194,7 +247,9 @@ public final class TableHolderBlock extends Block implements AvionicsWrenchable,
         var level = context.getLevel();
         var pos = context.getClickedPos();
         // A table that no longer has the holder under it falls through its own updateShape.
-        if (!level.isClientSide) level.setBlock(pos, getRotatedBlockState(state, context.getClickedFace()), Block.UPDATE_ALL);
+        if (!level.isClientSide) {
+            level.setBlock(pos, getRotatedBlockState(state, context.getClickedFace()).setValue(TILTED, false), Block.UPDATE_ALL);
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

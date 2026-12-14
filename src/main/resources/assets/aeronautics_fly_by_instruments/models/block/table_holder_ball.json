@@ -1,0 +1,71 @@
+{
+  "credit": "Made with Blockbench for Aeronautics: Fly by Instruments",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/table_holder",
+    "particle": "aeronautics_fly_by_instruments:block/table_holder"
+  },
+  "elements": [
+    {
+      "name": "ball",
+      "from": [
+        5,
+        10,
+        5
+      ],
+      "to": [
+        11,
+        14,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            10,
+            14,
+            12
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            11,
+            10,
+            14,
+            12
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            11,
+            10,
+            14,
+            12
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            11,
+            10,
+            14,
+            12
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            8,
+            10,
+            11,
+            13
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

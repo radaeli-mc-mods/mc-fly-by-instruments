@@ -89,8 +89,9 @@ do computador sem cabo nem fio ([rede](avionics-network.md)).
 
 ### Table Holder e balanço
 
-O **Table Holder** (Suporte de Mesa) é um pedestal estrutural: pé de ferro, pescoço
-de latão e uma flange sob a mesa (fonte visual em
+O **Table Holder** (Suporte de Mesa) é um pedestal estrutural com junta esférica: pé
+de ferro com assento de latão, luva de ferro, esfera de latão e, sob a mesa, o copo do soquete e a
+flange de ferro que giram com ela (fonte visual em
 [Blockbench: Table Holder](../blockbench/table-holder/README.md)). `FACING` aponta
 para a mesa que ele segura: com `FACING = UP`, a mesa fica no bloco de cima, com o
 mesmo `FACING`. Vai em qualquer orientação (chão, parede, teto) e **sem bloco
@@ -133,6 +134,48 @@ O suporte **não é um dispositivo** da rede: um Wire Connector assenta nos soqu
 de suas faces livres e, nesse caso, **um único fio no suporte liga o painel
 multimesa inteiro** ([rede](avionics-network.md#table-holder)). O soquete lateral fica
 a 4 px da base do pé; na face da flange (onde a mesa assenta) fica o centro dela.
+
+### Inclinação (junta esférica do Table Holder)
+
+Desde a v0.6.0-beta.2 o suporte é uma **junta esférica**: com a **mão vazia**, clique
+direito no suporte abre a tela de inclinação do painel que ele carrega. O mesmo item e
+o mesmo bloco de antes; painéis já montados ficam em 0°.
+
+- **Disco:** o centro é 0°; arraste o ponto em qualquer direção dos 360°, em **passos
+  de 5°**, até o limite do servidor (`tableTiltMaxDegrees`, padrão 45°, ver
+  [configuração](configuration.md)). A face do painel vira para onde o ponto aponta,
+  vista de frente: para cima é o céu numa parede e o norte numa mesa de chão ou teto.
+  As setas do teclado andam 5° e Enter aplica.
+- **Prévia 3D ao vivo** do painel inteiro, com todos os suportes, acompanhando o ponto
+  (animada; arrastar gira a vista). A linha de status diz se o servidor aceitaria; o
+  bloco no caminho aparece em vermelho. **Aplicar** envia; **Nivelar** volta a 0°.
+- **O painel inteiro** (todas as mesas unidas) inclina como uma peça, e **todos os
+  suportes do painel** seguem o mesmo ângulo: mudar em um muda em todos. O pivô é o centro
+  das esferas; com mais de um suporte, o painel sobe o mínimo para nenhuma esfera afundar
+  e a haste telescópica de cada um sai da luva (até 12 px) e se inclina (até 30°).
+- **Recusado** quando: nenhuma mesa está num suporte (`no_holder`), uma mesa do painel
+  apoia num bloco, inclusive o Avionics Computer (`resting`; Wire Connector, Wire Support,
+  System Probe e o Redstone Link do Create são exceções, por serem baixos, mas a folga abaixo ainda vale para eles), passa do limite
+  (`too_steep`), uma haste não alcança (`rods`), o painel inclinado encostaria em
+  qualquer bloco (`blocked`, com 1 px de folga) ou parte do espaço não está carregada
+  (`unloaded`).
+- **Ajuste automático:** ao mudar o painel (mesa ou suporte colocado, removido ou girado,
+  painéis unidos), o painel inteiro **mantém o ângulo** se ele ainda couber: a mesa nova
+  sobe do repouso, animada, até o ângulo do painel. Se não couber mais, um bloco for
+  colocado no caminho ou o limite do servidor baixar, o painel **se nivela**, também
+  animado. O líder do painel confere a cada segundo.
+- **Funcionamento:** os módulos funcionam igual. Instalar, remover, girar, a Wrench, o
+  fantasma do módulo e a prévia de rotação funcionam no painel inclinado: o clique é
+  levado ao quadro do painel em repouso (`TiltPicking`, um mixin no fim de
+  `GameRenderer.pick`, também dentro de sublevels do Sable).
+- **Desenho e colisão:** com o painel inclinado, a mesa e o suporte entram no estado
+  `tilted`: o modelo do bloco da mesa some e o do suporte fica só com o pé; o renderer
+  da mesa desenha mesa, módulos e a junta (o copo do soquete e a flange giram com o painel em
+  torno do centro da esfera, com o aro do copo nesse centro para a esfera nunca soltar; a
+  esfera fica na ponta da haste; luva e haste vão do pé à esfera), em ~0,5 s de transição suave. A colisão
+  da mesa inclinada é a parte da laje inclinada dentro do próprio bloco (16 caixas).
+- **Fios:** prefira o soquete do suporte; um Wire Connector na borda da mesa fica no
+  bloco vizinho e impede inclinar para esse lado.
 
 Todas as operações físicas, o preview e a rotação usam **somente a mão principal**.
 A secundária não instala nem remove módulos, mesmo quando a principal está vazia.
@@ -491,6 +534,8 @@ consistente com o grid e a orientação da base.
 | `setMuted(muted)` | Silencia/reativa os buzzers da mesa sem desligar lâmpadas |
 | `getPanelStatus()` | Retorna `status` do computador (`ok`, `inop`, `no_gpws` ou o estado da rede), rede, mute e contagem de módulos ativos |
 | `setTestSignal(channel, value)` | Define o valor simulado do canal |
+| `getPanelTilt()` | Inclinação do painel pela junta esférica: `{x, y, angle, max}` em graus (`x` vira a face para a direita, `y` para cima, vista de frente) |
+| `setPanelTilt(x, y)` | Inclina o painel inteiro (passos de 5°, animado); retorna `true`, ou `false` e o motivo: `no_holder`, `resting`, `too_steep`, `rods`, `blocked` ou `unloaded` |
 | `getOutputs()` | Lista módulos, sinal recebido e estado ativo |
 | `getAttitudeDisplayMode(column, row)` | `auto`, `day` ou `night` do Attitude Indicator (2×2 ou 3×3) que cobre a célula; erro se não houver |
 | `setAttitudeDisplayMode(column, row, mode)` | Escolhe `auto`, `day` ou `night` (sem diferenciar maiúsculas); retorna `false` se já estava assim |

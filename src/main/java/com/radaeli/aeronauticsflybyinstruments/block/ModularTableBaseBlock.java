@@ -55,6 +55,12 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     /** Block light from the brightest lit lamp; shaders light the surroundings from it. */
     public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
+    /**
+     * The panel is drawn tilted (Table Holder ball joint): the block renderer draws the table, its outline is picked
+     * by {@code TiltPicking} and its collision is the tilted slab inside the cell.
+     */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty TILTED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("tilted");
     private static final ResourceLocation CREATE_WRENCH_ID =
             ResourceLocation.fromNamespaceAndPath("create", "wrench");
 
@@ -68,7 +74,8 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
 
     public ModularTableBaseBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(LIGHT, 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(LIGHT, 0)
+                .setValue(TILTED, false));
     }
 
     @Override
@@ -78,7 +85,7 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIGHT);
+        builder.add(FACING, LIGHT, TILTED);
     }
 
     @Override
@@ -311,8 +318,39 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
         super.onRemove(state, level, pos, newState, moving);
     }
 
+    /** Nothing to pick on the resting cell of a tilted table: the tilt picking hits the drawn table instead. */
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(TILTED) ? Shapes.empty() : flatShape(state, level, pos);
+    }
+
+    /** A tilted table collides with the part of its tilted slab inside its own cell (a coarse staircase). */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (!state.getValue(TILTED)) return flatShape(state, level, pos);
+        return level.getBlockEntity(pos) instanceof ModularTableBlockEntity table ? table.tiltCollision() : Shapes.empty();
+    }
+
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return state.getValue(TILTED) ? net.minecraft.world.level.block.RenderShape.INVISIBLE
+                : net.minecraft.world.level.block.RenderShape.MODEL;
+    }
+
+    /** The bare slab of a table facing {@code facing}. */
+    public static VoxelShape slabShape(Direction facing) {
+        return switch (facing) {
+            case UP -> UP;
+            case DOWN -> DOWN;
+            case NORTH -> NORTH;
+            case SOUTH -> SOUTH;
+            case WEST -> WEST;
+            case EAST -> EAST;
+        };
+    }
+
+    /** The table's shape at rest: the slab and its share of the modules over it. */
+    public static VoxelShape flatShape(BlockState state, BlockGetter level, BlockPos pos) {
         var facing = state.getValue(FACING);
         VoxelShape shape = switch (facing) {
             case UP -> UP;

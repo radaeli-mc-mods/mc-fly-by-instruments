@@ -32,6 +32,9 @@ public final class ModConfig {
             .comment("Whether silencing a panel also mutes the spoken PULL UP of the Aural Warning Module.",
                     "Real aircraft keep calling PULL UP while it holds, so the default is false.")
             .define("calloutSilenceMutesPullUp", false);
+    public static final ModConfigSpec.IntValue TABLE_TILT_MAX_DEGREES = BUILDER
+            .comment("Steepest tilt a Table Holder ball joint may give a panel, in degrees (floored to 5-degree steps).")
+            .defineInRange("tableTiltMaxDegrees", 45, 0, 75);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModConfig() {}

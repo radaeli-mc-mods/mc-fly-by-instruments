@@ -25,6 +25,7 @@ public final class PanelClient {
     /** The standard parts plus every variant part the assets have: see ModuleVariantModels. */
     private static void registerModels(ModelEvent.RegisterAdditional event) {
         ModuleVariantModels.registerModels(event);
+        TableHolderModels.registerModels(event);
     }
     private static void registerRenderBuffers(RegisterRenderBuffersEvent event) {
         event.registerRenderBuffer(LampModuleRenderer.EMISSIVE);

@@ -80,6 +80,26 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         return table.configureModule(column - 1, row - 1, channel, threshold);
     }
 
+    /** The panel's ball-joint tilt, degrees: {@code x} turns the face right, {@code y} up (north on floor tables). */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getPanelTilt() {
+        var tilt = table.tiltState().tilt();
+        return Map.of("x", tilt.x(), "y", tilt.y(), "angle", tilt.angle(),
+                "max", com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltControl.limit());
+    }
+
+    /**
+     * Tilts the whole panel on its Table Holders (5-degree steps, animated). Returns true, or false and the reason:
+     * no_holder, resting, too_steep, rods, blocked or unloaded.
+     */
+    @LuaFunction(mainThread = true)
+    public Object[] setPanelTilt(int x, int y) {
+        if (!(table.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return new Object[]{false, "unloaded"};
+        var outcome = com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltControl.request(level, TablePanel.of(table),
+                new com.radaeli.aeronauticsflybyinstruments.panel.PanelTilt(x, y));
+        return outcome.ok() ? new Object[]{true} : new Object[]{false, outcome.result().id()};
+    }
+
     @LuaFunction(mainThread = true)
     public boolean setTestSignal(String channel, double value) throws LuaException {
         if (channel == null || channel.isBlank() || channel.length() > 64) throw new LuaException("Channel must contain 1 to 64 characters");
