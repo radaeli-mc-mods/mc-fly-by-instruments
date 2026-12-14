@@ -42,7 +42,8 @@ public final class FmsModuleData {
 
     /**
      * Where the course to the selected waypoint starts, when it was captured at selection. Empty for a save from
-     * before courses existed, or when the origin could not be read: the CDI stays hidden until the next select.
+     * before courses existed, or when the origin could not be read, until the next select or until a Navigation
+     * Display following this FMS captures one ({@link #captureMissingCourse}).
      */
     public Optional<CourseOrigin> courseOrigin() {
         return selectedWaypoint == null ? Optional.empty() : Optional.ofNullable(courseOrigin);
@@ -119,6 +120,18 @@ public final class FmsModuleData {
         if (waypointId != null && Double.isFinite(originX) && Double.isFinite(originZ)) {
             courseOrigin = new CourseOrigin(originX, originZ);
         }
+        return true;
+    }
+
+    /**
+     * Captures the course from {@code originX}, {@code originZ} when a waypoint is selected without one (a save from
+     * before courses, or a select whose origin could not be read), as if it had just been selected there. Keeps a
+     * course that exists. True when it captured one.
+     */
+    public boolean captureMissingCourse(double originX, double originZ) {
+        if (selectedWaypoint == null || courseOrigin != null || find(selectedWaypoint).isEmpty()) return false;
+        if (!Double.isFinite(originX) || !Double.isFinite(originZ)) return false;
+        courseOrigin = new CourseOrigin(originX, originZ);
         return true;
     }
 

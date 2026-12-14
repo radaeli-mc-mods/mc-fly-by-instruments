@@ -121,7 +121,7 @@ final class NavDisplaySampler {
             }
         }
         var candidates = candidates(level, table, source);
-        var chosen = choose(level, candidates, settings);
+        var chosen = withCourse(choose(level, candidates, settings));
         NavDisplayFeed.FmsSource fms = null;
         if (chosen != null) {
             var pose = FmsMountedPose.ofWorld(chosen.owner(), chosen.module());
@@ -131,6 +131,23 @@ final class NavDisplaySampler {
         }
         return NavDisplayFeed.resolve(true, units, velocities, fms, chosen == null && settings.fmsLink().isPresent(),
                 settings);
+    }
+
+    /**
+     * The followed FMS with a course to its destination: one selected without a course (a save from before courses)
+     * gets the direct-to course from where the aircraft is now, once, so the course pointer shows without a new
+     * select.
+     */
+    private static FmsCandidate withCourse(FmsCandidate chosen) {
+        if (chosen == null || chosen.data().selectedWaypoint().isEmpty() || chosen.data().courseOrigin().isPresent()) {
+            return chosen;
+        }
+        var owner = chosen.owner();
+        int column = chosen.module().column(), row = chosen.module().row();
+        if (!owner.captureMissingFmsCourse(column, row)) return chosen;
+        return owner.fmsAt(column, row)
+                .map(found -> new FmsCandidate(owner, chosen.module(), found.data(), chosen.onPanel()))
+                .orElse(chosen);
     }
 
     private static NavDisplayFeed.VelocitySource velocitySource(VelocitySensorBlockEntity sensor, long distance,
