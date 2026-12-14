@@ -5,6 +5,17 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0-beta.2] - 2026-12-14
+
+### Added
+
+- Added the craftable **Navigation Display** modules in 2×2 and 3×3, a compass rose (HSI) or map for the panel that shows the heading from the nearest Attitude Reference Unit and, from an FMS, the course pointer and deviation bar, bearing, distance, ground speed and ETA to the selected waypoint, with four ranges, North Up, Day / Night / Auto, Dial Knob range and Pushbutton page actions, and CC:Tweaked access.
+- Added a **ball joint** to the Table Holder: click it with an empty hand to tilt the whole panel in 5° steps with a live 3D preview, every holder of the panel following with telescopic rods, up to a server limit (default 45°), with its own Ponder scene and CC:Tweaked access.
+
+### Fixed
+
+- Fixed Modular Tables dropping a copy of every module when assembled into a moving contraption.
+
 ## [0.6.0-beta.1] - 2026-12-12
 
 ### Added
