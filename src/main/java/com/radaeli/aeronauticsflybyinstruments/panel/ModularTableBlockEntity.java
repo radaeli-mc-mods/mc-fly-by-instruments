@@ -1308,6 +1308,22 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         return true;
     }
 
+    /**
+     * Gives a destination selected without a course (a save from before courses) the direct-to course from where the
+     * aircraft is now, so the Navigation Display can show it without a new select. Server only; no peripheral event,
+     * since the destination itself did not change. True when it captured one.
+     */
+    public boolean captureMissingFmsCourse(int column, int row) {
+        if (!(level instanceof ServerLevel)) return false;
+        FmsModuleData data = mutableFmsAt(column, row);
+        if (data == null || !data.captureMissingCourse(courseOriginX(column, row), courseOriginZ(column, row))) {
+            return false;
+        }
+        setChanged();
+        syncClient();
+        return true;
+    }
+
     private double courseOriginX(int column, int row) {
         var module = grid.at(column, row).orElse(null);
         return module == null ? Double.NaN : FmsMountedPose.ofWorld(this, module).position().x;

@@ -125,6 +125,23 @@ class FmsModuleDataTest {
     }
 
     @Test
+    void aMissingCourseIsCapturedOnceAndAnExistingOneIsKept() {
+        var waypoint = waypoint("Home", 100, 64, -200);
+        var loaded = FmsModuleData.load(new FmsModuleData(UUID.randomUUID(), List.of(waypoint), waypoint.id()).save());
+        assertFalse(loaded.captureMissingCourse(Double.NaN, 4), "No position, no course");
+        assertTrue(loaded.courseOrigin().isEmpty());
+        assertTrue(loaded.captureMissingCourse(7, -9), "A save from before courses gets one from here");
+        assertEquals(new FmsModuleData.CourseOrigin(7, -9), loaded.courseOrigin().orElseThrow());
+        assertFalse(loaded.captureMissingCourse(50, 50), "The captured course is kept");
+        assertEquals(new FmsModuleData.CourseOrigin(7, -9), loaded.courseOrigin().orElseThrow());
+
+        var none = new FmsModuleData();
+        none.add(waypoint);
+        assertFalse(none.captureMissingCourse(1, 2), "Nothing selected, nothing to capture");
+        assertTrue(none.courseOrigin().isEmpty());
+    }
+
+    @Test
     void thePlainSelectClearsTheCourseAndAClearedOrDeletedTargetDropsIt() {
         var data = new FmsModuleData();
         var waypoint = waypoint("Home", 0, 64, 0);
