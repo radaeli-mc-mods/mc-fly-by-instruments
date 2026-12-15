@@ -29,6 +29,26 @@ public final class PanelCoordinates {
         return NAVIGATION_DISPLAY.equals(type) || NAVIGATION_DISPLAY_3X3.equals(type);
     }
 
+    /** Module type of the 1x1 Altimeter Module (barometric altitude, altitude bug and alert). */
+    public static final String ALTIMETER = "altimeter";
+    /** Module type of the 1x1 Vertical Speed Indicator. */
+    public static final String VERTICAL_SPEED_INDICATOR = "vertical_speed_indicator";
+
+    /** Either altitude instrument: they share settings ({@code AltitudeModuleData}), feed, screen and mounting rules. */
+    public static boolean isAltitudeModule(String type) {
+        return ALTIMETER.equals(type) || VERTICAL_SPEED_INDICATOR.equals(type);
+    }
+
+    /**
+     * Whether the module's screen is turned toward the player like the attitude indicator's: on a floor table it faces
+     * where the player looked when placing it, on a wall or ceiling table it is turned over so its top points up. The
+     * altitude instruments do so but are flat 1x1 modules, not wedges: unlike {@link #isDisplayInstrument} this says
+     * nothing about the selection volume ({@link #moduleTop}).
+     */
+    public static boolean turnsLikeDisplay(String type) {
+        return isDisplayInstrument(type) || isAltitudeModule(type);
+    }
+
     /**
      * Whether the module is a display instrument housed like the attitude indicator: a slanted wedge with an upright
      * lens on a floor table, a flat plate on the others, turned toward the player who placed it.
@@ -73,7 +93,7 @@ public final class PanelCoordinates {
      * turns the player chose, on top of the attitude indicator's own facing ({@link #attitudeTurn}).
      */
     public static double moduleTurn(Direction facing, PanelGrid.Module module) {
-        double base = isDisplayInstrument(module.type()) ? attitudeTurn(facing, module.view()) : 0;
+        double base = turnsLikeDisplay(module.type()) ? attitudeTurn(facing, module.view()) : 0;
         return base + 90 * module.rotation();
     }
 

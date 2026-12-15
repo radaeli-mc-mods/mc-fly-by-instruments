@@ -74,6 +74,14 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private final Map<Integer, SentNav> navSent = new HashMap<>();
     /** Settings of each Aural Warning Module, by origin cell; created on first use. */
     private final Map<Integer, AuralWarningData> auralModules = new HashMap<>();
+    /** Settings of each Altimeter Module and Vertical Speed Indicator, by origin cell; created on first use. */
+    private final Map<Integer, AltitudeModuleData> altitudeModules = new HashMap<>();
+    /** What each of them's clients were last told, and when (game time). Server only, not saved. */
+    private final Map<Integer, SentAltitude> altitudeSent = new HashMap<>();
+    /** The altitude alert of each Altimeter Module, by origin cell. Server only, not saved. */
+    private final Map<Integer, AltitudeAlert> altitudeAlerts = new HashMap<>();
+    /** The phase each Altimeter Module's alert has reached at its last sample. Server only, not saved. */
+    private final Map<Integer, AltitudeAlert.Phase> altitudePhases = new HashMap<>();
     /** What each Attitude Indicator's clients were last told, and when (game time). Server only, not saved. */
     private final Map<Integer, SentAttitude> attitudeSent = new HashMap<>();
     private final Map<java.util.UUID, FmsSignalSnapshot> fmsSignals = new HashMap<>();
@@ -167,8 +175,14 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             return lua != null && lua.lit();
         }
         if (module.alertChannel().equals(INOP_CHANNEL)) return inopActive();
-        return com.radaeli.aeronauticsflybyinstruments.panel.PanelAlertLogic.active(
-                alertSeverity(module.alertChannel()), module.minimumSeverity());
+        int severity = alertSeverity(module.alertChannel());
+        boolean active = com.radaeli.aeronauticsflybyinstruments.panel.PanelAlertLogic.active(
+                severity, module.minimumSeverity());
+        // An approaching altitude blinks (severity 1); a deviation (2) is steady.
+        if (active && module.alertChannel().equals(ALT_ALERT_CHANNEL) && severity == AltitudeAlert.Phase.APPROACHING.severity()) {
+            return altitudeBlinkOn();
+        }
+        return active;
     }
 
     /** Severity of an alert channel on the panel now; probe labels match whatever their case. */
@@ -357,6 +371,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         attitudeModules.clear();
         navModules.clear();
         auralModules.clear();
+        altitudeModules.clear();
+        altitudeSent.clear();
+        altitudeAlerts.clear();
+        altitudePhases.clear();
         attitudeSent.clear();
         navSent.clear();
         fmsSignals.clear();
@@ -1055,6 +1073,28 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         });
     }
 
+    /** Chooses where the altitude tape of the Attitude Indicator at this origin cell reads from. */
+    public boolean setAttitudeAltitudeSource(int column, int row, AttitudeIndicatorData.AltitudeSource source) {
+        return changeAttitudeModule(column, row, data -> {
+            if (data.altitudeSource() == source) return false;
+            data.setAltitudeSource(source);
+            return true;
+        });
+    }
+
+    /**
+     * The world Y that reads zero on a barometric altitude tape of this panel: the reference of the first Altimeter
+     * Module on the panel (panel order), so the tape and the instrument agree; sea level without one.
+     */
+    private double baroZero(ServerLevel serverLevel) {
+        for (var placed : TablePanel.of(this).modules()) {
+            if (!placed.module().type().equals(PanelCoordinates.ALTIMETER)) continue;
+            var data = placed.owner().altitudeModuleAt(placed.module().column(), placed.module().row());
+            if (data.isPresent()) return data.get().reference().zero(serverLevel.getSeaLevel(), data.get().fieldElevation());
+        }
+        return serverLevel.getSeaLevel();
+    }
+
     /** Holds the display of the Attitude Indicator at this origin cell on day or night, or gives it back to the sky. */
     public boolean setAttitudeDisplayMode(int column, int row, AttitudeIndicatorData.DisplayMode mode) {
         return changeAttitudeModule(column, row, data -> {
@@ -1085,7 +1125,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (data.isEmpty() || !(level instanceof ServerLevel serverLevel)) return AttitudeIndicatorFeed.Sample.DISCONNECTED;
         var source = connectedSource(serverLevel, TablePanel.of(this));
         return AttitudeIndicatorSampler.sample(serverLevel, this, source.position(), source.topology(),
-                data.get().altitudeTape(), data.get().speedTape(), serverLevel.getGameTime());
+                data.get().altitudeTape(), data.get().speedTape(), data.get().altitudeSource(), baroZero(serverLevel),
+                serverLevel.getGameTime());
     }
 
     /** Samples every Attitude Indicator of this table and tells the players watching it what changed. */
@@ -1099,11 +1140,13 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         // Tables take turns, so a big panel does not sample everything in one tick.
         if (Math.floorMod(now + worldPosition.asLong(), (long) ATTITUDE_SAMPLE_TICKS) != 0) return;
         var source = connectedSource(serverLevel, TablePanel.of(this));
+        double baroZero = baroZero(serverLevel);
         for (var module : indicators) {
             int key = cellKey(module.column(), module.row());
             var settings = attitudeModules.computeIfAbsent(key, ignored -> new AttitudeIndicatorData());
             var sample = AttitudeIndicatorSampler.sample(serverLevel, this, source.position(), source.topology(),
-                    settings.altitudeTape(), settings.speedTape(), now);
+                    settings.altitudeTape(), settings.speedTape(), settings.altitudeSource(), baroZero,
+                    now);
             var last = attitudeSent.get(key);
             if (last != null && !sample.differsFrom(last.sample()) && now - last.gameTime() < ATTITUDE_HEARTBEAT_TICKS) {
                 continue;
@@ -1241,6 +1284,162 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         }
         navSent.keySet().removeIf(key -> displays.stream()
                 .noneMatch(module -> cellKey(module.column(), module.row()) == key));
+    }
+
+    // --- Altimeter Module and Vertical Speed Indicator ------------------------------------------
+
+    private record SentAltitude(AltitudeModuleFeed.Sample sample, long gameTime) {}
+
+    /**
+     * Alert channel the table derives from its Altimeter Modules, for the lamps: severity 1 while a module's altitude
+     * alert is approaching (the lamp blinks), 2 while it deviates (steady). Not GPWS and not heard by any buzzer.
+     */
+    public static final String ALT_ALERT_CHANNEL = LampIndication.ALT_ALERT_CHANNEL;
+
+    /** Whether the altitude alert blinks now: 2 Hz, from the game time so the server and the clients agree. */
+    private boolean altitudeBlinkOn() {
+        return level == null || (level.getGameTime() / 5) % 2 == 0;
+    }
+
+    /** Settings of the Altimeter Module or Vertical Speed Indicator at this origin cell (a copy), or empty. */
+    public java.util.Optional<AltitudeModuleData> altitudeModuleAt(int column, int row) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isAltitudeModule(found.type()));
+        if (module.isEmpty()) return java.util.Optional.empty();
+        var found = module.orElseThrow();
+        return java.util.Optional.of(altitudeModules.computeIfAbsent(cellKey(found.column(), found.row()),
+                ignored -> new AltitudeModuleData(AltitudeModuleData.Kind.ofType(found.type()))).copy());
+    }
+
+    public boolean setAltitudeReference(int column, int row, AltitudeModuleData.Reference reference) {
+        return changeAltitudeModule(column, row, data -> {
+            if (data.reference() == reference) return false;
+            data.setReference(reference);
+            return true;
+        });
+    }
+
+    /** Sets the field elevation (a Y); false for a value out of range. */
+    public boolean setAltitudeFieldElevation(int column, int row, int elevation) {
+        if (!AltitudeModuleData.validAltitude(elevation)) return false;
+        return changeAltitudeModule(column, row, data -> data.setFieldElevation(elevation));
+    }
+
+    /** Sets the altitude bug, in the module's reference; false for a value out of range. */
+    public boolean setAltitudeSelected(int column, int row, int altitude) {
+        if (!AltitudeModuleData.validAltitude(altitude)) return false;
+        return changeAltitudeModule(column, row, data -> data.setSelectedAltitude(altitude));
+    }
+
+    public boolean setAltitudeAlert(int column, int row, boolean enabled) {
+        return changeAltitudeModule(column, row, data -> {
+            if (data.alertEnabled() == enabled) return false;
+            data.setAlertEnabled(enabled);
+            return true;
+        });
+    }
+
+    public boolean setAltitudeUnit(int column, int row, AltitudeModuleData.Unit unit) {
+        return changeAltitudeModule(column, row, data -> {
+            if (data.unit() == unit) return false;
+            data.setUnit(unit);
+            return true;
+        });
+    }
+
+    public boolean setAltitudeDisplayMode(int column, int row, AttitudeIndicatorData.DisplayMode mode) {
+        return changeAltitudeModule(column, row, data -> {
+            if (data.displayMode() == mode) return false;
+            data.setDisplayMode(mode);
+            return true;
+        });
+    }
+
+    /** Applies a setting to the module at this origin cell; {@code change} says whether anything changed. */
+    private boolean changeAltitudeModule(int column, int row, java.util.function.Predicate<AltitudeModuleData> change) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isAltitudeModule(found.type()));
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        var data = altitudeModules.computeIfAbsent(cellKey(found.column(), found.row()),
+                ignored -> new AltitudeModuleData(AltitudeModuleData.Kind.ofType(found.type())));
+        var before = data.copy();
+        change.test(data);
+        if (data.equals(before)) return true;
+        setChanged();
+        syncClient();
+        altitudeSent.remove(cellKey(found.column(), found.row()));
+        return true;
+    }
+
+    /** The feed of the Altimeter Module or VSI at this origin cell as of now; server only. */
+    public AltitudeModuleFeed.Sample altitudeSample(int column, int row) {
+        var data = altitudeModuleAt(column, row);
+        if (data.isEmpty() || !(level instanceof ServerLevel serverLevel)) {
+            return AltitudeModuleFeed.Sample.DISCONNECTED;
+        }
+        var source = connectedSource(serverLevel, TablePanel.of(this));
+        var sample = AltitudeModuleSampler.sample(serverLevel, this, source, data.get(), serverLevel.getGameTime());
+        return sample.withAlert(altitudePhases.getOrDefault(cellKey(column, row), AltitudeAlert.Phase.OFF));
+    }
+
+    /** Highest alert severity of this table's Altimeter Modules on {@link #ALT_ALERT_CHANNEL} now (0 for none). */
+    int altitudeAlertSeverity() {
+        int severity = 0;
+        for (var phase : altitudePhases.values()) severity = Math.max(severity, phase.severity());
+        return severity;
+    }
+
+    /** Samples every Altimeter Module and VSI of this table and tells the players watching it what changed. */
+    private void sampleAltitudeModules(ServerLevel serverLevel, long now) {
+        var instruments = grid.modules().stream()
+                .filter(module -> PanelCoordinates.isAltitudeModule(module.type())).toList();
+        if (instruments.isEmpty()) {
+            altitudeSent.clear();
+            altitudeAlerts.clear();
+            altitudePhases.clear();
+            return;
+        }
+        if (Math.floorMod(now + worldPosition.asLong(), (long) ATTITUDE_SAMPLE_TICKS) != 0) return;
+        var source = connectedSource(serverLevel, TablePanel.of(this));
+        for (var module : instruments) {
+            int key = cellKey(module.column(), module.row());
+            var settings = altitudeModules.computeIfAbsent(key,
+                    ignored -> new AltitudeModuleData(AltitudeModuleData.Kind.ofType(module.type())));
+            var sample = AltitudeModuleSampler.sample(serverLevel, this, source, settings, now);
+            if (module.type().equals(PanelCoordinates.ALTIMETER)) {
+                var phase = altitudeAlerts.computeIfAbsent(key, ignored -> new AltitudeAlert())
+                        .update(settings.alertEnabled(), sample.altitude(), settings.selectedAltitude());
+                altitudePhases.put(key, phase);
+                sample = sample.withAlert(phase);
+            }
+            var last = altitudeSent.get(key);
+            if (last != null && !sample.differsFrom(last.sample()) && now - last.gameTime() < ATTITUDE_HEARTBEAT_TICKS) {
+                continue;
+            }
+            altitudeSent.put(key, new SentAltitude(sample, now));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(serverLevel,
+                    new net.minecraft.world.level.ChunkPos(worldPosition),
+                    com.radaeli.aeronauticsflybyinstruments.network.AltitudeDisplayPayload.of(worldPosition,
+                            module.column(), module.row(), sample));
+        }
+        altitudeSent.keySet().removeIf(key -> instruments.stream()
+                .noneMatch(module -> cellKey(module.column(), module.row()) == key));
+        altitudeAlerts.keySet().removeIf(key -> instruments.stream()
+                .noneMatch(module -> cellKey(module.column(), module.row()) == key));
+        altitudePhases.keySet().removeIf(key -> instruments.stream()
+                .noneMatch(module -> cellKey(module.column(), module.row()) == key));
+    }
+
+    /**
+     * The panel's Selected Altitude dial: sets the altitude bug of every Altimeter Module on the panel, in each
+     * module's own reference.
+     */
+    void applySelectedAltitudeDial(int dialValue) {
+        int altitude = Math.clamp(dialValue, 0, AltitudeModuleData.DIAL_STEPS) * AltitudeModuleData.DIAL_STEP;
+        for (var placed : TablePanel.of(this).modules()) {
+            if (placed.module().type().equals(PanelCoordinates.ALTIMETER)) {
+                placed.owner().setAltitudeSelected(placed.module().column(), placed.module().row(), altitude);
+            }
+        }
     }
 
     public record FmsModuleAt(int column, int row, FmsModuleData data) {}
@@ -1429,6 +1628,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         }
         table.sampleAttitudeIndicators(level, now);
         table.sampleNavDisplays(level, now);
+        table.sampleAltitudeModules(level, now);
         table.sampleGauges(level, now, false);
         table.tickInputModules(now);
         var panel = TablePanel.of(table);
@@ -1517,6 +1717,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 updated.merge(alertKey(channel), severity, Math::max);
             }
         }
+        // The altitude alert comes from the panel's own Altimeter Modules, not from the cable: no computer needed.
+        int altitudeAlert = members.stream().mapToInt(ModularTableBlockEntity::altitudeAlertSeverity).max().orElse(0);
+        if (altitudeAlert > 0) updated.put(ALT_ALERT_CHANNEL, altitudeAlert);
         updated.put(LampIndication.ALL_CHANNEL, Math.max(updated.getOrDefault("gpws.any", 0),
                 updated.getOrDefault(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.ANY, 0)));
         var probeLabels = java.util.List.copyOf(labels);
@@ -1696,6 +1899,12 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 navSent.remove(cellKey(module.column(), module.row()));
             }
             if (module.type().equals(AURAL_WARNING)) auralModules.remove(cellKey(module.column(), module.row()));
+            if (PanelCoordinates.isAltitudeModule(module.type())) {
+                altitudeModules.remove(cellKey(module.column(), module.row()));
+                altitudeSent.remove(cellKey(module.column(), module.row()));
+                altitudeAlerts.remove(cellKey(module.column(), module.row()));
+                altitudePhases.remove(cellKey(module.column(), module.row()));
+            }
             if (module.type().equals(GAUGE)) {
                 gaugeSources.remove(cellKey(module.column(), module.row()));
                 gaugeDisplays.remove(cellKey(module.column(), module.row()));
@@ -1770,6 +1979,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = auralModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AuralData", data.save());
             }
+            if (PanelCoordinates.isAltitudeModule(module.type())) {
+                var data = altitudeModules.get(cellKey(module.column(), module.row()));
+                if (data != null) entry.put("AltitudeData", data.save());
+            }
             if (module.type().equals(GAUGE)) {
                 String source = gaugeSources.get(cellKey(module.column(), module.row()));
                 if (source != null) entry.putString("GaugeSource", source);
@@ -1807,6 +2020,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         attitudeModules.clear();
         navModules.clear();
         auralModules.clear();
+        altitudeModules.clear();
         gaugeSources.clear();
         lampLinkData.clear();
         lampLinkPowers.clear();
@@ -1835,8 +2049,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
             boolean validGauge = type.equals(GAUGE) && (width == 2 && height == 1 || width == 1 && height == 2);
             boolean validAural = type.equals(AURAL_WARNING) && width == 1 && height == 1;
+            boolean validAltitude = PanelCoordinates.isAltitudeModule(type) && width == 1 && height == 1;
             if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validNav || validInput
-                    || validGauge || validAural) {
+                    || validGauge || validAural || validAltitude) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";
                 double threshold = entry.contains("Threshold", Tag.TAG_DOUBLE) ? entry.getDouble("Threshold") : 0.5;
                 String outputSource = entry.contains("OutputSource", Tag.TAG_STRING)
@@ -1887,6 +2102,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                         }
                     } else if (restored && validAural && entry.contains("AuralData", Tag.TAG_COMPOUND)) {
                         auralModules.put(cellKey(column, row), AuralWarningData.load(entry.getCompound("AuralData")));
+                    } else if (restored && validAltitude && entry.contains("AltitudeData", Tag.TAG_COMPOUND)) {
+                        altitudeModules.put(cellKey(column, row), AltitudeModuleData.load(
+                                entry.getCompound("AltitudeData"), AltitudeModuleData.Kind.ofType(type)));
                     } else if (restored && validGauge) {
                         String source = entry.getString("GaugeSource");
                         if (!source.isEmpty() && GaugeModuleLogic.validKey(source)) {

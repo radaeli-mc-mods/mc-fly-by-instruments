@@ -115,6 +115,8 @@ public final class PanelInputActions {
                     }
                 }
             }
+            // Each detent is 10 blocks: the altitude bug of every Altimeter Module on the panel follows the dial.
+            case SELECTED_ALTITUDE -> table.applySelectedAltitudeDial(data.dialValue());
             // Aural Warning Modules that follow a dial read its position at each callout sample.
             case MINIMUMS, LUA_INPUT -> { }
         }

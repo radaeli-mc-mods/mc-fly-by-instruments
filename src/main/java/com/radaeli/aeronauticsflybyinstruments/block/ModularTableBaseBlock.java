@@ -167,6 +167,14 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         }
+        // The altitude instruments have no press action either: R-Click and Sneak + R-Click both open their screen.
+        if (hitModule != null && PanelCoordinates.isAltitudeModule(hitModule.module().type())) {
+            if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+                com.radaeli.aeronauticsflybyinstruments.network.AltitudeModuleNetwork.open(serverPlayer,
+                        hitModule.owner(), hitModule.module().column(), hitModule.module().row());
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean alerting = hitModule != null && (ModularTableBlockEntity.isLampModule(hitModule.module())
                 || hitModule.module().type().equals("buzzer"))
                 && hitModule.owner().isModuleActive(hitModule.module());
@@ -293,6 +301,10 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
                     new ItemStack(ModBlocks.NAVIGATION_DISPLAY_MODULE.get());
             case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.NAVIGATION_DISPLAY_3X3 ->
                     new ItemStack(ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ALTIMETER ->
+                    new ItemStack(ModBlocks.ALTIMETER_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.VERTICAL_SPEED_INDICATOR ->
+                    new ItemStack(ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get());
             case PanelInputData.SWITCH -> new ItemStack(ModBlocks.SWITCH_MODULE.get());
             case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
             case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());

@@ -82,4 +82,17 @@ class PanelInputDataTest {
         assertEquals(3, loaded.dialValue());
         assertEquals(0, loaded.transmittedPower(PanelInputData.BUTTON, true), "It is not a Redstone Link pulse");
     }
+
+    @Test
+    void theSelectedAltitudeDialHasFortyOnePositionsAndSurvivesASave() {
+        var data = new PanelInputData();
+        data.setDialAction(PanelInputData.DialAction.SELECTED_ALTITUDE);
+        assertFalse(data.transmitsLink(PanelInputData.DIAL));
+        assertEquals(AltitudeModuleData.DIAL_STEPS, data.effectiveDialSteps());
+        data.setDialValue(999);
+        assertEquals(AltitudeModuleData.DIAL_STEPS, data.dialValue(), "Clamped to the last position");
+        var loaded = PanelInputData.load(data.save(REGISTRIES), REGISTRIES);
+        assertEquals(PanelInputData.DialAction.SELECTED_ALTITUDE, loaded.dialAction());
+        assertEquals(AltitudeModuleData.DIAL_STEPS, loaded.dialValue());
+    }
 }

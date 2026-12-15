@@ -241,7 +241,8 @@ final class AttitudeDisplayLayout {
         // A darker panel than the lens, closed by a rule along its top, so the figures stand off the horizon.
         rect(out, BAND, -hw, -hh, hw, bottom);
         rect(new Clip(out, -hw, -hh, hw, bottom), RULE, -hw, bottom - DP, hw, bottom);
-        String spd = speedFigures(state.speed()), agl = figures(state.aglBlocks());
+        String spd = speedFigures(state.speed()),
+                agl = state.baro() ? signedFigures(state.aglBlocks()) : figures(state.aglBlocks());
         if (speed > 0 && altitude > 0) {
             reading(slot(out, frame, speed), spd, "b/s", -hw + 2 * DP, slotY(frame, speed), -1);
             reading(slot(out, frame, altitude), agl, "b", hw - 2 * DP, slotY(frame, altitude), 1);
@@ -249,10 +250,16 @@ final class AttitudeDisplayLayout {
             rect(slot(out, frame, both), MUTED, -DP / 2, slotY(frame, both) - 2.5f * DP, DP / 2,
                     slotY(frame, both) + 2.5f * DP);
         } else if (altitude > 0) {
-            labelled(out, frame, "AGL", agl, "b", altitude);
+            // Barometric source: an altitude, not a height above the ground, and it may be below zero.
+            labelled(out, frame, state.baro() ? "ALT" : "AGL", agl, "b", altitude);
         } else {
             labelled(out, frame, "SPD", spd, "b/s", speed);
         }
+    }
+
+    /** Barometric altitude: -99..999, dashes without a reading. */
+    private static String signedFigures(double value) {
+        return Double.isNaN(value) ? "---" : Integer.toString((int) Math.max(-99, Math.min(999, Math.round(value))));
     }
 
     /** Up to three digits, dashes without a reading. */
@@ -463,7 +470,9 @@ final class AttitudeDisplayLayout {
                 Map.entry('+', new String[]{".....", "..X..", "..X..", "XXXXX", "..X..", "..X..", "....."}),
                 Map.entry('>', new String[]{".X...", "..X..", "...X.", "....X", "...X.", "..X..", ".X..."}),
                 Map.entry('.', new String[]{".", ".", ".", ".", ".", "X", "X"}),
-                Map.entry(':', new String[]{".", "X", "X", ".", "X", "X", "."}));
+                Map.entry(':', new String[]{".", "X", "X", ".", "X", "X", "."}),
+                // Unit glyph for the Vertical Speed Indicator's "x100" (blocks per minute scale).
+                Map.entry('x', new String[]{"...", "X.X", ".X.", "X.X", "..."}));
 
         private Glyphs() {}
 

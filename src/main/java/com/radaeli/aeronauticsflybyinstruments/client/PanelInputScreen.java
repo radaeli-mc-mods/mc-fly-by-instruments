@@ -190,6 +190,10 @@ public final class PanelInputScreen extends HudScreen implements ModuleVariantHo
             panel.section(tr(KEY + "dial_section"));
             panel.row(tr(KEY + "nd_range"), tr(KEY + "nd_range_positions"));
             panel.note(tr(KEY + "nd_range_note"));
+        } else if (data.dialAction() == PanelInputData.DialAction.SELECTED_ALTITUDE) {
+            panel.section(tr(KEY + "dial_section"));
+            panel.row(tr(KEY + "selected_altitude"), tr(KEY + "selected_altitude_positions"));
+            panel.note(tr(KEY + "selected_altitude_note"));
         } else {
             panel.section(tr(KEY + "dial_section"));
             panel.row(tr(KEY + "sensitivity"), tr(KEY + "sensitivity_positions"));

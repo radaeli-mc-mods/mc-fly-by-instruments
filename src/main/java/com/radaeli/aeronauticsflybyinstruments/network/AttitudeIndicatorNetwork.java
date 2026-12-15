@@ -49,7 +49,7 @@ public final class AttitudeIndicatorNetwork {
         PacketDistributor.sendToPlayer(player, new AttitudeIndicatorScreenPayload(table.getBlockPos(), column, row,
                 token, sample.status().id(), sample.attitude().id(), sample.altimeter().id(), sample.pitch(),
                 sample.roll(), sample.agl(), data.altitudeTape(), sample.velocity().id(), sample.speed(),
-                data.speedTape(), data.displayMode().id(), module.variant()));
+                data.speedTape(), data.displayMode().id(), module.variant(), data.altitudeSource().id()));
     }
 
     private static void handle(AttitudeIndicatorActionPayload payload, Player player) {
@@ -64,6 +64,12 @@ public final class AttitudeIndicatorNetwork {
                 || table.attitudeIndicatorAt(payload.column(), payload.row()).isEmpty()) return;
         switch (payload.action()) {
             case "altitude_tape" -> table.setAttitudeAltitudeTape(payload.column(), payload.row(), payload.value());
+            case "source_radio" -> table.setAttitudeAltitudeSource(payload.column(), payload.row(),
+                    AttitudeIndicatorData.AltitudeSource.RADIO);
+            case "source_baro" -> table.setAttitudeAltitudeSource(payload.column(), payload.row(),
+                    AttitudeIndicatorData.AltitudeSource.BARO);
+            case "source_auto" -> table.setAttitudeAltitudeSource(payload.column(), payload.row(),
+                    AttitudeIndicatorData.AltitudeSource.AUTO);
             case "speed_tape" -> table.setAttitudeSpeedTape(payload.column(), payload.row(), payload.value());
             case "display_auto" -> table.setAttitudeDisplayMode(payload.column(), payload.row(),
                     AttitudeIndicatorData.DisplayMode.AUTO);

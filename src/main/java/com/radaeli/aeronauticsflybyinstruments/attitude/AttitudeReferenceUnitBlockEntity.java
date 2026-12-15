@@ -46,6 +46,8 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
     public static final String SLIP_CHANNEL = "attitude.slip";
     /** Change, in degrees, that makes the peripheral publish a new reading. */
     static final double PUBLISH_THRESHOLD = 0.5;
+    /** Sea level assumed without a level (a normal overworld). */
+    public static final int DEFAULT_SEA_LEVEL = 63;
     private static final double TICKS_PER_SECOND = 20.0;
     /** Vanilla gravity (0.08 blocks per tick squared) in blocks per second squared. */
     private static final double GRAVITY = 32.0;
@@ -97,6 +99,11 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
     public AttitudeDamping damping() { return damping; }
     public AttitudeOrientation orientation() { return AttitudeReferenceUnitBlock.orientation(getBlockState()); }
 
+    /** Sea level of the unit's dimension (63 in a normal overworld), the zero of the sea-level altitude. */
+    public int seaLevel() {
+        return level == null ? DEFAULT_SEA_LEVEL : level.getSeaLevel();
+    }
+
     /** False when the unit is not inside a sublevel: it then reports level flight on the ground. */
     public boolean onSubLevel() {
         return containingSubLevel(this) != null;
@@ -118,7 +125,7 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
             turnRate = 0;
             verticalSpeed = 0;
             slip = 0;
-            accept(AttitudeReading.Status.GROUND, 0, 0, 0, gameTime);
+            accept(AttitudeReading.Status.GROUND, 0, 0, 0, worldAltitude(null), gameTime);
             return;
         }
         BlockState state = getBlockState();
@@ -137,7 +144,17 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
         rawPitch = pitch;
         updateRates(host, forward, up, defined, headingBefore);
         accept(defined ? AttitudeReading.Status.VALID : AttitudeReading.Status.DEGRADED,
-                pitch - pitchOffset, AttitudeMath.wrapDegrees(rawRoll - rollOffset), lastHeading, gameTime);
+                pitch - pitchOffset, AttitudeMath.wrapDegrees(rawRoll - rollOffset), lastHeading,
+                worldAltitude(host), gameTime);
+    }
+
+    /**
+     * World Y of the unit: the centre of its block, taken through the sublevel's logical pose when it is on an
+     * aircraft (so a banked or pitched aircraft reports where the unit really is, not where the pose origin is).
+     */
+    private double worldAltitude(SubLevel host) {
+        Vec3 centre = Vec3.atCenterOf(worldPosition);
+        return host == null ? centre.y : host.logicalPose().transformPosition(centre).y;
     }
 
     /**
@@ -182,7 +199,8 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
         return Math.toDegrees(Math.atan2(lateral, vertical));
     }
 
-    private void accept(AttitudeReading.Status status, double pitch, double roll, double heading, long gameTime) {
+    private void accept(AttitudeReading.Status status, double pitch, double roll, double heading, double altitude,
+                        long gameTime) {
         if (!primed || damping == AttitudeDamping.OFF) {
             dampedPitch = pitch;
             dampedRoll = roll;
@@ -195,7 +213,7 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
             dampedHeading = AttitudeMath.wrapHeading(dampedHeading + alpha * AttitudeMath.shortestDelta(dampedHeading, heading));
         }
         AttitudeReading updated = new AttitudeReading(status, dampedPitch, dampedRoll, dampedHeading,
-                turnRate, verticalSpeed, slip, gameTime);
+                turnRate, verticalSpeed, slip, altitude, gameTime);
         AttitudeReading previous = reading;
         reading = updated;
         if (changed(previous, updated)) peripheral.events().publishReading(updated);

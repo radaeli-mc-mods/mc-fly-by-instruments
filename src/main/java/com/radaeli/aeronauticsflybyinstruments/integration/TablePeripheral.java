@@ -531,6 +531,151 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         return table.setNavRange(column - 1, row - 1, blocks);
     }
 
+    /**
+     * Where the altitude tape of the Attitude Indicator covering this cell reads from: {@code radio} (the Radar
+     * Altimeter), {@code baro} (the Reference Unit's altitude) or {@code auto}.
+     */
+    @LuaFunction(mainThread = true)
+    public String getAttitudeAltitudeSource(int column, int row) throws LuaException {
+        validateCell(column, row);
+        return table.attitudeIndicatorAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no attitude indicator at that cell"))
+                .altitudeSource().id();
+    }
+
+    /** Chooses where the tape reads from: {@code radio}, {@code baro} or {@code auto}. Returns whether it changed. */
+    @LuaFunction(mainThread = true)
+    public boolean setAttitudeAltitudeSource(int column, int row, String source) throws LuaException {
+        validateCell(column, row);
+        var resolved = com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData.AltitudeSource
+                .byId(source == null ? "" : source.toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new LuaException("Altitude source must be radio, baro, or auto"));
+        var current = table.attitudeIndicatorAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no attitude indicator at that cell"));
+        if (current.altitudeSource() == resolved) return false;
+        return table.setAttitudeAltitudeSource(column - 1, row - 1, resolved);
+    }
+
+    /**
+     * The Altimeter Module covering this cell: its settings ({@code reference} sea, field or raw, {@code fieldElevation},
+     * {@code selectedAltitude}, {@code alertEnabled}, {@code display}) and what it reads now ({@code status},
+     * {@code alert} off, approaching or deviation, and with an Attitude Reference Unit the {@code altitude} in its
+     * reference, the world {@code raw} height and the {@code verticalSpeed}). Unknown readings are left out.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getAltimeter(int column, int row) throws LuaException {
+        return describeAltitudeModule(column, row, com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.ALTIMETER);
+    }
+
+    /**
+     * The Vertical Speed Indicator covering this cell: {@code unit} (bps or bpm), {@code display}, {@code status} and
+     * with an Attitude Reference Unit the {@code verticalSpeed} in blocks per second and {@code verticalSpeedShown} in
+     * its unit.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getVsi(int column, int row) throws LuaException {
+        return describeAltitudeModule(column, row, com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.VSI);
+    }
+
+    private Map<String, Object> describeAltitudeModule(int column, int row,
+            com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind kind) throws LuaException {
+        var data = requireAltitudeModule(column, row, kind);
+        return describeAltitudeModule(data, table.altitudeSample(column - 1, row - 1));
+    }
+
+    static Map<String, Object> describeAltitudeModule(
+            com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData data,
+            com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleFeed.Sample sample) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("display", data.displayMode().id());
+        result.put("status", sample.status().id());
+        if (data.kind() == com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.ALTIMETER) {
+            result.put("reference", data.reference().id());
+            result.put("fieldElevation", data.fieldElevation());
+            result.put("selectedAltitude", data.selectedAltitude());
+            result.put("alertEnabled", data.alertEnabled());
+            result.put("alert", sample.alert().id());
+            putFinite(result, "altitude", sample.altitude());
+            putFinite(result, "raw", sample.rawAltitude());
+        } else {
+            result.put("unit", data.unit().id());
+            if (Double.isFinite(sample.verticalSpeed())) {
+                result.put("verticalSpeedShown", data.unit().convert(sample.verticalSpeed()));
+            }
+        }
+        putFinite(result, "verticalSpeed", sample.verticalSpeed());
+        return Map.copyOf(result);
+    }
+
+    private com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData requireAltitudeModule(int column, int row,
+            com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind kind) throws LuaException {
+        validateCell(column, row);
+        return table.altitudeModuleAt(column - 1, row - 1).filter(found -> found.kind() == kind)
+                .orElseThrow(() -> new LuaException("There is no "
+                        + (kind == com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.ALTIMETER
+                        ? "altimeter" : "vertical speed indicator") + " at that cell"));
+    }
+
+    /** Sets the altitude bug of the Altimeter Module covering this cell, in its reference. Returns whether it changed. */
+    @LuaFunction(mainThread = true)
+    public boolean setSelectedAltitude(int column, int row, int altitude) throws LuaException {
+        var data = requireAltitudeModule(column, row,
+                com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.ALTIMETER);
+        if (!com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.validAltitude(altitude)) {
+            throw new LuaException("Selected altitude must be within +/-"
+                    + com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.LIMIT + " blocks");
+        }
+        if (data.selectedAltitude() == altitude) return false;
+        return table.setAltitudeSelected(column - 1, row - 1, altitude);
+    }
+
+    /**
+     * Sets the zero of the Altimeter Module covering this cell: {@code sea}, {@code field} or {@code raw}. For
+     * {@code field} the optional {@code fieldY} is the Y of the field (the elevation is kept without it). Returns
+     * whether anything changed.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean setAltitudeReference(int column, int row, String reference, Optional<Integer> fieldY)
+            throws LuaException {
+        var data = requireAltitudeModule(column, row,
+                com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.ALTIMETER);
+        var resolved = com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Reference
+                .byId(reference == null ? "" : reference.toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new LuaException("Altitude reference must be sea, field, or raw"));
+        if (fieldY.isPresent() && !com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData
+                .validAltitude(fieldY.get())) {
+            throw new LuaException("Field elevation must be within +/-"
+                    + com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.LIMIT + " blocks");
+        }
+        boolean changed = false;
+        if (fieldY.isPresent() && data.fieldElevation() != fieldY.get()) {
+            changed = table.setAltitudeFieldElevation(column - 1, row - 1, fieldY.get());
+        }
+        if (data.reference() != resolved) changed = table.setAltitudeReference(column - 1, row - 1, resolved) || changed;
+        return changed;
+    }
+
+    /** Switches the altitude alert of the Altimeter Module covering this cell on or off. Returns whether it changed. */
+    @LuaFunction(mainThread = true)
+    public boolean setAltitudeAlert(int column, int row, boolean enabled) throws LuaException {
+        var data = requireAltitudeModule(column, row,
+                com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.ALTIMETER);
+        if (data.alertEnabled() == enabled) return false;
+        return table.setAltitudeAlert(column - 1, row - 1, enabled);
+    }
+
+    /** Sets the unit of the Vertical Speed Indicator covering this cell: {@code bps} or {@code bpm}. Returns whether it changed. */
+    @LuaFunction(mainThread = true)
+    public boolean setVsiUnit(int column, int row, String unit) throws LuaException {
+        var data = requireAltitudeModule(column, row,
+                com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.VSI);
+        var resolved = com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Unit
+                .byId(unit == null ? "" : unit.toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new LuaException("Vertical speed unit must be bps or bpm"));
+        if (data.unit() == resolved) return false;
+        return table.setAltitudeUnit(column - 1, row - 1, resolved);
+    }
+
     private PanelGrid.Module requireLuaLamp(int column, int row) throws LuaException {
         validateCell(column, row);
         var module = table.grid().at(column - 1, row - 1).filter(ModularTableBlockEntity::isLampModule)

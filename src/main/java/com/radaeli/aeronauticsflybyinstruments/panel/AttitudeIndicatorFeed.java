@@ -78,12 +78,19 @@ public final class AttitudeIndicatorFeed {
     /**
      * One resolved sample. {@code agl} is NaN without a height and {@code speed} NaN without a speed;
      * {@code altitudeTape} and {@code speedTape} are whether each tape is shown (switched on in the module and its
-     * source is on the network).
+     * source is on the network). {@code baro} says the tape reads the barometric altitude of the Attitude Reference Unit
+     * instead of the height above ground the Radar Altimeter gives: the value in {@code agl} is then an altitude (it may
+     * be negative) and the tape is captioned ALT, not AGL.
      */
     public record Sample(Status status, Link attitude, Link altimeter, double pitch, double roll, double agl,
-                         boolean altitudeTape, Link velocity, double speed, boolean speedTape) {
+                         boolean altitudeTape, Link velocity, double speed, boolean speedTape, boolean baro) {
         public static final Sample DISCONNECTED = new Sample(Status.NO_DATA, Link.NO_NETWORK, Link.NO_NETWORK,
                 0, 0, Double.NaN, false, Link.NO_NETWORK, Double.NaN, false);
+
+        public Sample(Status status, Link attitude, Link altimeter, double pitch, double roll, double agl,
+                      boolean altitudeTape, Link velocity, double speed, boolean speedTape) {
+            this(status, attitude, altimeter, pitch, roll, agl, altitudeTape, velocity, speed, speedTape, false);
+        }
 
         public Sample(Status status, Link attitude, Link altimeter, double pitch, double roll, double agl,
                       boolean altitudeTape) {
@@ -94,7 +101,7 @@ public final class AttitudeIndicatorFeed {
         public boolean differsFrom(Sample other) {
             if (other == null || status != other.status || attitude != other.attitude
                     || altimeter != other.altimeter || altitudeTape != other.altitudeTape
-                    || velocity != other.velocity || speedTape != other.speedTape) return true;
+                    || velocity != other.velocity || speedTape != other.speedTape || baro != other.baro) return true;
             if (Math.abs(pitch - other.pitch) >= ANGLE_STEP
                     || Math.abs(AttitudeMath.shortestDelta(roll, other.roll)) >= ANGLE_STEP) return true;
             if (Double.isNaN(agl) != Double.isNaN(other.agl)) return true;
@@ -111,6 +118,17 @@ public final class AttitudeIndicatorFeed {
 
     public static Sample resolve(boolean connected, List<AttitudeSource> units, List<AltimeterSource> altimeters,
                                  List<SpeedSource> speeds, boolean tapeEnabled, boolean speedTapeEnabled) {
+        return resolve(connected, units, altimeters, speeds, tapeEnabled, speedTapeEnabled,
+                AttitudeIndicatorData.AltitudeSource.RADIO, 0);
+    }
+
+    /**
+     * @param source   where the altitude tape reads from ({@link AttitudeIndicatorData.AltitudeSource})
+     * @param baroZero the world Y that reads zero on the barometric tape (sea level, a field elevation or 0)
+     */
+    public static Sample resolve(boolean connected, List<AttitudeSource> units, List<AltimeterSource> altimeters,
+                                 List<SpeedSource> speeds, boolean tapeEnabled, boolean speedTapeEnabled,
+                                 AttitudeIndicatorData.AltitudeSource source, double baroZero) {
         if (!connected) return Sample.DISCONNECTED;
 
         AttitudeSource unit = null;
@@ -134,8 +152,22 @@ public final class AttitudeIndicatorFeed {
             }
         }
         Link altimeter = altimeterUsable ? Link.OK : link(altimeters.isEmpty(), altimeterOnThisVessel);
-        boolean tape = tapeEnabled && !altimeters.isEmpty();
-        double agl = tape && lowest != null ? lowest : Double.NaN;
+        boolean radioOnNetwork = !altimeters.isEmpty();
+        // The barometric altitude is the Reference Unit's own: it needs no other device.
+        double baroAltitude = unit != null && unit.reading().hasAltitude()
+                ? unit.reading().altitude() - baroZero : Double.NaN;
+        boolean tape = tapeEnabled && switch (source) {
+            case RADIO -> radioOnNetwork;
+            case BARO -> true;
+            case AUTO -> radioOnNetwork || unit != null;
+        };
+        double radioHeight = tape && lowest != null ? lowest : Double.NaN;
+        boolean baro = tape && switch (source) {
+            case RADIO -> false;
+            case BARO -> true;
+            case AUTO -> Double.isNaN(radioHeight) || radioHeight >= AttitudeIndicatorData.AUTO_RADIO_BLOCKS;
+        };
+        double agl = baro ? baroAltitude : radioHeight;
 
         SpeedSource speedSource = null;
         boolean speedOnThisVessel = false;
@@ -150,12 +182,13 @@ public final class AttitudeIndicatorFeed {
         double speed = speedSource != null ? speedSource.speed().getAsDouble() : Double.NaN;
 
         if (unit == null) {
-            return new Sample(Status.NO_DATA, attitude, altimeter, 0, 0, Double.NaN, tape, velocity, speed, speedTape);
+            return new Sample(Status.NO_DATA, attitude, altimeter, 0, 0, Double.NaN, tape, velocity, speed, speedTape,
+                    baro);
         }
         AttitudeReading reading = unit.reading();
         Status status = reading.status() == AttitudeReading.Status.DEGRADED ? Status.DEGRADED : Status.OK;
         return new Sample(status, Link.OK, altimeter, reading.pitch(), reading.roll(), agl, tape, velocity, speed,
-                speedTape);
+                speedTape, baro);
     }
 
     private static Link link(boolean none, boolean onThisVessel) {

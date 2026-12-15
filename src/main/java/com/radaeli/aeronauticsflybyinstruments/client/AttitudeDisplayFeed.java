@@ -22,7 +22,7 @@ final class AttitudeDisplayFeed {
 
     private Status status = Status.NO_DATA;
     private double targetPitch, targetRoll, targetAgl = Double.NaN, targetSpeed = Double.NaN;
-    private boolean altitudeWanted, speedWanted;
+    private boolean altitudeWanted, speedWanted, baro;
     private double pitch, roll, agl = Double.NaN, speed = Double.NaN;
     private float altitudeTape, speedTape;
     private double sinceSample = Double.POSITIVE_INFINITY;
@@ -30,7 +30,15 @@ final class AttitudeDisplayFeed {
 
     void accept(Status next, double pitch, double roll, double agl, boolean altitudeTape, double speed,
                 boolean speedTape) {
-        boolean snap = !live || status == Status.NO_DATA || sinceSample > STALE_SECONDS;
+        accept(next, pitch, roll, agl, altitudeTape, speed, speedTape, false);
+    }
+
+    /** {@code baro}: the tape reads the barometric altitude, not the height above ground. */
+    void accept(Status next, double pitch, double roll, double agl, boolean altitudeTape, double speed,
+                boolean speedTape, boolean baro) {
+        // A tape that changes source holds a different quantity: it takes the new value at once.
+        boolean snap = !live || status == Status.NO_DATA || sinceSample > STALE_SECONDS || baro != this.baro;
+        this.baro = baro;
         status = next;
         targetPitch = pitch;
         targetRoll = roll;
@@ -62,7 +70,7 @@ final class AttitudeDisplayFeed {
         float step = (float) (seconds / TAPE_SECONDS);
         altitudeTape = altitudeWanted ? Math.min(1, altitudeTape + step) : Math.max(0, altitudeTape - step);
         speedTape = speedWanted ? Math.min(1, speedTape + step) : Math.max(0, speedTape - step);
-        return new AttitudeDisplayState(status, pitch, roll, agl, speed, altitudeTape, speedTape);
+        return new AttitudeDisplayState(status, pitch, roll, agl, speed, altitudeTape, speedTape, baro);
     }
 
     static final AttitudeDisplayState NO_DATA = new AttitudeDisplayState(Status.NO_DATA, 0, 0, Double.NaN, Double.NaN, 0f, 0f);

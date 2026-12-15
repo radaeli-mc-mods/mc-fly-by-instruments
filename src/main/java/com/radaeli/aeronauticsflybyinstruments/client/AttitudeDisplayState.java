@@ -12,9 +12,16 @@ package com.radaeli.aeronauticsflybyinstruments.client;
  * @param speed        speed along the velocity sensor's face in blocks per second, NaN without a reading ("---")
  * @param altitudeTape 0..1: how much of the altitude reading is shown (0 off, 1 full); animates the reflow
  * @param speedTape    0..1: same for the speed reading
+ * @param baro         the altitude tape reads the barometric altitude (it may be negative, caption ALT) instead of the
+ *                     height above ground ({@code aglBlocks} then holds that altitude; caption AGL)
  */
 record AttitudeDisplayState(Status status, double pitchDegrees, double rollDegrees, double aglBlocks, double speed,
-                            float altitudeTape, float speedTape) {
+                            float altitudeTape, float speedTape, boolean baro) {
+    AttitudeDisplayState(Status status, double pitchDegrees, double rollDegrees, double aglBlocks, double speed,
+                         float altitudeTape, float speedTape) {
+        this(status, pitchDegrees, rollDegrees, aglBlocks, speed, altitudeTape, speedTape, false);
+    }
+
     enum Status {
         /** Valid attitude. */
         OK,
@@ -25,10 +32,12 @@ record AttitudeDisplayState(Status status, double pitchDegrees, double rollDegre
     }
 
     AttitudeDisplayState withStatus(Status next) {
-        return new AttitudeDisplayState(next, pitchDegrees, rollDegrees, aglBlocks, speed, altitudeTape, speedTape);
+        return new AttitudeDisplayState(next, pitchDegrees, rollDegrees, aglBlocks, speed, altitudeTape, speedTape,
+                baro);
     }
 
     AttitudeDisplayState withTapes(float altitude, float speedAmount) {
-        return new AttitudeDisplayState(status, pitchDegrees, rollDegrees, aglBlocks, speed, altitude, speedAmount);
+        return new AttitudeDisplayState(status, pitchDegrees, rollDegrees, aglBlocks, speed, altitude, speedAmount,
+                baro);
     }
 }

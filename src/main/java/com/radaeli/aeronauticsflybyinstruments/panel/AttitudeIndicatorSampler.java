@@ -34,6 +34,19 @@ final class AttitudeIndicatorSampler {
     static AttitudeIndicatorFeed.Sample sample(ServerLevel level, ModularTableBlockEntity table, BlockPos source,
                                                NetworkSnapshot topology, boolean tapeEnabled,
                                                boolean speedTapeEnabled, long now) {
+        return sample(level, table, source, topology, tapeEnabled, speedTapeEnabled,
+                AttitudeIndicatorData.AltitudeSource.RADIO, 0, now);
+    }
+
+    /**
+     * @param altitudeSource where the altitude tape reads from
+     * @param baroZero       the world Y that reads zero on the barometric tape
+     */
+    static AttitudeIndicatorFeed.Sample sample(ServerLevel level, ModularTableBlockEntity table, BlockPos source,
+                                               NetworkSnapshot topology, boolean tapeEnabled,
+                                               boolean speedTapeEnabled,
+                                               AttitudeIndicatorData.AltitudeSource altitudeSource, double baroZero,
+                                               long now) {
         if (topology.status() != NetworkStatus.CONNECTED) return AttitudeIndicatorFeed.Sample.DISCONNECTED;
         long maxAge = ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get() * 2L;
         Object host = Sable.HELPER.getContaining(table);
@@ -69,7 +82,8 @@ final class AttitudeIndicatorSampler {
                                 ? OptionalDouble.of(reading.value().orElseThrow()) : OptionalDouble.empty()));
             }
         }
-        return AttitudeIndicatorFeed.resolve(true, units, altimeters, speeds, tapeEnabled, speedTapeEnabled);
+        return AttitudeIndicatorFeed.resolve(true, units, altimeters, speeds, tapeEnabled, speedTapeEnabled,
+                altitudeSource, baroZero);
     }
 
     /**

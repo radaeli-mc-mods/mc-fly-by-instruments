@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altímetro + VSI — estúdio de design</title>
+<meta name="claude:search" content="Estúdio de direção visual para dois módulos 1×1 de um mod de Minecraft de aviônica: o altímetro barométrico e o indicador de velocidade vertical (VSI). Compara três propostas de modelo e textura em pixel art, com render 3D girável dos modelos, tela animada desenhada por cima da lente, cena na mesa de cockpit, atlas 16×16 e comparativo. Visual de ferro escuro e latão, estilo Create.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#E9E1CF,#18181A);--card:light-dark(#F6EDD8,#262628);--ink:light-dark(#2B2B2B,#F6EDD8);
+--mut:light-dark(#5A4424,#B6AEA1);--line:light-dark(#BF8E55,#9E6947);--soft:light-dark(#E0D2AE,#2F2F32);
+--acc:light-dark(#9E6947,#E4B763);--red:light-dark(#AE0000,#FF5A4A)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,46px);font-weight:700}
+h2{font-size:24px;font-weight:600}
+h3{font-size:19px;font-weight:600}
+p{margin:0}
+code{font:14px ui-monospace,Consolas,monospace}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+header.top{background:#262628;color:#F6EDD8;border-bottom:1px solid #9E6947}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px 18px}
+header.top p{color:#B6AEA1;max-width:72ch;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 9px;border:1px solid #9E6947;color:#E4B763;border-radius:2px;white-space:nowrap}
+nav.tabs{background:#262628;position:sticky;top:0;z-index:5;border-bottom:1px solid #9E6947}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto}
+nav.tabs a{flex:none;color:#B6AEA1;text-decoration:none;padding:12px 14px;font:600 16px "Barlow Condensed",sans-serif;border-bottom:3px solid transparent}
+nav.tabs a[aria-current=page]{color:#F6EDD8;border-bottom-color:#E4B763}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #E4B763;outline-offset:2px}
+main{padding-block:20px 48px}
+section.tab{display:none;flex-direction:column;gap:18px}
+section.tab.on{display:flex}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--card);border:1px solid var(--line);padding:10px 12px}
+.bar label,.grp{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{background:transparent;color:var(--ink);border:0;padding:0 12px;min-height:36px;font:500 14px Barlow,sans-serif;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:#9E6947;color:#FFF7E4}
+.btn{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:36px;padding:0 12px;font:500 14px Barlow,sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line)}
+.step button{background:transparent;border:0;color:var(--ink);min-width:32px;min-height:36px;font:600 16px Barlow,sans-serif;cursor:pointer}
+.step output{min-width:5ch;text-align:center;font:600 15px ui-monospace,Consolas,monospace;color:var(--ink)}
+input[type=checkbox]{accent-color:#BF8E55;width:18px;height:18px}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}
+.card.fav{box-shadow:0 0 0 2px #E4B763}
+.card .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tag{font-size:13px;color:var(--acc);white-space:nowrap}
+.rec{background:#9E6947;color:#FFF7E4;padding:1px 8px;font-size:13px;white-space:nowrap}
+.vp{position:relative;aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#3a3a3e,#1c1c1f);touch-action:none;cursor:grab}
+.vp:active{cursor:grabbing}
+.vp canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.vp .badge{position:absolute;left:8px;top:8px;font-size:12px;padding:1px 8px;background:#000a;color:#D4C2A4}
+.vp .badge.live{background:#E4B763;color:#262628}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+figure{margin:0;display:flex;flex-direction:column;gap:4px}
+figcaption{font-size:13px;color:var(--mut)}
+canvas.disp{width:100%;display:block;background:#13161D}
+.stats{font-size:13px;color:var(--acc);font-variant-numeric:tabular-nums}
+ul.pts{margin:0;padding-left:18px;font-size:15px;display:flex;flex-direction:column;gap:4px}
+ul.pts b{color:var(--acc);font-weight:600}
+.big2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.big2{grid-template-columns:1fr}}
+.note{font-size:14px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.cols .card h3{color:var(--acc)}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.dgrid .card .duo{align-items:start}
+.sizes{display:flex;flex-wrap:wrap;gap:18px;align-items:end}
+.sizes figure{align-items:flex-start}
+.sizes canvas{display:block;background:#13161D}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{font:600 16px "Barlow Condensed",sans-serif;color:var(--acc)}
+.meter{display:flex;gap:2px;margin-top:4px}.meter i{width:14px;height:6px;background:var(--soft)}.meter i.f{background:#BF8E55}
+.scroll{overflow-x:auto}
+.sw{display:inline-block;width:14px;height:14px;border:1px solid #0006;vertical-align:-2px;margin-right:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
+.verdict{background:#262628;color:#F6EDD8;border:1px solid #9E6947;padding:18px;display:grid;gap:10px}
+.verdict h2{color:#E4B763}
+.verdict p{color:#D4C2A4;max-width:84ch}
+.atl{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.atl figure canvas{image-rendering:pixelated;border:1px solid var(--line);display:block}
+.atl .small{display:flex;gap:8px;align-items:end;font-size:12px;color:var(--mut)}
+.regions{font-size:13px;color:var(--mut);columns:2 180px;margin:0;padding-left:18px}
+.regions b{color:var(--ink);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--acc)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div>
+    <h1>Altímetro + VSI</h1>
+    <p>Três direções para o <b>Altimeter Module</b> e o <b>Vertical Speed Indicator</b> (v0.6.0-beta.3), os dois módulos 1×1 do par de altitude. Cada direção desenha os dois na mesma linguagem; os modelos abaixo são os <code>.bbmodel</code> de bootstrap reais, com o atlas 16×16 pintado em mapa de caracteres, e a tela é desenhada por cima da lente como o renderer faria.</p>
+  </div>
+  <div class="chips"><span class="chip">carcaça 4×4 · 2–4 de altura</span><span class="chip">2 cubos · atlas 16×16</span><span class="chip">100% paleta</span><span class="chip">Auto / Day / Night</span></div>
+</div></header>
+<nav class="tabs" aria-label="Seções do estúdio"><div class="wrap">
+  <a href="#propostas">Propostas</a>
+  <a href="#display">Telas ao vivo</a>
+  <a href="#modelo">Modelo 3D</a>
+  <a href="#texturas">Texturas 16×16</a>
+  <a href="#plano">Plano e regras</a>
+  <a href="#comparar">Comparativo</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- shared toolbar (cloned into the tabs that use it) -->
+<template id="tplWorld">
+  <div class="grp">Montagem <span class="seg" data-k="mount"><button data-v="floor">Chão</button><button data-v="wall">Parede</button><button data-v="ceiling">Teto</button></span></div>
+  <div class="grp">Hora <span class="seg" data-k="time"><button data-v="day">Dia</button><button data-v="dusk">Entardecer</button><button data-v="night">Noite</button></span></div>
+  <div class="grp">Tela <span class="seg" data-k="theme"><button data-v="DAY">Day</button><button data-v="AUTO">Auto</button><button data-v="NIGHT">Night</button></span></div>
+  <div class="grp">ARU <span class="seg" data-k="state"><button data-v="ok">OK</button><button data-v="degraded">Degradado</button><button data-v="inop">Ausente</button></span></div>
+</template>
+
+<!-- PROPOSTAS -->
+<section class="tab" id="t-propostas">
+  <div class="bar">
+    <div class="grp">Cena <span class="seg" data-k="scene"><button data-v="alt">Altímetro</button><button data-v="vsi">VSI</button><button data-v="table">Na mesa</button></span></div>
+    <div data-world style="display:contents"></div>
+    <button class="btn" data-reset type="button">Restaurar vista</button>
+  </div>
+  <p class="note">Arraste para girar, role para aproximar (as três vistas giram juntas). Na mesa: Attitude Indicator 2×2 à esquerda, altímetro e VSI à direita, o seletor 1×1 da altitude selecionada embaixo e uma lâmpada âmbar no canal <code>alt_alert</code>. O voo de exemplo sobe e desce entre ~120 e ~260 b, cruzando a altitude selecionada para disparar o alerta.</p>
+  <div class="props" id="propCards"></div>
+</section>
+
+<!-- DISPLAY -->
+<section class="tab" id="t-display">
+  <div class="bar">
+    <div data-world style="display:contents"></div>
+  </div>
+  <div class="bar">
+    <div class="grp">Referência <span class="seg" data-k="ref"><button data-v="SEA">SEA</button><button data-v="FLD">FIELD</button><button data-v="RAW">RAW</button></span></div>
+    <div class="grp">Altitude selecionada <span class="step"><button type="button" data-sel="-10" aria-label="Menos 10">‹</button><output id="selOut">200</output><button type="button" data-sel="10" aria-label="Mais 10">›</button></span></div>
+    <div class="grp">VSI <span class="seg" data-k="unit"><button data-v="bs">b/s</button><button data-v="bm">b/min</button></span></div>
+    <label><input type="checkbox" id="chkRun" checked> Voando</label>
+    <label><input type="checkbox" id="chkGrid"> Grade de DP</label>
+  </div>
+  <p class="note" id="simLine"></p>
+  <div class="dgrid" id="dispCards"></div>
+  <div class="card">
+    <h3 style="color:var(--acc)">Tamanho na tela, de frente</h3>
+    <p class="note">Aproximação de quanto a lente ocupa num monitor 1080p com FOV 70: ~820 px por bloco a 1 bloco de distância. A lente do 1×1 mede 4 unidades (¼ de bloco); a do Attitude Indicator 2×2, 8. Proposta em foco:</p>
+    <div class="grp">Foco <span class="seg" data-k="focus"><button data-v="A">A</button><button data-v="B">B</button><button data-v="C">C</button></span></div>
+    <div class="sizes" id="sizes"></div>
+  </div>
+</section>
+
+<!-- MODELO -->
+<section class="tab" id="t-modelo">
+  <div class="bar">
+    <div class="grp">Proposta <span class="seg" data-k="focus"><button data-v="A">A · Vidro</button><button data-v="B">B · Pergaminho</button><button data-v="C">C · Tambor</button></span></div>
+    <div class="grp">Cena <span class="seg" data-k="scene"><button data-v="alt">Altímetro</button><button data-v="vsi">VSI</button><button data-v="table">Na mesa</button></span></div>
+    <div class="grp">Ângulo <span class="seg" id="angles"><button data-a="pilot">Piloto</button><button data-a="iso">3/4</button><button data-a="side">Perfil</button><button data-a="top">De cima</button></span></div>
+  </div>
+  <div class="bar"><div data-world style="display:contents"></div><label><input type="checkbox" id="chkLed"> Forçar LED aceso</label></div>
+  <div class="big2">
+    <div class="vp" id="bigVp"><canvas width="560" height="560" aria-label="Render 3D grande da proposta em foco"></canvas><span class="badge"></span></div>
+    <div class="card" id="modelSpec"></div>
+  </div>
+  <p class="note">Rasterizador plano, sem AO nem shaders (porta do <code>render-scene.mjs</code>). A tela das propostas A e C e os dígitos da janela do B são display aceso: não escurecem com a hora. O pergaminho e o ponteiro do B são iluminados pelo mundo.</p>
+</section>
+
+<!-- TEXTURAS -->
+<section class="tab" id="t-texturas">
+  <p class="note">Cada atlas é escrito à mão em mapa de caracteres com as chaves da <code>PALETTE</code> do <code>bbtools.mjs</code> (§8.4), luz do noroeste, aresta externa no tom escuro da rampa. O altímetro tem um segundo atlas com o LED aceso, que só troca os pixels do LED (§8.5). Regiões contornadas em latão; o que não é região fica em metal escuro e não aparece no modelo.</p>
+  <div class="cols" id="texCards"></div>
+</section>
+
+<!-- PLANO -->
+<section class="tab" id="t-plano">
+  <div class="cols">
+    <div class="card"><h3>O que o plano pede (beta.3)</h3><ul class="pts">
+      <li><b>Altitude MSL no ARU</b>, sem bloco novo: referência <code>SEA</code> (Y − nível do mar), <code>FIELD</code> (aeródromo, “QFE”) ou <code>RAW</code>. Vale também em <code>GROUND</code> e <code>DEGRADED</code>.</li>
+      <li><b>Altimeter Module 1×1</b>: mostrador redondo de ponteiro único, 100 b por volta, janela de tambor com o valor completo (arcade-first).</li>
+      <li><b>Bug</b> da altitude selecionada no anel; alerta <code>alt_alert</code> piscando a ±20 b ao se aproximar e contínuo ao desviar ±10 depois de capturar; ação de Dial Knob “Selected Altitude”.</li>
+      <li><b>Indicador da referência</b> ativa: <code>SEA</code> / <code>FLD</code> / <code>RAW</code>.</li>
+      <li><b>VSI 1×1</b>: escala não linear 0 / ±2 / ±5 / ±10 / ±20 b/s, ponteiro com amortecimento, unidade b/s ou b/min.</li>
+      <li><b>Sem leitura</b>: bandeira <code>INOP</code> / <code>---</code>, nunca valor congelado.</li>
+    </ul></div>
+    <div class="card"><h3>Regras do guia que amarram o desenho</h3><ul class="pts">
+      <li><b>§9.2</b> 1×1 = carcaça <b>4×4</b>, altura 2–4, 2–5 cubos, um atlas 16×16; larguras pares para centrar em 8.</li>
+      <li><b>§9.3</b> carcaça de metal escuro com aro de latão (latão dominante já aceito no Aural Warning); peça funcional com cor de função.</li>
+      <li><b>§9.4</b> conteúdo de tela é display aceso: fora da grade de texel, fonte do mod, latão só no que importa; tela de pé é cubo sólido.</li>
+      <li><b>§9.4</b> “cada pixel com função” num módulo de 4 unidades: contorno, aro, lente, reflexo; nada de textura de material.</li>
+      <li><b>§9.6</b> forma <code>needle</code> do Gauge: pergaminho pintado, ponteiro do renderer (precedente da proposta B).</li>
+      <li><b>§6 / §9.4</b> âmbar de caution = tons claros do latão; <code>#592424</code> só em 1 px de canto.</li>
+    </ul></div>
+    <div class="card"><h3>Divergências e riscos apontados</h3><ul class="pts">
+      <li><b>Lente de 4 unidades</b>: o “mostrador + tambor” do plano cabe em 48 DP só com números a 0,75 DP e dígitos do tambor a 1 DP. Ver a aba de tamanho na tela.</li>
+      <li><b>C troca o mostrador redondo</b> por tambor + fita: diverge do texto do plano; vale como forma (§9.6) se não for a padrão.</li>
+      <li><b>B no escuro</b>: o pergaminho é iluminado pelo mundo, como o Gauge <code>needle</code>; à noite só os dígitos da janela leem.</li>
+      <li><b>A e o flat do B</b> empilham dois cubos do mesmo footprint (base + bloco de vidro): a camada é de material, não de silhueta.</li>
+      <li><b>LED no módulo</b>: o plano fala em lâmpada <code>alt_alert</code>; as três propostas acendem um LED âmbar no próprio altímetro (troca de textura) e mantêm o canal para lâmpadas do painel.</li>
+    </ul></div>
+  </div>
+  <div class="card"><h3>Paleta da tela (AttitudeDisplayLayout) e do pergaminho</h3><div class="legend" id="palLegend"></div></div>
+</section>
+
+<!-- COMPARAR -->
+<section class="tab" id="t-comparar">
+  <div class="verdict">
+    <h2>Recomendação: A como padrão, B e C como formas</h2>
+    <p>O <b>A · Vidro do Attitude</b> é o mais fiel ao plano (mostrador redondo, tambor, bug, referência) e fecha o conjunto com o Attitude Indicator e o Navigation Display: mesma tela, mesmas cores de dia e de noite, mesmo <code>Auto / Day / Night</code>. É um modelo só para as três montagens, com a lente ocupando o topo inteiro, e a inclinação do Table Holder resolve o escorço na mesa de chão. O <b>C</b> lê melhor de relance (número grande), mas troca o mostrador do plano; o <b>B</b> é o mais “Create” parado, mas some à noite. Os dois cabem bem como formas do sistema de variantes (§9.6): <code>needle</code> para o B, como no Gauge, e <code>drum</code> para o C.</p>
+  </div>
+  <div class="scroll"><table class="stack" id="cmpTable"></table></div>
+  <div class="cols">
+    <div class="card"><h3>Decisões abertas</h3><ul class="pts">
+      <li><b>Números do mostrador</b>: só pares (0, 2, 4, 6, 8, como nas prévias do A) ou os dez a 0,5 DP?</li>
+      <li><b>Tambor</b>: rolar só o último dígito (prévias) ou os dois últimos em passos de 20, como um altímetro real?</li>
+      <li><b>VSI em b/min</b>: rótulos ×100 (1,2 / 3 / 6 / 12) ou a escala inteira em b/min com outros pontos?</li>
+      <li><b>Mesa de chão</b>: o A fica deitado e depende da inclinação do painel; vale um modelo em pé (como o C) só para a mesa de chão?</li>
+      <li><b>LED de alerta</b>: só troca de textura (como o Aural Warning) ou passe emissivo como a chave 1×1?</li>
+    </ul></div>
+    <div class="card"><h3>Próximos passos depois da escolha</h3><ul class="pts">
+      <li>Pastas <code>altimeter-module-1x1/</code> e <code>vertical-speed-indicator-module-1x1/</code> com <code>create-base-model.mjs</code>, <code>export-assets.mjs</code> e <code>render-preview.mjs</code> a partir da proposta vencedora.</li>
+      <li>Refino no Blockbench, export para <code>src/main/resources</code>, <code>*AssetsTest</code> e colisão.</li>
+      <li><code>AltimeterDisplayLayout</code> / <code>VsiDisplayLayout</code> puros e testáveis, no molde do <code>AttitudeDisplayLayout</code>.</li>
+      <li>§9.4/§9.5 do guia e READMEs; validar a 1 bloco no jogo, chão/parede/teto, dia e noite, com e sem shader.</li>
+    </ul></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const DATA = /*__STUDIO_DATA__*/null;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store=(()=>{try{const s=window.localStorage;s.getItem('x');return s}catch{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}}})();
+const S={scene:'alt',mount:'floor',time:'day',theme:'AUTO',state:'ok',ref:'SEA',sel:200,unit:'bs',run:true,grid:false,focus:'A',led:false,fav:store.getItem('altvsi-fav')};
+const P=Object.fromEntries(DATA.proposals.map(p=>[p.letter,p]));
+const LETTERS=['A','B','C'];
+const D2R=Math.PI/180;
+
+/* ---------- textures ---------- */
+const TEX=DATA.textures.map(t=>{const b=atob(t.rgba),d=new Uint8ClampedArray(b.length);for(let i=0;i<b.length;i++)d[i]=b.charCodeAt(i);return{width:t.w,height:t.h,data:d}});
+
+/* ---------- simulation ---------- */
+const FIELD_Y=96,SEA_Y=63;
+const sim={t:8,vs:0,captured:false,alert:'off'};
+const yAt=t=>190+62*Math.sin(2*Math.PI*t/64)+16*Math.sin(2*Math.PI*t/21+1);
+function step(dt){if(!S.run)return;sim.t+=dt;const raw=(yAt(sim.t+.05)-yAt(sim.t-.05))/.1;sim.vs+=(raw-sim.vs)*Math.min(1,dt*2.2)}
+function refAlt(y){return S.ref==='SEA'?y-SEA_Y:S.ref==='FLD'?y-FIELD_Y:y}
+function nav(now){const ok=S.state!=='inop';const y=yAt(sim.t);const alt=refAlt(y);const d=alt-S.sel;
+ // Studio rule for the alert: approaching within 20 blinks; captured within 10; after capture, beyond 10 is steady; a new target (beyond 60) re-arms.
+ if(Math.abs(d)<10)sim.captured=true;if(Math.abs(d)>60)sim.captured=false;
+ sim.alert=!ok?'off':sim.captured?(Math.abs(d)>10?'dev':'off'):(Math.abs(d)<=20?'approach':'off');
+ const blink=Math.floor(now/250)%2===0;const lit=sim.alert==='dev'||(sim.alert==='approach'&&blink);
+ return{ok,y,alt,vs:sim.vs,sel:S.sel,ref:S.ref,alert:sim.alert,lit:ok&&(lit||S.led),flag:ok&&lit}}
+
+/* ---------- 5x7 font (the mod's display font) ---------- */
+const GSRC={'0':'0E11131519110E','1':'040C040404040E','2':'0E11010204081F','3':'1F02040201110E','4':'02060A121F0202','5':'1F101E0101110E','6':'0608101E11110E','7':'1F010204080808','8':'0E11110E11110E','9':'0E11110F01020C',
+A:'0E11111F111111',B:'1E11111E11111E',C:'0E11101010110E',D:'1C12111111121C',E:'1F10101E10101F',F:'1F10101E101010',G:'0E11101711110F',I:'0E04040404040E',L:'1010101010101F',N:'11111915131111',O:'0E11111111110E',P:'1E11111E101010',R:'1E11111E141211',S:'0F10100E01011E',T:'1F040404040404',U:'1111111111110E',W:'1111111515150A',
+'.':'00000000000C0C','-':'0000001F000000','/':'01010204081010','+':'0004041F040400',b:'1010161911111E',s:'00000E100E011E',m:'00001A15151111',x:'0000110A040A11',' ':'00000000000000'};
+const GL={};for(const k in GSRC){const h=GSRC[k];GL[k]=[0,1,2,3,4,5,6].map(r=>parseInt(h.substr(r*2,2),16))}
+const tw=(s,p)=>String(s).length*6*p-p;
+function txt(c,s,x,y,p,col,al){s=String(s);const w=tw(s,p);let x0=al==='c'?x-w/2:al==='r'?x-w:x;c.fillStyle=col;
+ for(const ch of s){const g=GL[ch]||GL[ch.toUpperCase()];if(g)for(let r=0;r<7;r++){const v=g[r];if(v)for(let k=0;k<5;k++)if(v&(16>>k))c.fillRect(x0+k*p,y+r*p,p,p)}x0+=6*p}return w}
+
+/* ---------- display drawing (DP units) ---------- */
+const K={cream:'#F6EDD8',brass:'#E4B763',lead:'#2B2D33',panel:'#333846',band:'#20232A',rule:'#282C37',bezel:'#13161D',muted:'#8A90A6',amber:'#F7CB6C',red:'#E02020',needle:'#2B2B2B',bugDk:'#9E6947'};
+const mixC=(a,b,t)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);const f=sh=>Math.round(((A>>sh)&255)*(1-t)+((B>>sh)&255)*t);return'#'+((1<<24)|(f(16)<<16)|(f(8)<<8)|f(0)).toString(16).slice(1)};
+const SKY={day:0,dusk:.5,night:1},WORLD={day:1,dusk:.62,night:.3};
+function darkness(){return S.theme==='DAY'?0:S.theme==='NIGHT'?1:SKY[S.time]}
+const pol=(cx,cy,a,r)=>[cx+Math.sin(a*D2R)*r,cy-Math.cos(a*D2R)*r];
+function line(c,a,b,col,w){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+function poly(c,pts,fill,stroke,w){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w||.6;c.stroke()}}
+function needle(c,cx,cy,a,len,tail,w0,w1,fill,out){c.save();c.translate(cx,cy);c.rotate(a*D2R);poly(c,[[-w0/2,tail],[-w1/2,-len+1.2],[0,-len],[w1/2,-len+1.2],[w0/2,tail]],fill,out,.6);c.restore()}
+function flag(c,x,y,label,bg,fg,p){const w=tw(label,p)+2*p+1,h=7*p+2*p;c.fillStyle=bg;c.fillRect(x-w/2,y,w,h);txt(c,label,x,y+p,p,fg,'c')}
+// Rolling drum: the last digit scrolls with the fraction. Digits right-aligned in n places, sign in front.
+function drum(c,v,x,y,p,n,col){const neg=v<0;let a=Math.min(Math.abs(v),Math.pow(10,n)-1);const ip=Math.floor(a),fr=a-ip;
+ let s=String(ip).padStart(n,'0');if(neg)s='-'+s.slice(1);const cw=6*p,h=7*p;
+ for(let i=0;i<n;i++){const ch=s[i];const cx=x+i*cw;
+  if(i===n-1){c.save();c.beginPath();c.rect(cx-p*.5,y-p*.5,cw,h+p);c.clip();const d=+ch,nx=(d+1)%10;const off=fr>.7?(fr-.7)/.3*(h+2*p):0;txt(c,String(d),cx,y-off,p,col);txt(c,String(nx),cx,y-off+h+2*p,p,col);c.restore()}
+  else txt(c,ch,cx,y,p,col)}}
+const gInterp=(x,pts)=>{x=Math.min(x,pts[pts.length-1][0]);for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const[a,fa]=pts[i-1],[b,fb]=pts[i];return fa+(fb-fa)*(x-a)/(b-a)}return pts[pts.length-1][1]};
+const VSI_ARC=[[0,0],[1,22],[2,40],[5,80],[10,120],[20,165]],VSI_TAPE=[[0,0],[2,5.5],[5,9.5],[10,12.5],[20,15]];
+const vsiAng=v=>-90+Math.sign(v)*gInterp(Math.abs(v),VSI_ARC);
+const fmtVs=v=>{if(S.unit==='bm'){const m=Math.round(v*60/10)*10;return(m>0?'+':m<0?'-':'')+Math.abs(m)}const a=Math.abs(v);const s=a<9.95?a.toFixed(1):String(Math.round(a));return(v>0.05?'+':v<-0.05?'-':'')+s};
+const VSI_LABELS=()=>S.unit==='bm'?[[2,'1.2'],[5,'3'],[10,'6'],[20,'12']]:[[2,'2'],[5,'5'],[10,'10'],[20,'20']];
+
+function themeA(){const t=darkness(),n=t>=.5;return{bg:mixC('#9FB0E8','#464C5F',t),mark:n?K.cream:K.lead,sub:n?K.muted:'#4A5480'}}
+function dialFrame(c,T){c.fillStyle=K.bezel;c.fillRect(0,0,48,48);c.fillStyle=K.band;c.fillRect(1,1,46,46);c.beginPath();c.arc(24,24,22.5,0,7);c.fillStyle=T.bg;c.fill()}
+
+const DRAW={
+ A:{dims:{alt:[48,48],vsi:[48,48]},
+  alt(c,N){const T=themeA();dialFrame(c,T);
+   for(let i=0;i<20;i++){const a=i*18,maj=i%2===0;line(c,pol(24,24,a,22.5),pol(24,24,a,maj?19.5:21),T.mark,maj?1:.6)}
+   for(const n of[0,2,4,6,8]){const q=pol(24,24,n*36,16);txt(c,n,q[0],q[1]-2.6,.75,T.mark,'c')}
+   if(N.ok){const a=((N.sel%100)+100)%100*3.6;c.save();c.translate(24,24);c.rotate(a*D2R);poly(c,[[0,-19],[2.2,-22.5],[-2.2,-22.5]],K.brass,K.lead,.5);c.restore()}
+   if(N.flag){c.beginPath();c.arc(24,24,22.5,0,7);c.strokeStyle=K.amber;c.lineWidth=1;c.stroke()}
+   c.fillStyle=K.bezel;c.fillRect(11.5,26,25,9);c.fillStyle=K.band;c.fillRect(12,26.5,24,8);
+   if(N.ok)drum(c,Math.round(N.alt*10)/10,12.5,27,1,4,K.cream);else txt(c,'----',24,27,1,K.muted,'c');
+   if(!N.ok)flag(c,24,12,'INOP',K.red,K.cream,.5);else if(N.flag)flag(c,24,12,'ALT',K.amber,K.lead,.5);else txt(c,N.ref,24,12.5,.5,T.sub,'c');
+   if(N.ok){needle(c,24,24,(((N.alt%100)+100)%100)*3.6,20,5,2.6,.9,K.brass,K.lead)}
+   c.beginPath();c.arc(24,24,1.6,0,7);c.fillStyle=N.ok?K.lead:K.band;c.fill()},
+  vsi(c,N){const T=themeA();dialFrame(c,T);
+   for(const v of[0,1,2,3,4,5,10,15,20])for(const s of v?[1,-1]:[1]){const a=vsiAng(s*v),maj=[0,2,5,10,20].includes(v);line(c,pol(24,24,a,22.5),pol(24,24,a,maj?19.5:21),T.mark,maj?1:.6)}
+   txt(c,'0',pol(24,24,-90,16)[0],24-2.6,.75,T.mark,'c');
+   for(const[v,l]of VSI_LABELS())for(const s of[1,-1]){const q=pol(24,24,vsiAng(s*v),15.5);txt(c,l,q[0],q[1]-2.6,.75,T.mark,'c')}
+   txt(c,'UP',31,14,.5,T.sub,'c');txt(c,'DN',31,31,.5,T.sub,'c');
+   if(N.ok)txt(c,S.unit==='bm'?'x100':'b/s',17.5,30.5,.5,T.sub,'c');else flag(c,24,29,'INOP',K.red,K.cream,.5);
+   if(N.ok)needle(c,24,24,vsiAng(N.vs),20,5,2.6,.9,K.brass,K.lead);
+   c.beginPath();c.arc(24,24,1.6,0,7);c.fillStyle=N.ok?K.lead:K.band;c.fill()}},
+ B:{dims:{alt:[48,48],vsi:[48,48]},
+  // Two layers: `lit` (needle, bug, OFF flag: drawn by the renderer, lit by the world like the Gauge needle) and
+  // `glow` (the digits of the drum window: display, unlit). The parchment under them is the atlas.
+  alt(c,N,layer){if(layer==='glow'){c.fillStyle=K.bezel;c.fillRect(12,36,24,12);c.fillStyle=K.band;c.fillRect(12.5,36.5,23,11);
+    if(N.ok)drum(c,Math.round(N.alt*10)/10,12.5,38.5,1,4,K.cream);else txt(c,'----',24,38.5,1,K.muted,'c');return}
+   if(N.ok){const a=((N.sel%100)+100)%100*3.6;c.save();c.translate(24,24);c.rotate(a*D2R);poly(c,[[0,-20],[2.4,-23.5],[-2.4,-23.5]],K.bugDk,null);c.restore();
+    needle(c,24,24,(((N.alt%100)+100)%100)*3.6,21.6,6,5,2,K.needle,null)}
+   else{c.save();c.translate(24,22);c.rotate(-20*D2R);c.fillStyle='#AE0000';c.fillRect(-11,-3.5,22,7);txt(c,'OFF',0,-1.75,.5,K.cream,'c');c.restore()}
+   c.beginPath();c.arc(24,24,2.6,0,7);c.fillStyle=K.needle;c.fill()},
+  vsi(c,N,layer){if(layer==='glow')return;
+   if(N.ok)needle(c,24,24,vsiAng(N.vs),21.6,6,5,2,K.needle,null);
+   else{c.save();c.translate(24,22);c.rotate(-20*D2R);c.fillStyle='#AE0000';c.fillRect(-11,-3.5,22,7);txt(c,'OFF',0,-1.75,.5,K.cream,'c');c.restore()}
+   c.beginPath();c.arc(24,24,2.6,0,7);c.fillStyle=K.needle;c.fill()}},
+ C:{dims:{alt:[48,36],vsi:[48,36]},
+  alt(c,N){const t=darkness();c.fillStyle=K.bezel;c.fillRect(0,0,48,36);c.fillStyle=mixC('#282C37',K.band,t);c.fillRect(1,1,46,34);
+   const mk=mixC('#F6EDD8','#E6DDC8',t);
+   c.fillStyle=K.bezel;c.fillRect(4.5,3,39,13);if(N.flag){c.strokeStyle=K.amber;c.lineWidth=1;c.strokeRect(4.5,3,39,13)}
+   if(N.ok)drum(c,Math.round(N.alt*10)/10,6.25,4.25,1.5,4,mk);else txt(c,'----',24,4.25,1.5,K.muted,'c');
+   c.fillStyle=K.rule;c.fillRect(2,18.5,44,7);
+   if(N.ok){c.save();c.beginPath();c.rect(2,18.5,44,7);c.clip();const k=.44;
+    for(let b=Math.ceil((N.alt-55)/10)*10;b<=N.alt+55;b+=10){const x=24+(b-N.alt)*k;const big=((b%50)+50)%50===0;c.fillStyle=big?mk:K.muted;c.fillRect(x-.4,big?20:22,.8,big?5.5:3.5)}
+    const bx=24+(N.sel-N.alt)*k;const cx=Math.max(3.5,Math.min(44.5,bx));poly(c,[[cx,21.5],[cx+2.2,18.5],[cx-2.2,18.5]],K.brass,K.lead,.5);c.restore()}
+   poly(c,[[24,20],[25.6,17.2],[22.4,17.2]],mk,null);
+   if(!N.ok)flag(c,24,18.75,'INOP',K.red,K.cream,.75);
+   txt(c,N.ref==='FLD'?'FLD':N.ref,3,28.5,.75,K.muted,'l');txt(c,'SEL',27,29.25,.5,K.muted,'r');txt(c,N.ok?String(Math.round(N.sel)):'---',45,28.5,.75,K.brass,'r')},
+  vsi(c,N){const t=darkness();c.fillStyle=K.bezel;c.fillRect(0,0,48,36);c.fillStyle=mixC('#282C37',K.band,t);c.fillRect(1,1,46,34);
+   const mk=mixC('#F6EDD8','#E6DDC8',t),cy=18,ax=13;
+   c.fillStyle=K.rule;c.fillRect(ax-.5,cy-15.5,1,31);
+   for(const v of[0,1,2,5,10,15,20])for(const s of v?[1,-1]:[1]){const y=cy-s*gInterp(v,VSI_TAPE),maj=[0,2,5,10,20].includes(v);c.fillStyle=maj?mk:K.muted;c.fillRect(maj?ax-3.5:ax-2,y-.4,maj?3.5:2,.8)}
+   const labs=S.unit==='bm'?[[0,'0'],[5,'3'],[10,'6'],[20,'12']]:[[0,'0'],[5,'5'],[10,'10'],[20,'20']];
+   for(const[v,l]of labs)for(const s of v?[1,-1]:[1])txt(c,l,ax-4.5,cy-s*gInterp(v,VSI_TAPE)-1.75,.5,K.muted,'r');
+   if(N.ok){const y=cy-Math.sign(N.vs)*gInterp(Math.abs(N.vs),VSI_TAPE);c.fillStyle=K.brass;c.fillRect(ax+.8,Math.min(y,cy),1.2,Math.abs(y-cy));poly(c,[[ax+.5,y],[ax+4.5,y-2.2],[ax+4.5,y+2.2]],K.brass,K.lead,.5);
+    txt(c,fmtVs(N.vs),46,9,1.25,mk,'r');txt(c,S.unit==='bm'?'b/m':'b/s',46,21,.5,K.muted,'r')}
+   else{txt(c,'---',46,9,1.25,K.muted,'r');flag(c,33,21,'INOP',K.red,K.cream,.5)}}}
+};
+
+/* ---------- display canvases ---------- */
+const PXDP=3; // display texture resolution: 3 px per DP
+const dispCv={};
+function dispCanvas(L,kind,layer){const key=L+kind+layer;if(!dispCv[key]){const[w,h]=DRAW[L].dims[kind];const c=document.createElement('canvas');c.width=w*PXDP;c.height=h*PXDP;dispCv[key]={c,img:null}}return dispCv[key]}
+function paintLayer(L,kind,layer,N){const e=dispCanvas(L,kind,layer),c=e.c.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.c.width,e.c.height);c.setTransform(PXDP,0,0,PXDP,0,0);DRAW[L][kind](c,N,layer);e.img=c.getImageData(0,0,e.c.width,e.c.height);return e}
+const LAYERS=L=>L==='B'?['lit','glow']:['glow'];
+
+/* ---------- 3D: port of render-scene.mjs, plus display overlays ---------- */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const shade=n=>n[0]*n[0]*.6+n[2]*n[2]*.8+n[1]*n[1]*(n[1]>0?1:.5);
+const MOUNT={floor:p=>p,wall:([x,y,z])=>[x,z,1-y],ceiling:([x,y,z])=>[x,1-y,1-z]};
+const modelMount=m=>m==='floor'?'floor':'flat';
+const scenes=new Map();
+function sceneOf(L,view,mount){const key=L+view+mount;if(scenes.has(key))return scenes.get(key);
+ const p=P[L],mm=modelMount(mount),T=MOUNT[mount],list=[];
+ // Display instruments turn half a turn on wall and ceiling tables (PanelCoordinates.attitudeTurn, player looking north), so the screen's top points up.
+ const turn=mount!=='floor';
+ const add=(quads,opts={})=>{for(const q of quads){const off=opts.off||[0,0,0];const c=q.c.map(v=>{const u=opts.kind&&turn?[1-v[0],v[1],1-v[2]]:v;return T([u[0]+off[0],u[1]+off[1],u[2]+off[2]])});
+   const n=nrm(cross(sub(c[3],c[0]),sub(c[1],c[0])));list.push({c,uv:q.uv,t:q.t,d:q.d||null,n,light:.25+.75*shade(n),kind:opts.kind,lamp:opts.lamp,L})}};
+ if(view==='table'){add(DATA.scene.base);add(DATA.scene[mm]);add(DATA.scene.lampOff,{lamp:'off'});add(DATA.scene.lampOn,{lamp:'on'});
+  add(p.models.alt[mm],{off:DATA.scene.cells.alt,kind:'alt'});add(p.models.vsi[mm],{off:DATA.scene.cells.vsi,kind:'vsi'})}
+ else add(p.models[view][mm],{kind:view});
+ const pts=list.flatMap(q=>q.c);const lo=[0,1,2].map(k=>Math.min(...pts.map(p=>p[k]))),hi=[0,1,2].map(k=>Math.max(...pts.map(p=>p[k])));
+ const center=lo.map((v,k)=>(v+hi[k])/2),radius=Math.max(...pts.map(p=>Math.hypot(p[0]-center[0],p[1]-center[1],p[2]-center[2])));
+ const sc={list,center,radius};scenes.set(key,sc);return sc}
+
+function draw(cv,sc,view,N,L){const W=cv.width,H=cv.height,ctx=cv.getContext('2d');if(!cv._img||cv._img.width!==W)cv._img=ctx.createImageData(W,H);const image=cv._img;
+ const ry=view.yaw*D2R,rp=view.pitch*D2R,scale=(W*.42/sc.radius)*view.zoom,cyc=Math.cos(ry),syc=Math.sin(ry),cp=Math.cos(rp),sp=Math.sin(rp);
+ const vw=p=>{const x=p[0]-sc.center[0],y=p[1]-sc.center[1],z=p[2]-sc.center[2];const x1=x*cyc+z*syc,z1=-x*syc+z*cyc;const y2=y*cp+z1*sp,z2=-y*sp+z1*cp;return[-x1*scale+W/2,-y2*scale+H/2,-z2]};
+ const facing=n=>n[1]*sp-(-n[0]*syc+n[2]*cyc)*cp;
+ const depth=new Float32Array(W*H).fill(-Infinity),color=new Float32Array(W*H*4);
+ const world=WORLD[S.time],p=P[L];
+ const tri=(s,t,tex,light,mode)=>{const[a,b,c]=s,[ta,tb,tc]=t;const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(Math.abs(area)<1e-9)return;
+  const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0])));const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=x+.5,py=y+.5;const w0=((b[0]-px)*(c[1]-py)-(b[1]-py)*(c[0]-px))/area,w1=((c[0]-px)*(a[1]-py)-(c[1]-py)*(a[0]-px))/area,w2=1-w0-w1;
+   if(w0<-1e-6||w1<-1e-6||w2<-1e-6)continue;const z=w0*a[2]+w1*b[2]+w2*c[2],i=y*W+x;
+   if(mode==='solid'){if(z<=depth[i]+1e-6)continue}else if(z<depth[i]-2e-3)continue;
+   const u=w0*ta[0]+w1*tb[0]+w2*tc[0],v=w0*ta[1]+w1*tb[1]+w2*tc[1];let r=140,g=140,bl=140,al=255;
+   if(tex){const tx=Math.min(tex.width-1,Math.max(0,Math.floor(u*tex.width-1e-7))),ty=Math.min(tex.height-1,Math.max(0,Math.floor(v*tex.height-1e-7)));const o=(ty*tex.width+tx)*4;r=tex.data[o];g=tex.data[o+1];bl=tex.data[o+2];al=tex.data[o+3]}
+   const o=i*4;if(mode==='solid'){if(al<128)continue;depth[i]=z;color[o]=r*light;color[o+1]=g*light;color[o+2]=bl*light;color[o+3]=255}
+   else{if(al<8)continue;const k=al/255;color[o]=r*light*k+color[o]*(1-k);color[o+1]=g*light*k+color[o+1]*(1-k);color[o+2]=bl*light*k+color[o+2]*(1-k);color[o+3]=255}}};
+ const overlays=[];
+ for(const q of sc.list){if(q.lamp&&(q.lamp==='on')!==N.lit)continue;if(facing(q.n)<=1e-9)continue;const s=q.c.map(vw);
+  let ti=q.t;if(q.kind==='alt'&&N.lit){const tx=p.tex.alt;if(ti===tx.off)ti=tx.on}
+  const tex=ti>=0?TEX[ti]:null,light=q.light*world;tri([s[0],s[1],s[2]],[q.uv[0],q.uv[1],q.uv[2]],tex,light,'solid');tri([s[0],s[2],s[3]],[q.uv[0],q.uv[2],q.uv[3]],tex,light,'solid');
+  if(q.d)overlays.push(q)}
+ for(const q of overlays){const[u0,v0,u1,v1]=q.d.r;const at=(s,t)=>{const c=q.c;return[0,1,2].map(k=>c[0][k]+s*(c[1][k]-c[0][k])+t*(c[3][k]-c[0][k]))};
+  const cs=[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)].map(vw),uv=[[0,0],[1,0],[1,1],[0,1]];
+  for(const layer of LAYERS(L)){const e=dispCanvas(L,q.d.k,layer);if(!e.img)continue;const light=layer==='glow'?1:q.light*world;
+   tri([cs[0],cs[1],cs[2]],[uv[0],uv[1],uv[2]],e.img,light,'over');tri([cs[0],cs[2],cs[3]],[uv[0],uv[2],uv[3]],e.img,light,'over')}}
+ const px=image.data;for(let i=0;i<W*H;i++){px[i*4]=color[i*4];px[i*4+1]=color[i*4+1];px[i*4+2]=color[i*4+2];px[i*4+3]=color[i*4+3]}ctx.putImageData(image,0,0)}
+
+/* ---------- views ---------- */
+const VIEWS={floor:{yaw:160,pitch:34},wall:{yaw:345,pitch:16},ceiling:{yaw:160,pitch:-38}};
+const ANG={floor:{pilot:[180,46],iso:[215,30],side:[270,8],top:[180,89]},wall:{pilot:[0,4],iso:[30,18],side:[90,2],top:[0,60]},ceiling:{pilot:[180,-46],iso:[215,-30],side:[270,-8],top:[180,-89]}};
+const shared={...VIEWS.floor,zoom:1},big={...VIEWS.floor,zoom:1};
+function resetViews(){Object.assign(shared,VIEWS[S.mount],{zoom:1});Object.assign(big,VIEWS[S.mount],{zoom:1});dirty=true}
+function attachDrag(el,v){let last=null;el.addEventListener('pointerdown',e=>{last=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!last)return;v.yaw=(v.yaw-(e.clientX-last[0])*.6+360)%360;v.pitch=Math.max(-89,Math.min(89,v.pitch+(e.clientY-last[1])*.4));last=[e.clientX,e.clientY];dirty=true});
+ const end=()=>last=null;el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('wheel',e=>{e.preventDefault();v.zoom=Math.max(.5,Math.min(5,v.zoom*(e.deltaY<0?1.1:1/1.1)));dirty=true},{passive:false})}
+
+/* ---------- face drawing for 2D (atlas texels under the display) ---------- */
+const FACE_REGION={A:{alt:'lens',vsi:'lens'},B:{alt:'dial',vsi:'dial'},C:{alt:'screen',vsi:'screen'}};
+const FACE_CROP={A:[0,0,4,4],B:[0,0,4,4],C:[0,0,4,3]};
+function drawFace(cv,L,kind,N,cssW){const p=P[L],[dw,dh]=DRAW[L].dims[kind];const crop=FACE_CROP[L],cw=crop[2]-crop[0],ch=crop[3]-crop[1];
+ const dpr=Math.min(2,window.devicePixelRatio||1),w=cssW||cv.clientWidth;if(!w)return;const h=Math.round(w*ch/cw);cv.style.height=h+'px';const W=Math.round(w*dpr),H=Math.round(h*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
+ const tex=TEX[p.tex[kind].off],[u0,v0]=p.uv[FACE_REGION[L][kind]],world=WORLD[S.time],tpx=W/cw;
+ for(let j=crop[1];j<crop[3];j++)for(let i=crop[0];i<crop[2];i++){const o=((v0+j)*16+u0+i)*4;const f=world;c.fillStyle=`rgb(${tex.data[o]*f|0},${tex.data[o+1]*f|0},${tex.data[o+2]*f|0})`;c.fillRect(Math.floor((i-crop[0])*tpx),Math.floor((j-crop[1])*tpx),Math.ceil(tpx),Math.ceil(tpx))}
+ c.imageSmoothingEnabled=true;
+ for(const layer of LAYERS(L)){const e=paintLayer(L,kind,layer,N);c.save();if(layer==='lit'){c.filter=`brightness(${world})`}c.drawImage(e.c,0,0,W,H);c.restore()}
+ if(S.grid){c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=1;const k=W/dw;for(let x=0;x<=dw;x++){c.beginPath();c.moveTo(x*k,0);c.lineTo(x*k,H);c.stroke()}for(let y=0;y<=dh;y++){c.beginPath();c.moveTo(0,y*k);c.lineTo(W,y*k);c.stroke()}
+  c.strokeStyle='rgba(228,183,99,.7)';const tk=W/cw;for(let x=0;x<=cw;x++){c.beginPath();c.moveTo(x*tk,0);c.lineTo(x*tk,H);c.stroke()}for(let y=0;y<=ch;y++){c.beginPath();c.moveTo(0,y*tk);c.lineTo(W,y*tk);c.stroke()}}}
+
+/* ---------- build UI ---------- */
+$$('[data-world]').forEach(h=>h.replaceWith($('#tplWorld').content.cloneNode(true)));
+const cards={};
+$('#propCards').innerHTML=LETTERS.map(L=>{const p=P[L];const s=p.stats,cb=p.cubes;const fl=cb.alt.floor,fa=cb.alt.flat;
+ const mounts=fl.count===fa.count&&fl.height===fa.height&&L==='A'?`1 modelo · ${fl.count} cubos · 4×4×${fl.height}`:`chão ${fl.count} cubos 4×4×${fl.height} · parede/teto ${fa.count} cubos 4×4×${fa.height}`;
+ return`<article class="card" id="card${L}"><div class="hd"><h2>${p.title}</h2>${L==='A'?'<span class="rec">Recomendada</span>':`<span class="tag">${p.tag}</span>`}</div>
+ ${L==='A'?`<span class="tag">${p.tag}</span>`:''}<p>${p.pitch}</p>
+ <div class="vp" data-vp="${L}"><canvas width="320" height="320" aria-label="Render 3D da proposta ${L}"></canvas><span class="badge"></span></div>
+ <div class="duo"><figure><canvas class="disp" data-d="${L}alt"></canvas><figcaption>Altímetro · lente ${p.lens.alt.join('×')}</figcaption></figure><figure><canvas class="disp" data-d="${L}vsi"></canvas><figcaption>VSI · lente ${p.lens.vsi.join('×')}</figcaption></figure></div>
+ <div class="stats">${mounts} · atlas 16×16 · ${s.alt.colours} / ${s.vsi.colours} cores · ${s.alt.palette}% na paleta</div>
+ <ul class="pts">${p.notes.map(n=>`<li>${n}</li>`).join('')}</ul>
+ <button class="btn" type="button" data-fav="${L}">Marcar como favorita</button></article>`}).join('');
+$$('[data-vp]').forEach(el=>attachDrag(el,shared));attachDrag($('#bigVp'),big);
+function refreshFav(){LETTERS.forEach(L=>{const on=S.fav===L;$('#card'+L).classList.toggle('fav',on);$(`[data-fav="${L}"]`).textContent=on?'★ Favorita':'Marcar como favorita'})}
+$$('[data-fav]').forEach(b=>b.onclick=()=>{S.fav=S.fav===b.dataset.fav?null:b.dataset.fav;S.fav?store.setItem('altvsi-fav',S.fav):store.removeItem('altvsi-fav');refreshFav()});refreshFav();
+
+$('#dispCards').innerHTML=LETTERS.map(L=>`<div class="card"><div class="hd"><h3>${P[L].title}</h3></div><div class="duo"><figure><canvas class="disp" data-dd="${L}alt"></canvas><figcaption>Altímetro · ${DRAW[L].dims.alt.join('×')} DP</figcaption></figure><figure><canvas class="disp" data-dd="${L}vsi"></canvas><figcaption>VSI · ${DRAW[L].dims.vsi.join('×')} DP</figcaption></figure></div></div>`).join('');
+const SIZES=[[1,'1 bloco'],[2,'2 blocos'],[3,'3 blocos']];
+function buildSizes(){$('#sizes').innerHTML=SIZES.flatMap(([d,l])=>['alt','vsi'].map(k=>`<figure><canvas data-sz="${k}${d}"></canvas><figcaption>${k==='alt'?'Altímetro':'VSI'} · ${l}</figcaption></figure>`)).join('')}
+buildSizes();
+
+$('#texCards').innerHTML=LETTERS.map(L=>{const p=P[L];const regs=Object.entries(p.uv).map(([k,r])=>`<li><b>${k}</b> ${r[2]-r[0]}×${r[3]-r[1]}</li>`).join('');
+ return`<div class="card"><h3>${p.title}</h3><div class="atl">
+ <figure><canvas width="192" height="192" data-atlas="${L}alt-off"></canvas><figcaption>Altímetro · LED apagado</figcaption></figure>
+ <figure><canvas width="192" height="192" data-atlas="${L}alt-on"></canvas><figcaption>Altímetro · LED aceso</figcaption></figure>
+ <figure><canvas width="192" height="192" data-atlas="${L}vsi-off"></canvas><figcaption>VSI</figcaption></figure></div>
+ <div class="atl"><div class="small">1× <img src="${p.atlas.alt.off}" width="16" height="16" alt="" style="image-rendering:pixelated"> 4× <img src="${p.atlas.alt.off}" width="64" height="64" alt="Atlas do altímetro em 4×" style="image-rendering:pixelated"> <img src="${p.atlas.vsi.off}" width="64" height="64" alt="Atlas do VSI em 4×" style="image-rendering:pixelated"></div></div>
+ <div class="stats">${p.stats.alt.colours} cores (altímetro) · ${p.stats.vsi.colours} (VSI) · ${p.stats.alt.palette}% / ${p.stats.vsi.palette}% dos pixels na paleta</div>
+ <ul class="regions">${regs}</ul></div>`}).join('');
+function paintAtlases(){$$('[data-atlas]').forEach(cv=>{const m=cv.dataset.atlas.match(/^(.)(alt|vsi)-(off|on)$/);const p=P[m[1]],t=TEX[p.tex[m[2]][m[3]]],c=cv.getContext('2d'),k=12;
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){const o=(y*16+x)*4;c.fillStyle=`rgb(${t.data[o]},${t.data[o+1]},${t.data[o+2]})`;c.fillRect(x*k,y*k,k,k)}
+ c.strokeStyle='#E4B763';c.lineWidth=1.5;for(const r of Object.values(p.uv))c.strokeRect(r[0]*k+.75,r[1]*k+.75,(r[2]-r[0])*k-1.5,(r[3]-r[1])*k-1.5)})}
+paintAtlases();
+
+$('#palLegend').innerHTML=[['#13161D','bezel'],['#20232A','faixa / tambor'],['#282C37','régua'],['#9FB0E8','lente de dia (A)'],['#464C5F','lente à noite (A)'],['#2B2D33','marcas de dia / contorno'],['#F6EDD8','marcas à noite / dígitos'],['#E4B763','latão: ponteiro e bug'],['#F7CB6C','âmbar de alerta'],['#E02020','INOP'],['#2B2B2B','ponteiro do pergaminho (B)'],['#9E6947','bug no pergaminho (B)'],['#F9F2DE','pergaminho claro'],['#D4C2A4','pergaminho escuro'],['#676562','marca cinza']].map(([h,l])=>`<span><i class="sw" style="background:${h}"></i>${l} <code>${h}</code></span>`).join('');
+
+const CMP=[['Critério','A · Vidro do Attitude','B · Pergaminho','C · Tambor de cabine'],
+ ['Fidelidade ao plano',[5,'Mostrador, tambor, bug, referência'],[4,'Mostrador e tambor; sem referência'],[2,'Troca o mostrador por tambor e fita']],
+ ['Leitura de relance a 1–2 blocos',[4,'Ponteiro grande, dígitos a 1 DP'],[3,'Ponteiro grosso; dígitos miúdos'],[5,'Dígitos a 1,5 DP, valor digital no VSI']],
+ ['Leitura à noite',[5,'Tela acesa, troca para ardósia'],[1,'Pergaminho some; só a janela acende'],[5,'Fundo de tambor escuro sempre']],
+ ['Par com Attitude / ND',[5,'Mesmas cores e mesma tela'],[2,'Linguagem do Gauge needle'],[4,'Tela de pé com lábio de latão, como o ADI']],
+ ['Identidade Create',[3,'Vidro com aro de latão'],[5,'Pergaminho = leitura (§6)'],[4,'Silhueta do Aural Warning, caixa escura']],
+ ['Montagens chão/parede/teto',[4,'Um modelo; chão depende da inclinação'],[4,'Em pé no chão, deitado na parede'],[5,'Em pé no chão, deitado na parede (como o Aural)']],
+ ['Custo de código e assets',[5,'Reaproveita AttitudeDisplayLayout'],[3,'Ponteiro + janela, 2 modelos'],[3,'Layout novo de tambor e fita, 2 modelos']]];
+$('#cmpTable').innerHTML=`<thead><tr>${CMP[0].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${CMP.slice(1).map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td>${v[1]}<div class="meter" aria-label="${v[0]} de 5">${[1,2,3,4,5].map(i=>`<i class="${i<=v[0]?'f':''}"></i>`).join('')}</div></td>`).join('')}</tr>`).join('')}</tbody>`;
+
+function updSpec(){const L=S.focus,p=P[L],c=p.cubes;
+ $('#modelSpec').innerHTML=`<h2>${p.title}</h2><p>${p.pitch}</p><table><tbody>
+ <tr><th>Mesa de chão</th><td>${c.alt.floor.count} cubos · 4×4×${c.alt.floor.height}</td></tr>
+ <tr><th>Parede e teto</th><td>${c.alt.flat.count} cubos · 4×4×${c.alt.flat.height}${L==='A'?' (o mesmo modelo)':''}</td></tr>
+ <tr><th>Lente</th><td>Altímetro ${p.lens.alt.join('×')} · VSI ${p.lens.vsi.join('×')} (unidades)</td></tr>
+ <tr><th>Atlas</th><td>16×16 por módulo; altímetro com variante de LED aceso</td></tr>
+ <tr><th>Paleta</th><td>${p.stats.alt.colours} / ${p.stats.vsi.colours} cores · ${p.stats.alt.palette}% / ${p.stats.vsi.palette}%</td></tr>
+ <tr><th>Fonte</th><td><code>${p.id}_*.bbmodel</code></td></tr></tbody></table><ul class="pts">${p.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`}
+
+function syncSeg(){$$('.seg[data-k]').forEach(g=>{const k=g.dataset.k;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(S[k])===b.dataset.v)))});$('#selOut').textContent=S.sel}
+document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-k] button');if(!b)return;const k=b.parentElement.dataset.k;const was=S[k];S[k]=b.dataset.v;if(k==='mount'&&was!==S.mount)resetViews();if(k==='focus')updSpec();syncSeg();dirty=true});
+$$('[data-sel]').forEach(b=>b.onclick=()=>{S.sel=Math.max(-60,Math.min(400,S.sel+ +b.dataset.sel));sim.captured=false;syncSeg();dirty=true});
+$$('#angles button').forEach(b=>b.onclick=()=>{const a=ANG[S.mount][b.dataset.a];big.yaw=a[0];big.pitch=a[1];dirty=true});
+$$('[data-reset]').forEach(b=>b.onclick=resetViews);
+$('#chkRun').onchange=e=>S.run=e.target.checked;$('#chkGrid').onchange=e=>{S.grid=e.target.checked;dirty=true};$('#chkLed').onchange=e=>{S.led=e.target.checked;dirty=true};
+syncSeg();updSpec();
+
+/* ---------- routing ---------- */
+const TABS=['propostas','display','modelo','texturas','plano','comparar'];
+let current=null;
+function route(want){const h=want||location.hash.slice(1);const t=TABS.includes(h)?h:(current||'propostas');current=t;TABS.forEach(x=>$('#t-'+x).classList.toggle('on',x===t));$$('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+t?'page':'false'));dirty=true}
+window.addEventListener('hashchange',()=>route());
+// Tabs route on click too: pages opened as a sandboxed copy cannot navigate to their own anchors.
+$$('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=a.getAttribute('href').slice(1);try{history.replaceState(null,'','#'+t)}catch{}route(t);window.scrollTo(0,0)}));
+
+/* ---------- loop ---------- */
+let dirty=true,last=performance.now(),acc=0;
+function badge(el,N,view){const kind=view==='table'?'mesa':view==='alt'?'altímetro':'VSI';const a=N.alert==='dev'?' · ALT contínuo':N.alert==='approach'?' · ALT piscando':'';el.textContent=`${kind} · ${{floor:'chão',wall:'parede',ceiling:'teto'}[S.mount]}${view!=='vsi'?a:''}`;el.classList.toggle('live',view!=='vsi'&&N.lit)}
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;step(dt);acc+=dt;
+ if(acc>.1||dirty){acc=0;dirty=false;const N=nav(now);
+  const tab=TABS.find(x=>$('#t-'+x).classList.contains('on'));
+  $('#simLine').textContent=`Voo de exemplo: Y ${N.y.toFixed(1)} · altitude ${S.ref} ${N.alt.toFixed(1)} b · VS ${fmtVs(N.vs)} ${S.unit==='bm'?'b/min':'b/s'} · selecionada ${S.sel} · alerta ${N.alert==='off'?'—':N.alert==='approach'?'aproximando (pisca)':'desvio (contínuo)'} · ARU ${S.state==='ok'?'OK':S.state==='degraded'?'degradado (altitude segue válida)':'ausente'}`;
+  if(tab==='propostas'||tab==='modelo'){const need=tab==='propostas'?LETTERS:[S.focus];for(const L of need)for(const k of['alt','vsi'])for(const layer of LAYERS(L))paintLayer(L,k,layer,N)}
+  if(tab==='propostas'){for(const L of LETTERS){const vp=$(`[data-vp="${L}"]`);draw(vp.querySelector('canvas'),sceneOf(L,S.scene,S.mount),{...shared,zoom:shared.zoom*(S.scene==='table'?1.3:1)},N,L);badge(vp.querySelector('.badge'),N,S.scene);
+    for(const k of['alt','vsi'])drawFace($(`[data-d="${L}${k}"]`),L,k,N)}}
+  if(tab==='modelo'){const vp=$('#bigVp');draw(vp.querySelector('canvas'),sceneOf(S.focus,S.scene,S.mount),big,N,S.focus);badge(vp.querySelector('.badge'),N,S.scene)}
+  if(tab==='display'){for(const L of LETTERS)for(const k of['alt','vsi'])drawFace($(`[data-dd="${L}${k}"]`),L,k,N);
+   for(const[d]of SIZES)for(const k of['alt','vsi']){const cv=$(`[data-sz="${k}${d}"]`);const units=FACE_CROP[S.focus][2]-FACE_CROP[S.focus][0];drawFace(cv,S.focus,k,N,Math.round(820/d*units/16))}}}
+ requestAnimationFrame(frame)}
+route();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

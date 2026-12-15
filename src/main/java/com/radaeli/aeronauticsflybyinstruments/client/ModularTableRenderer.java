@@ -78,6 +78,21 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 (floor ? 2 : 1) + (speaking ? 2 : 0));
     }
 
+    /**
+     * Altimeter Module and Vertical Speed Indicator: one housing for every mount (the screen is drawn over its lens).
+     * The altimeter item's custom model data 1 lights the alert LED (models/item/altimeter_module.json).
+     */
+    private static ItemStack altitudeStack(String type, String variant, boolean alertLit) {
+        return PanelCoordinates.ALTIMETER.equals(type)
+                ? ModuleVariantModels.stack(ModBlocks.ALTIMETER_MODULE.get(), variant, alertLit ? 1 : 0)
+                : ModuleVariantModels.stack(ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get(), variant, 0);
+    }
+
+    private static AltitudeDisplayRenderer.Kind altitudeKind(String type) {
+        return PanelCoordinates.ALTIMETER.equals(type) ? AltitudeDisplayRenderer.Kind.ALTIMETER
+                : AltitudeDisplayRenderer.Kind.VSI;
+    }
+
     private static ItemStack fmsStack(String variant) {
         return ModuleVariantModels.stack(ModBlocks.FMS_MODULE.get(), variant, 0);
     }
@@ -171,6 +186,9 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderAttitudeIndicator(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelCoordinates.isNavDisplay(module.type())) {
                 renderNavDisplay(table, module, partialTick, facing, poses, buffers, light, overlay);
+            } else if (PanelCoordinates.ALTIMETER.equals(module.type())
+                    || PanelCoordinates.VERTICAL_SPEED_INDICATOR.equals(module.type())) {
+                renderAltitudeInstrument(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.SWITCH.equals(module.type())) {
                 renderSwitch(table, module, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.BUTTON.equals(module.type())) {
@@ -502,6 +520,26 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
+    /** Altimeter Module or Vertical Speed Indicator: the housing (LED lit with the alert) and its screen. */
+    private void renderAltitudeInstrument(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
+                                          Direction facing, PoseStack poses, MultiBufferSource buffers, int light,
+                                          int overlay) {
+        var state = AltitudeDisplayClient.state(table.getBlockPos(), module.column(), module.row());
+        boolean alertLit = state.alertLit(System.currentTimeMillis());
+        poses.pushPose();
+        mount(poses, module, facing);
+        var items = Minecraft.getInstance().getItemRenderer();
+        var stack = altitudeStack(module.type(), module.variant(), alertLit);
+        var model = items.getModel(stack, table.getLevel(), null, 0);
+        items.renderModelLists(model, stack, light, overlay, poses, buffers.getBuffer(Sheets.solidBlockSheet()));
+        var mode = table.altitudeModuleAt(module.column(), module.row())
+                .map(com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData::displayMode)
+                .orElse(com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData.DisplayMode.AUTO);
+        AltitudeDisplayRenderer.render(poses, buffers, altitudeKind(module.type()), state,
+                mode.night(AltitudeDisplayRenderer.night(table.getLevel(), partialTick)), alertLit);
+        poses.popPose();
+    }
+
     private void renderSwitch(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
                               PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
@@ -596,6 +634,12 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 ghost.item(navDisplayStack(module.type(), wedge, variant));
                 NavDisplayRenderer.render(poses, buffers, NavDisplayRenderer.Lens.of(module.type()), wedge,
                         NavDisplayState.NO_DATA, 0);
+            }
+            case PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR -> {
+                ghost.item(altitudeStack(module.type(), variant, false));
+                // One housing for every mount: its screen shows which way the instrument is turned.
+                AltitudeDisplayRenderer.render(poses, buffers, altitudeKind(module.type()), AltitudeDisplayState.NO_DATA,
+                        0, false);
             }
             case PanelInputData.SWITCH -> {
                 ghost.standalone(variant, SWITCH_OFF);

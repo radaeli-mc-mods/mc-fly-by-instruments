@@ -51,6 +51,7 @@ public final class AeronauticsFlyByInstruments {
         modEventBus.addListener(FmsNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.AttitudeIndicatorNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.NavDisplayNetwork::registerPayloads);
+        modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.AltitudeModuleNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.TableTiltNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.WireNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.SystemProbeNetwork::registerPayloads);
@@ -72,6 +73,7 @@ public final class AeronauticsFlyByInstruments {
             NeoForge.EVENT_BUS.addListener(PanelInputHandler::onMouseScroll);
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.AttitudeDisplayClient::onLoggingOut);
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.NavDisplayClient::onLoggingOut);
+            NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.AltitudeDisplayClient::onLoggingOut);
             // Display calibration under shader packs; also in production, where the packs are played.
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.DisplayDebugCommands::register);
             if (!FMLEnvironment.production) {
