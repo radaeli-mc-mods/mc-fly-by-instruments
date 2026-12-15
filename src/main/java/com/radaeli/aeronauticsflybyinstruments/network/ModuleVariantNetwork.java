@@ -53,6 +53,8 @@ public final class ModuleVariantNetwork {
             AttitudeIndicatorNetwork.open(player, owner, column, row);
         } else if (PanelCoordinates.isNavDisplay(type)) {
             NavDisplayNetwork.open(player, owner, column, row);
+        } else if (PanelCoordinates.isAltitudeModule(type)) {
+            AltitudeModuleNetwork.open(player, owner, column, row);
         } else if (type.equals(ModularTableBlockEntity.GAUGE)) {
             GaugeNetwork.open(player, owner, column, row);
         } else {

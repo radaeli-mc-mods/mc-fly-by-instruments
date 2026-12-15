@@ -46,9 +46,13 @@ class ModuleVariantPickerScreenTest {
         for (String type : ModuleRotation.TYPES) {
             // The Aural Warning Module ships its standard look only until its final model brings finishes.
             if (type.equals("aural_warning")) continue;
+            // The altitude instruments ship their standard look only until their finishes arrive.
+            if (type.equals("altimeter") || type.equals("vertical_speed_indicator")) continue;
             assertTrue(ModuleVariantHost.offered(type), type + " has finishes");
         }
         assertFalse(ModuleVariantHost.offered("aural_warning"));
+        assertFalse(ModuleVariantHost.offered("altimeter"));
+        assertFalse(ModuleVariantHost.offered("vertical_speed_indicator"));
         assertFalse(ModuleVariantHost.offered("avionics_computer"));
         assertFalse(ModuleVariantHost.offered(""));
         assertFalse(ModuleVariantHost.offered(null));

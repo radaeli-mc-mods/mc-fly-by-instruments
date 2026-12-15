@@ -52,4 +52,24 @@ class AttitudeIndicatorDataTest {
         data.setDisplayMode(null);
         assertEquals(AttitudeIndicatorData.DisplayMode.AUTO, data.displayMode());
     }
+
+    @Test
+    void theAltitudeTapeSourceDefaultsToRadioAndSurvivesASaveACopyAndBadData() {
+        assertEquals(AttitudeIndicatorData.AltitudeSource.RADIO, new AttitudeIndicatorData().altitudeSource());
+        assertEquals(AttitudeIndicatorData.AltitudeSource.RADIO,
+                AttitudeIndicatorData.load(new CompoundTag()).altitudeSource(), "a save from before the setting");
+        for (var source : AttitudeIndicatorData.AltitudeSource.values()) {
+            var data = new AttitudeIndicatorData();
+            data.setAltitudeSource(source);
+            assertEquals(source, AttitudeIndicatorData.load(data.save()).altitudeSource());
+            assertEquals(source, data.copy().altitudeSource());
+            assertEquals(source, AttitudeIndicatorData.AltitudeSource.byId(source.id()).orElseThrow());
+        }
+        var tag = new AttitudeIndicatorData().save();
+        tag.putString("AltitudeSource", "sonar");
+        assertEquals(AttitudeIndicatorData.AltitudeSource.RADIO, AttitudeIndicatorData.load(tag).altitudeSource());
+        var data = new AttitudeIndicatorData();
+        data.setAltitudeSource(null);
+        assertEquals(AttitudeIndicatorData.AltitudeSource.RADIO, data.altitudeSource());
+    }
 }

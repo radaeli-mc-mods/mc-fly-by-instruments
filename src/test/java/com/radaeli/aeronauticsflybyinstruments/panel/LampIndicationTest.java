@@ -95,4 +95,15 @@ class LampIndicationTest {
         assertEquals(LampIndication.Color.AMBER, LampIndication.color("function:pull_up", 2));
         assertEquals(LampIndication.Color.RED, LampIndication.color("function:pull_up", 3));
     }
+
+    @Test
+    void theAltitudeAlertIsALampOnlyIndicationOnItsOwnChannel() {
+        assertTrue(LampIndication.choices("lamp").contains(LampIndication.ALT_ALERT));
+        assertFalse(LampIndication.choices("buzzer").contains(LampIndication.ALT_ALERT));
+        var fields = LampIndication.fields(LampIndication.ALT_ALERT).orElseThrow();
+        assertEquals("gpws", fields.source());
+        assertEquals(LampIndication.ALT_ALERT_CHANNEL, fields.alertChannel());
+        assertEquals(LampIndication.ALT_ALERT, LampIndication.of(module("lamp", fields.source(), fields.alertChannel(),
+                fields.minimumSeverity())));
+    }
 }

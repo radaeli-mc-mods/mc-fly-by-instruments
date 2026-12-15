@@ -15,7 +15,8 @@ public final class ModuleRotation {
     public static final List<String> TYPES = List.of("lamp", "lamp_2x1", "buzzer", "fms",
             PanelCoordinates.ATTITUDE_INDICATOR, PanelCoordinates.ATTITUDE_INDICATOR_3X3,
             PanelCoordinates.NAVIGATION_DISPLAY, PanelCoordinates.NAVIGATION_DISPLAY_3X3,
-            PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL, "gauge", "aural_warning");
+            PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL, "gauge", "aural_warning",
+            PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR);
 
     /** Cells covered by a module. */
     public record Size(int width, int height) {}

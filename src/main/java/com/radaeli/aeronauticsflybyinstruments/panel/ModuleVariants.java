@@ -46,6 +46,9 @@ public final class ModuleVariants {
         // FMS and the attitude indicators are iron already: no industrial finish, no shape.
         // The Aural Warning Module ships its standard look only for now (no Model button).
         BY_TYPE.put("aural_warning", List.of(STANDARD));
+        // The altitude instruments ship their standard look only for now (no Model button).
+        BY_TYPE.put(PanelCoordinates.ALTIMETER, List.of(STANDARD));
+        BY_TYPE.put(PanelCoordinates.VERTICAL_SPEED_INDICATOR, List.of(STANDARD));
         BY_TYPE.put("fms", List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR, List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR_3X3, List.of(STANDARD, BRASS, ANDESITE));

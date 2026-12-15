@@ -76,4 +76,26 @@ class AttitudeDisplaySourceTest {
         assertEquals(List.of("HDG INOP"), lines(old, HEADING, false, 4));
         assertEquals(List.of("INOP"), lines(old, FULL, true, 1));
     }
+
+    @Test
+    void theAltitudeIsCountedFromSeaLevelAndTheVerticalSpeedIsSigned() {
+        var flying = new AttitudeReading(AttitudeReading.Status.VALID, 0, 0, 90, 0, -2.46, 0, 163.4, NOW);
+        assertEquals(List.of("ALT 100"), EN.lines(AttitudeDisplaySource.format(flying, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.ALTITUDE, false, 1, 63)));
+        assertEquals(List.of("VS -2.5"), EN.lines(AttitudeDisplaySource.format(flying, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.VERTICAL_SPEED, false, 1, 63)));
+        assertEquals(List.of("100"), EN.lines(AttitudeDisplaySource.format(flying, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.ALTITUDE, true, 1, 63)));
+    }
+
+    @Test
+    void aReadingWithoutAnAltitudeShowsDashesAndALostSensorShowsInop() {
+        var old = reading(AttitudeReading.Status.VALID, 1, 2, 3);
+        assertEquals(List.of("ALT ---"), EN.lines(AttitudeDisplaySource.format(old, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.ALTITUDE, false, 1, 63)));
+        assertEquals(List.of("ALT INOP"), EN.lines(AttitudeDisplaySource.format(old, new SensorAvailability(false, NOW),
+                NOW, MAX_AGE, AttitudeDisplaySource.Content.ALTITUDE, false, 1, 63)));
+        assertEquals(List.of("VS INOP"), EN.lines(AttitudeDisplaySource.format(old, new SensorAvailability(false, NOW),
+                NOW, MAX_AGE, AttitudeDisplaySource.Content.VERTICAL_SPEED, false, 1, 63)));
+    }
 }

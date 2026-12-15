@@ -202,4 +202,53 @@ class AttitudeIndicatorFeedTest {
         assertTrue(base.differsFrom(new AttitudeIndicatorFeed.Sample(Status.OK, Link.OK, Link.OK, 10, 20, 100, true,
                 Link.OK, 20, false)));
     }
+
+    private static AttitudeSource flyingAt(double altitude) {
+        return new AttitudeSource(1, true, true,
+                new AttitudeReading(AttitudeReading.Status.VALID, 1, 2, 90, 0, 0, 0, altitude, 100));
+    }
+
+    private static AttitudeIndicatorFeed.Sample tape(AttitudeIndicatorData.AltitudeSource source, Double radarHeight,
+                                                     double altitude, double zero) {
+        return AttitudeIndicatorFeed.resolve(true, List.of(flyingAt(altitude)),
+                radarHeight == null ? List.of() : List.of(radar(true, true, true, radarHeight)), List.of(), true, false,
+                source, zero);
+    }
+
+    @Test
+    void theRadioSourceKeepsTheTapeAsBefore() {
+        var sample = tape(AttitudeIndicatorData.AltitudeSource.RADIO, 42.0, 300, 63);
+        assertFalse(sample.baro());
+        assertEquals(42, sample.agl());
+        assertFalse(tape(AttitudeIndicatorData.AltitudeSource.RADIO, null, 300, 63).altitudeTape(),
+                "Without a Radar Altimeter the radio tape is off");
+    }
+
+    @Test
+    void theBaroSourceReadsTheUnitsAltitudeInTheReferenceWithoutARadar() {
+        var sample = tape(AttitudeIndicatorData.AltitudeSource.BARO, null, 300, 63);
+        assertTrue(sample.baro());
+        assertTrue(sample.altitudeTape());
+        assertEquals(237, sample.agl());
+        assertEquals(-3, tape(AttitudeIndicatorData.AltitudeSource.BARO, 5.0, 60, 63).agl(), "Below sea level");
+    }
+
+    @Test
+    void autoReadsTheRadarBelowAHundredBlocksAndTheBarometerAbove() {
+        assertFalse(tape(AttitudeIndicatorData.AltitudeSource.AUTO, 40.0, 300, 63).baro());
+        assertEquals(40, tape(AttitudeIndicatorData.AltitudeSource.AUTO, 40.0, 300, 63).agl());
+        var high = tape(AttitudeIndicatorData.AltitudeSource.AUTO, 150.0, 300, 63);
+        assertTrue(high.baro());
+        assertEquals(237, high.agl());
+        var noGround = tape(AttitudeIndicatorData.AltitudeSource.AUTO, null, 300, 63);
+        assertTrue(noGround.baro());
+        assertEquals(237, noGround.agl());
+    }
+
+    @Test
+    void anOldSampleCallKeepsTheRadioBehaviour() {
+        var sample = AttitudeIndicatorFeed.resolve(true, List.of(unit(1, true, true, 5, 6)), List.of(radar(true, true, true, 12.0)), true);
+        assertFalse(sample.baro());
+        assertEquals(12, sample.agl());
+    }
 }

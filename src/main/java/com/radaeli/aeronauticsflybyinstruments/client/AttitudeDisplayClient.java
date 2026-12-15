@@ -48,7 +48,7 @@ public final class AttitudeDisplayClient {
                 ignored -> new Entry());
         entry.touched = now;
         entry.feed.accept(status(payload.status()), payload.pitch(), payload.roll(), payload.agl(),
-                payload.altitudeTape(), payload.speed(), payload.speedTape());
+                payload.altitudeTape(), payload.speed(), payload.speedTape(), payload.baro());
     }
 
     /**

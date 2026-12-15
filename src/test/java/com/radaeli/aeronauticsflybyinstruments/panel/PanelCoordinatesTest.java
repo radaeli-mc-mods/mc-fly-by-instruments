@@ -91,4 +91,18 @@ class PanelCoordinatesTest {
         assertEquals(-1, PanelCoordinates.cell(1.01));
         assertEquals(-1, PanelCoordinates.cell(Double.NaN));
     }
+
+    @Test
+    void theAltitudeInstrumentsTurnLikeDisplaysButKeepTheFlatTop() {
+        for (String type : new String[]{PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR}) {
+            assertTrue(PanelCoordinates.isAltitudeModule(type), type);
+            assertTrue(PanelCoordinates.turnsLikeDisplay(type), type);
+            assertFalse(PanelCoordinates.isDisplayInstrument(type), type + " has no tall wedge");
+            for (var facing : Direction.values()) {
+                assertEquals(PanelCoordinates.MODULE_TOP, PanelCoordinates.moduleTop(type, facing), type);
+            }
+        }
+        assertFalse(PanelCoordinates.turnsLikeDisplay("buzzer"));
+        assertFalse(PanelCoordinates.isAltitudeModule("gauge"));
+    }
 }

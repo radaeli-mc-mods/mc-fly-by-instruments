@@ -23,6 +23,7 @@ public final class AttitudeIndicatorScreen extends HudScreen implements ModuleVa
     private static final int WIDTH = 220;
     private static final int REFRESH_TICKS = 10;
     static final java.util.List<String> DISPLAY_MODES = java.util.List.of("auto", "day", "night");
+    static final java.util.List<String> ALTITUDE_SOURCES = java.util.List.of("radio", "baro", "auto");
 
     private final Consumer<AttitudeIndicatorActionPayload> sender;
     /** Where a pick of the model picker goes; the tests swap it. */
@@ -92,6 +93,11 @@ public final class AttitudeIndicatorScreen extends HudScreen implements ModuleVa
 
     void toggleSpeedTape() { send("speed_tape", !payload.speedTape()); }
 
+    /** Chooses where the altitude tape reads from ({@code radio}, {@code baro} or {@code auto}); a no-op on the current one. */
+    void altitudeSource(String source) {
+        if (!source.equals(payload.altitudeSource())) send("source_" + source, true);
+    }
+
     /** Holds the display palette ({@code auto}, {@code day} or {@code night}); a no-op on the current one. */
     void displayMode(String mode) {
         if (!mode.equals(payload.displayMode())) send("display_" + mode, true);
@@ -127,8 +133,10 @@ public final class AttitudeIndicatorScreen extends HudScreen implements ModuleVa
                 : Double.isNaN(payload.agl()) ? tr(KEY + "no_ground")
                 : tr(KEY + "blocks", String.format(Locale.ROOT, "%.1f", payload.agl()));
         // The altimeter is optional: its absence is only worth a warning while the tape asks for it.
+        // With the barometric source the Radar Altimeter is no longer needed for the tape.
         panel.row(tr(KEY + "altimeter"), altimeter,
-                linkColor(payload.altimeter(), payload.altitudeTape()), null);
+                linkColor(payload.altimeter(), payload.altitudeTape() && payload.altitudeSource().equals("radio")),
+                null);
         boolean velocityOk = payload.velocity().equals("ok");
         String velocity = velocityOk
                 ? tr(KEY + "speed_value", String.format(Locale.ROOT, "%.1f", payload.speed()))
@@ -142,6 +150,12 @@ public final class AttitudeIndicatorScreen extends HudScreen implements ModuleVa
         boolean speed = payload.speedTape();
         panel.choice(tr(KEY + "speed_tape"), tr(speed ? KEY + "on" : KEY + "off"), speed, true,
                 this::toggleSpeedTape).tooltip(tr(KEY + "speed_tape_note"));
+
+        panel.section(tr(KEY + "altitude_source"), tr(KEY + "info_altitude_source"));
+        for (String source : ALTITUDE_SOURCES) {
+            panel.choice(tr(KEY + "altitude_source." + source), "", source.equals(payload.altitudeSource()), tape,
+                    () -> altitudeSource(source)).tooltip(tr(KEY + "altitude_source." + source + "_note"));
+        }
 
         panel.section(tr(KEY + "display"), tr(KEY + "info_display"));
         for (String mode : DISPLAY_MODES) {

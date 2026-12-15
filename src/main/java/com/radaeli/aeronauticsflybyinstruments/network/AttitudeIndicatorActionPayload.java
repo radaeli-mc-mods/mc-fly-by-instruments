@@ -13,8 +13,10 @@ import java.util.UUID;
 
 /**
  * One change from the Attitude Indicator screen. {@code action} is {@code altitude_tape} or {@code speed_tape} (with
- * {@code value}), {@code display_auto}, {@code display_day} or {@code display_night}, or {@code refresh}. The token is the one the screen payload carried: it proves the screen was opened on this module
- * installation and not on a module that was removed and replaced since.
+ * {@code value}), {@code source_radio}, {@code source_baro} or {@code source_auto} (where the altitude tape reads
+ * from), {@code display_auto}, {@code display_day} or {@code display_night}, or {@code refresh}. The token is the one
+ * the screen payload carried: it proves the screen was opened on this module installation and not on a module that
+ * was removed and replaced since.
  */
 public record AttitudeIndicatorActionPayload(BlockPos position, int column, int row, UUID interactionToken,
                                              String action, boolean value) implements CustomPacketPayload {

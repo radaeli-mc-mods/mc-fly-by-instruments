@@ -68,6 +68,35 @@ public final class AttitudeReferencePeripheral implements IPeripheral, Periphera
         return Map.copyOf(rates);
     }
 
+    /**
+     * altitude (blocks above sea level), raw (the world Y of the unit) and seaLevel (the Y of sea level). Valid while
+     * the unit is on the ground or flying, also with the nose near vertical; nothing is reported without a reading.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getAltitude() {
+        var reading = unit.reading();
+        Map<String, Object> altitude = new HashMap<>();
+        altitude.put("status", reading.status().lowerName());
+        if (reading.hasAltitude()) {
+            altitude.put("altitude", reading.altitude() - unit.seaLevel());
+            altitude.put("raw", reading.altitude());
+            altitude.put("seaLevel", unit.seaLevel());
+        }
+        altitude.put("time", reading.gameTime());
+        return Map.copyOf(altitude);
+    }
+
+    /** verticalSpeed in blocks per second, positive climbing. */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getVerticalSpeed() {
+        var reading = unit.reading();
+        Map<String, Object> speed = new HashMap<>();
+        speed.put("status", reading.status().lowerName());
+        if (reading.hasValues()) speed.put("verticalSpeed", reading.verticalSpeed());
+        speed.put("time", reading.gameTime());
+        return Map.copyOf(speed);
+    }
+
     @LuaFunction(mainThread = true)
     public Map<String, Object> getConfig() {
         var orientation = unit.orientation();
