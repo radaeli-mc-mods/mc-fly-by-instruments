@@ -625,6 +625,19 @@ Valem independentemente da estética:
 - **Sem dependência de shader:** a leitura é sem shader. Testar também com
   shaders (os glitches das lâmpadas com Complementary seguem em aberto, ver
   LÂMPADA-01).
+- **Displays sob shader** (2026-12-15, calibrado no Complementary): sem pack, os
+  displays (Attitude, Nav, Altímetro, VSI, bússola do FMS, barra do gauge) usam o
+  passe plano `position_color`. Com pack ativo, esse passe cai no
+  `gbuffers_basic`, que ilumina como terreno (o sol lava a tela, a luz colorida do
+  ACT a tinge). Com pack, eles usam o shader do feixe do beacon
+  (`DisplayRenderTypes.BEACON`, programa `gbuffers_beaconbeam`): sem luz, blend
+  normal, e a curva de brilho do pack mantém o contraste. Brilho automático:
+  segue a luz do céu de 0.75 (dia, sem bloom nas marcas claras) a 0.6 (anoitecer
+  e noite). Descartados: o shader emissivo de entidade (dentro de block entity o
+  Iris o manda para o `gbuffers_block` iluminado, e o `spidereyes` tem blend
+  aditivo forçado, que soma as camadas do display) e o do raio (cor crua, lavada;
+  gama alta só escurece). BSL, Bliss e Solas ainda sem mapear. Calibração com a
+  tela de debug (tecla `+`, só no dev) ou `/fbi_display`.
 - Colisão acompanha a geometria relevante.
 - O `.bbmodel` é a fonte. O JSON/PNG em `src/main/resources` é o asset de
   runtime e precisa ficar coerente com ele.

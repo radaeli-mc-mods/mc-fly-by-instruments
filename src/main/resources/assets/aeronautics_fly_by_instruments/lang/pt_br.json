@@ -148,6 +148,7 @@
   "itemGroup.aeronautics_fly_by_instruments": "Aeronautics: Fly by Instruments",
   "key.categories.aeronautics_fly_by_instruments": "Aeronautics: Fly by Instruments",
   "key.aeronautics_fly_by_instruments.raycast_debug": "Alternar debug dos raycasts de aviônicos",
+  "key.aeronautics_fly_by_instruments.display_calibration": "Abrir calibração dos displays (debug)",
   "debug.aeronautics_fly_by_instruments.raycast_debug_enabled": "Debug dos raycasts de aviônicos: LIGADO",
   "debug.aeronautics_fly_by_instruments.raycast_debug_disabled": "Debug dos raycasts de aviônicos: DESLIGADO",
   "item.aeronautics_fly_by_instruments.lamp_module": "Módulo de Lâmpada (1×1)",

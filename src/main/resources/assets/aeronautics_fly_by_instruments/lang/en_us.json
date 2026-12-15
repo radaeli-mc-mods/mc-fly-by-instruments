@@ -149,6 +149,7 @@
   "itemGroup.aeronautics_fly_by_instruments": "Aeronautics: Fly by Instruments",
   "key.categories.aeronautics_fly_by_instruments": "Aeronautics: Fly by Instruments",
   "key.aeronautics_fly_by_instruments.raycast_debug": "Toggle Avionics Raycast Debug",
+  "key.aeronautics_fly_by_instruments.display_calibration": "Open Display Calibration (debug)",
   "debug.aeronautics_fly_by_instruments.raycast_debug_enabled": "Avionics raycast debug: ON",
   "debug.aeronautics_fly_by_instruments.raycast_debug_disabled": "Avionics raycast debug: OFF",
   "item.aeronautics_fly_by_instruments.lamp_module": "Lamp Module (1×1)",
