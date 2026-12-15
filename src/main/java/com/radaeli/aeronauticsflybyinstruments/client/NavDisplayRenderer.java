@@ -1,13 +1,8 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 
 /**
  * Draws {@link NavDisplayLayout} on the lens of the Navigation Display, in one flat unlit pass like the Attitude
@@ -20,17 +15,6 @@ import net.minecraft.client.renderer.RenderType;
  * +Z, screen up is +Y; the plate's lens faces up (y 3, centre X/Z 8) with screen up toward -Z, as on the FMS.
  */
 final class NavDisplayRenderer {
-    /** Unlit flat colour, no depth write, offset over the lens to avoid z-fighting (same state as the compass). */
-    private static final RenderType FLAT = RenderType.create("aeronautics_fly_by_instruments_nav_display",
-            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING)
-                    .createCompositeState(false));
-
     /** Lens plane in model units: centres, and how far over the lens face it is drawn. */
     static final float CENTER = 8, WEDGE_CENTER_Y = 7, LENS_FACE_WEDGE = 13.02f, LENS_FACE_PLATE = 3.02f;
 
@@ -78,13 +62,14 @@ final class NavDisplayRenderer {
     /** As above, on the lens of the given module size. */
     static void render(PoseStack poses, MultiBufferSource buffers, Lens lens, boolean wedge, NavDisplayState state,
                        float night) {
+        if (DisplayRenderTypes.skip()) return;
         poses.pushPose();
         poses.scale(1 / 16f, 1 / 16f, 1 / 16f);
         var pose = poses.last();
-        // Ponder's buffer never shows the custom flat type (checked in the Ponder harness); a stock one does.
-        var buffer = buffers.getBuffer(buffers instanceof SuperRenderTypeBuffer ? RenderType.gui() : FLAT);
+        var buffer = DisplayRenderTypes.begin(buffers);
         NavDisplayLayout.build((color, xy, count) -> emit(buffer, pose, lens, wedge, color, xy, count), state,
                 night, lens.frame);
+        buffer.end();
         poses.popPose();
     }
 

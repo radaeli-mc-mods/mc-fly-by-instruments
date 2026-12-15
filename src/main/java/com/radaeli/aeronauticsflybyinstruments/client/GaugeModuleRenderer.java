@@ -1,13 +1,9 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.radaeli.aeronauticsflybyinstruments.systems.GaugeModuleLogic;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 
 /**
  * The fill bar of a Gauge Module, drawn on its lens as a lit display (guide §9.4): unlit flat colour, so it reads in
@@ -15,16 +11,6 @@ import net.minecraft.client.renderer.RenderType;
  * lens stays dark, and a source that cannot be read shows a dim dashed strip.
  */
 final class GaugeModuleRenderer {
-    private static final RenderType FLAT = RenderType.create("aeronautics_fly_by_instruments_gauge_bar",
-            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1024, false, false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING)
-                    .createCompositeState(false));
-
     // Lens of gauge_module_2x1 (model units): X 4..12, Z 7..9, top at Y 2.
     static final float LENS_WEST = 4, LENS_EAST = 12, LENS_NORTH = 7, LENS_SOUTH = 9, SURFACE = 2.02f;
     /** Palette colours with a function (guide §6, §9.4): brass, caution amber, warning redstone. */
@@ -73,10 +59,11 @@ final class GaugeModuleRenderer {
      * @param poses positioned at the module origin (the model's own frame, in blocks), already turned
      */
     static void render(PoseStack poses, MultiBufferSource buffers, GaugeModuleLogic.Display display, String variant) {
+        if (DisplayRenderTypes.skip()) return;
         poses.pushPose();
         poses.scale(1 / 16f, 1 / 16f, 1 / 16f);
         var pose = poses.last();
-        var flat = buffers.getBuffer(FLAT);
+        var flat = DisplayRenderTypes.begin(buffers);
         int color = color(display);
         if (needle(variant)) {
             needle(flat, pose, display, needleColor(display));
@@ -96,6 +83,7 @@ final class GaugeModuleRenderer {
                         0x949188, 200);
             }
         }
+        flat.end();
         poses.popPose();
     }
 

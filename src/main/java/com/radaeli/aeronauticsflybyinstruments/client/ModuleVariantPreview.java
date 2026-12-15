@@ -66,7 +66,8 @@ final class ModuleVariantPreview {
         Lighting.setupFor3DItems();
         RenderSystem.enableDepthTest();
         var buffers = minecraft.renderBuffers().bufferSource();
-        draw(type, variant, state, seconds, poses, buffers);
+        // No shader pack applies in a GUI: the displays keep their flat pass here.
+        DisplayRenderTypes.guiPreview(() -> draw(type, variant, state, seconds, poses, buffers));
         // End the batch here, inside the scissor and with the depth test on (GuiGraphics.flush switches it off).
         buffers.endBatch();
         // The model's depth must not hide what is drawn next: clear it inside the scissor only.

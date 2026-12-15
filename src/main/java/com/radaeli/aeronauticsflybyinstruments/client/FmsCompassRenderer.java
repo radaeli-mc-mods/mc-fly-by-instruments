@@ -1,12 +1,8 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 
 /**
  * Draws {@link FmsCompass} on the FMS lens in the Attitude Indicator's display language (v2, beta 5): slate lens with
@@ -17,17 +13,6 @@ import net.minecraft.client.renderer.RenderType;
  * same proportions as the brass frame around it.
  */
 final class FmsCompassRenderer {
-    /** Unlit flat colour, alpha blended, no depth write, offset above the lens to avoid z-fighting. */
-    private static final RenderType FLAT = RenderType.create("aeronautics_fly_by_instruments_fms_compass",
-            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
-            RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setLayeringState(RenderStateShard.POLYGON_OFFSET_LAYERING)
-                    .createCompositeState(false));
-
     // Lens of fms_module_2x3 (model units): X 5..11, Z 3..9, top at Y 3.
     private static final float CENTER_X = 8, CENTER_Z = 6, SURFACE = 3.02f, LENS_HALF = 3;
     /** Card radius: leaves room above the ring for the fixed heading index. */
@@ -56,6 +41,7 @@ final class FmsCompassRenderer {
     static void render(PoseStack poses, MultiBufferSource buffers, float depth, double heading, double bearing,
                        float intro) {
         if (intro <= 0) return;
+        if (DisplayRenderTypes.skip()) return;
         poses.pushPose();
         poses.scale(1 / 16f, 1 / 16f, 1 / 16f);
         float centerZ = 8 + (CENTER_Z - 8) * depth;
@@ -63,7 +49,7 @@ final class FmsCompassRenderer {
         float size = radius / RADIUS;
         int alpha = Math.round(intro * 255);
         var pose = poses.last();
-        var flat = buffers.getBuffer(FLAT);
+        var flat = DisplayRenderTypes.begin(buffers);
 
         // Cover the lens, hiding its painted glint, as the compass boots in: a recessed rim, then the slate lens.
         float lensNorth = 8 + (CENTER_Z - LENS_HALF - 8) * depth, lensSouth = 8 + (CENTER_Z + LENS_HALF - 8) * depth;
@@ -133,6 +119,7 @@ final class FmsCompassRenderer {
                         CREAM, alpha);
             }
         }
+        flat.end();
         poses.popPose();
     }
 

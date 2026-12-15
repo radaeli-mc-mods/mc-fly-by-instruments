@@ -72,7 +72,12 @@ public final class AeronauticsFlyByInstruments {
             NeoForge.EVENT_BUS.addListener(PanelInputHandler::onMouseScroll);
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.AttitudeDisplayClient::onLoggingOut);
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.NavDisplayClient::onLoggingOut);
+            // Display calibration under shader packs; also in production, where the packs are played.
+            NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.DisplayDebugCommands::register);
             if (!FMLEnvironment.production) {
+                // The calibration screen (+ key) is a dev tool; the commands above cover production.
+                modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.client.DisplayCalibrationScreen::registerKeyMapping);
+                NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.DisplayCalibrationScreen::onClientTick);
                 modEventBus.addListener(TerrainScannerDebug::registerKeyMapping);
                 NeoForge.EVENT_BUS.addListener(TerrainScannerDebug::onClientTick);
                 NeoForge.EVENT_BUS.addListener(TerrainScannerDebug::onRenderLevel);
