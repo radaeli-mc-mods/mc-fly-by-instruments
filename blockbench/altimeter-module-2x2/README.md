@@ -10,7 +10,7 @@ Navigation Display, que é o Attitude v3 com outra lente); o VSI 2×2 usa a mesm
 | Modelo | Montagem | Forma |
 | --- | --- | --- |
 | `altimeter_2x2_desk` / `vertical_speed_indicator_2x2_desk` | mesa de chão | cunha 10×12×10 de 5 cubos (plinto, caixa, tampo a 22,5°, tela sólida, viseira) |
-| `altimeter_2x2_wall` / `vertical_speed_indicator_2x2_wall` | parede, teto, item | placa 10×3×10 de 2 cubos |
+| `altimeter_2x2_wall` / `vertical_speed_indicator_2x2_wall` | parede, teto | placa 10×3×10 de 2 cubos |
 
 - Atlas 32×32 por módulo (`altimeter_2x2_module`, `altimeter_2x2_module_alert`, `vertical_speed_indicator_2x2_module`),
   100% paleta: ferro pintado e latão polido como no Attitude.
@@ -19,7 +19,8 @@ Navigation Display, que é o Attitude v3 com outra lente); o VSI 2×2 usa a mesm
   `PLATE_2X2` em y 3,02).
 - LED de alerta do altímetro: 2 px na fileira clara da face sul do plinto (cunha) ou da caixa (placa), região
   `front` do atlas, pixels (26, 21) e (27, 21); `_alert` só troca a textura. O VSI tem a face lisa.
-- Item: a placa. `custom_model_data`: 1 placa, 2 cunha, 3 placa acesa, 4 cunha acesa (VSI: 1 e 2).
+- Item: medidor de bolso próprio ([altitude-instrument-items](../altitude-instrument-items/README.md)), com os
+  acabamentos gerados aqui. `custom_model_data`: 1 placa, 2 cunha, 3 placa acesa, 4 cunha acesa (VSI: 1 e 2).
 
 ![Cunhas: altímetro aceso e VSI](preview.png) ![Perfil](preview-side.png) ![Placas](preview-plate.png)
 

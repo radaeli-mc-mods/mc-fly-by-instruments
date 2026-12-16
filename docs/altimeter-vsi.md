@@ -100,9 +100,12 @@ Proposta A "Vidro do Attitude" (2026-12-15), escolhida no
   altímetro tem o LED de 2 px na face sul da base, aceso por troca de textura (`_alert`); o VSI tem a face lisa.
 - **Modelos 2×2** ([README](../blockbench/altimeter-module-2x2/README.md)): a cunha 10×12×10 e a placa 10×3×10 do
   Attitude Indicator / Navigation Display, com lente 8×8 de mostrador e, no altímetro, o LED de 2 px na frente do
-  plinto (cunha) ou da caixa (placa). Atlas 32×32 por módulo. O item é a placa.
-- **`custom_model_data`** (`ModularTableRenderer.altitudeStack`): altímetro 1×1 0 plano, 1 plano aceso, 2 cunha,
-  3 cunha acesa; VSI 1×1 0 plano, 2 cunha; 2×2 1 placa, 2 cunha, e no altímetro 3 placa acesa, 4 cunha acesa.
+  plinto (cunha) ou da caixa (placa). Atlas 32×32 por módulo.
+- **Itens** ([README](../blockbench/altitude-instrument-items/README.md), 2026-12-16): medidores de bolso próprios
+  com o mostrador pintado (altímetro: dois ponteiros e tambor; VSI: agulha no zero e setas de subida/descida),
+  redondos no 1×1 e quadrados no 2×2. Não herdam mais o modelo da mesa, cuja lente é lisa.
+- **`custom_model_data`** (`ModularTableRenderer.altitudeStack`, igual no 1×1 e no 2×2): 1 plano/placa, 2 cunha, e
+  no altímetro 3 plano/placa aceso, 4 cunha acesa. O 0 é o ícone do item.
 - **Lentes** (`AltitudeDisplayRenderer.Lens`): `FLAT_1X1` (y 2), `DESK_1X1` (z 10, centro y 3), `PLATE_2X2` (y 3),
   `DESK_2X2` (z 13, centro y 7), sempre com a grade de 48 `DP`.
 - **Tela:** `AltitudeDisplayRenderer` desenha `AltimeterDisplayLayout` / `VsiDisplayLayout` num passe plano e sem luz

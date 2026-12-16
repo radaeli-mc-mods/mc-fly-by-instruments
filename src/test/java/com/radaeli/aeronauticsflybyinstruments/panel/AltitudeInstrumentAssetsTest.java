@@ -126,19 +126,69 @@ class AltitudeInstrumentAssetsTest {
     }
 
     @Test
-    void itemsUseTheModuleModelAndTheAltimeterLightsItsLedThroughCustomModelData() throws Exception {
+    void itemsArePocketGaugesAndHandTheTableItsHousingsThroughCustomModelData() throws Exception {
+        // ModularTableRenderer.altitudeStack: 1 flat/plate, 2 wedge, 3 flat/plate lit, 4 wedge lit; 0 is the icon.
         var altimeter = json("models/item/altimeter_module.json");
-        assertEquals(NS + "altimeter_module_1x1", altimeter.get("parent").getAsString());
-        var overrides = altimeter.getAsJsonArray("overrides");
-        // ModularTableRenderer.altitudeStack: 1 flat lit, 2 wedge, 3 wedge lit.
-        assertEquals(Map.of(1, "altimeter_module_1x1_alert", 2, "altimeter_module_1x1_desk",
-                3, "altimeter_module_1x1_desk_alert"), byData(altimeter));
+        assertEquals(NS + "altimeter_item", altimeter.get("parent").getAsString());
+        assertEquals(Map.of(1, "altimeter_module_1x1", 2, "altimeter_module_1x1_desk", 3, "altimeter_module_1x1_alert",
+                4, "altimeter_module_1x1_desk_alert"), byData(altimeter));
         var vsi = json("models/item/vertical_speed_indicator_module.json");
-        assertEquals(NS + "vertical_speed_indicator_module_1x1", vsi.get("parent").getAsString());
-        assertEquals(Map.of(2, "vertical_speed_indicator_module_1x1_desk"), byData(vsi));
-        // Vanilla's block view (y 225) shows the north face; the LED is on the south one.
-        var gui = altimeter.getAsJsonObject("display").getAsJsonObject("gui").getAsJsonArray("rotation");
-        assertEquals(45, gui.get(1).getAsInt(), "The inventory icon shows the LED side");
+        assertEquals(NS + "vertical_speed_indicator_item", vsi.get("parent").getAsString());
+        assertEquals(Map.of(1, "vertical_speed_indicator_module_1x1", 2, "vertical_speed_indicator_module_1x1_desk"),
+                byData(vsi));
+        for (var item : List.of(altimeter, vsi)) {
+            assertEquals("front", item.get("gui_light").getAsString(), "flat icon, seen from above");
+            var gui = item.getAsJsonObject("display").getAsJsonObject("gui").getAsJsonArray("rotation");
+            assertEquals(90, gui.get(0).getAsInt(), "the inventory shows the painted dial");
+        }
+    }
+
+    @Test
+    void pocketGaugesAreRoundForTheOneByOneAndSquareForTheTwoByTwoWithTheirOwnDial() throws Exception {
+        // blockbench/altitude-instrument-items: 1x1 octagonal case and bezel, 2x2 square; 1 texel per unit.
+        for (var name : List.of("altimeter_item", "vertical_speed_indicator_item",
+                "altimeter_2x2_item", "vertical_speed_indicator_2x2_item")) {
+            var model = json("models/block/" + name + ".json");
+            var elements = model.getAsJsonArray("elements");
+            boolean round = !name.contains("2x2");
+            assertEquals(round ? 10 : 4, elements.size(), name);
+            String texture = name.replace("_2x2", "");
+            assertEquals(NS + texture, model.getAsJsonObject("textures").get("0").getAsString(), name);
+            assertEquals("create:block/industrial_iron_block",
+                    model.getAsJsonObject("textures").get("1").getAsString(), name);
+            int[] b = box(model);
+            assertArrayEquals(new int[]{1, 0, 1, 15, 3, 15}, b, name + ": 14 x 3 x 14, resting on y 0");
+            boolean corner = false;
+            for (var element : elements) {
+                var cube = element.getAsJsonObject();
+                assertFalse(cube.has("rotation"), name);
+                var from = cube.getAsJsonArray("from");
+                var to = cube.getAsJsonArray("to");
+                // A square bezel is one 12 x 12 cube; the round one is stacked chamfered slabs.
+                if (from.get(1).getAsInt() == 2 && from.get(0).getAsInt() == 2 && from.get(2).getAsInt() == 2
+                        && to.get(0).getAsInt() == 14 && to.get(2).getAsInt() == 14) corner = true;
+                for (var entry : cube.getAsJsonObject("faces").entrySet()) {
+                    var face = entry.getValue().getAsJsonObject();
+                    var uv = face.getAsJsonArray("uv");
+                    int[] axes = FACE_AXES.get(entry.getKey());
+                    double scale = face.get("texture").getAsString().equals("#0") ? 2 : 1; // 32 px atlas, 16 px iron
+                    for (int i = 0; i < 2; i++) {
+                        double size = to.get(axes[i]).getAsDouble() - from.get(axes[i]).getAsDouble();
+                        assertEquals(size, Math.abs(uv.get(i + 2).getAsDouble() - uv.get(i).getAsDouble()) * scale,
+                                1e-9, name + "." + entry.getKey() + ": 1 texel per unit");
+                    }
+                }
+            }
+            assertEquals(!round, corner, name + (round ? ": chamfered corners" : ": square corners"));
+        }
+        // The two dials differ (round bezel lens at 15,1 and square at 15,15, 10 x 10 each).
+        var altimeter = atlas("altimeter_item");
+        var vsi = atlas("vertical_speed_indicator_item");
+        int differ = 0;
+        for (int y = 1; y < 11; y++) {
+            for (int x = 15; x < 25; x++) if (altimeter.getRGB(x, y) != vsi.getRGB(x, y)) differ++;
+        }
+        assertTrue(differ >= 20, "the altimeter and VSI dials read apart (" + differ + " px differ)");
     }
 
     /** custom_model_data -> block model name of the overrides without a variant predicate. */
@@ -264,7 +314,7 @@ class AltitudeInstrumentAssetsTest {
         }
         assertEquals(2, led);
         var altimeter = json("models/item/altimeter_2x2_module.json");
-        assertEquals(NS + "altimeter_2x2_wall", altimeter.get("parent").getAsString(), "the item is the plate");
+        assertEquals(NS + "altimeter_2x2_item", altimeter.get("parent").getAsString(), "the item is the pocket gauge");
         assertEquals(Map.of(1, "altimeter_2x2_wall", 2, "altimeter_2x2_desk", 3, "altimeter_2x2_wall_alert",
                 4, "altimeter_2x2_desk_alert"), byData(altimeter));
         assertEquals(Map.of(1, "vertical_speed_indicator_2x2_wall", 2, "vertical_speed_indicator_2x2_desk"),

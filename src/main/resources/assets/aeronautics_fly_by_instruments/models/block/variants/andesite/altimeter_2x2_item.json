@@ -1,0 +1,8 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/altimeter_2x2_item",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/andesite/altimeter_item",
+    "1": "create:block/andesite_casing",
+    "particle": "create:block/andesite_casing"
+  }
+}
