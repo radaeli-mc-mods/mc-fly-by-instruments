@@ -5,7 +5,17 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.0-beta.3] - 2026-12-16
+
+### Added
+
+- Added the craftable **Altimeter Module** and **Vertical Speed Indicator** in 1×1 and 2×2, table instruments that read the nearest Attitude Reference Unit, with a selectable altitude reference, a selected altitude (on screen or from a Dial Knob) with an alert that lamps can show, blocks per second or per minute, Day / Night / Auto, and CC:Tweaked access.
+- Added an altitude tape source to the **Attitude Indicator**: height above ground, barometric altitude or automatic.
+- Added altitude and vertical speed from the **Attitude Reference Unit** to Display Links and CC:Tweaked.
+
+### Changed
+
+- Changed the instrument screens on the table to stay readable under shader packs.
 
 ### Fixed
 
