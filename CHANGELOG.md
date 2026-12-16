@@ -5,6 +5,12 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed a GPWS inhibit Toggle Switch arming alerts that had been silenced on the Avionics Computer: a manual silence now stays until it is reverted on the computer (or through CC:Tweaked).
+
 ## [0.6.0-beta.2] - 2026-12-14
 
 ### Added

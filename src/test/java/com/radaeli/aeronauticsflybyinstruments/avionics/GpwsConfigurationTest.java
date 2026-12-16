@@ -26,6 +26,31 @@ class GpwsConfigurationTest {
     }
 
     @Test
+    void switchNeverArmsAManualInhibit() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        configuration.setInhibited(AlertChannel.TOO_LOW, true);
+        configuration.setSwitchInhibited(AlertChannel.TOO_LOW, true);
+        configuration.setSwitchInhibited(AlertChannel.SINK_RATE, true);
+
+        CompoundTag saved = new CompoundTag();
+        configuration.save(saved);
+        GpwsConfiguration loaded = GpwsConfiguration.load(saved);
+        assertEquals(Set.of(AlertChannel.TOO_LOW, AlertChannel.SINK_RATE), loaded.inhibitedChannels());
+
+        loaded.setSwitchInhibited(AlertChannel.TOO_LOW, false);
+        loaded.setSwitchInhibited(AlertChannel.SINK_RATE, false);
+        assertEquals(Set.of(AlertChannel.TOO_LOW), loaded.inhibitedChannels());
+    }
+
+    @Test
+    void armingByHandOverridesASwitch() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        configuration.setSwitchInhibited(AlertChannel.TOO_LOW, true);
+        assertTrue(configuration.setInhibited(AlertChannel.TOO_LOW, false));
+        assertFalse(configuration.inhibited(AlertChannel.TOO_LOW));
+    }
+
+    @Test
     void gpwsInopCanNeverBeInhibited() {
         GpwsConfiguration configuration = new GpwsConfiguration();
         assertFalse(configuration.setInhibited(AlertChannel.SENSOR_FAIL, true));
