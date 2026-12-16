@@ -2,7 +2,7 @@
 
 > Documento de brainstorming estratégico com possibilidades de evolução para o mod a partir da base `v0.4.3` (rede física `Avionics Wire`, `Avionics Computer` com GPWS, sensores `Radar Altimeter`, `Terrain Scanner`, `Advanced Terrain Scanner`, `ARU`, `Velocity Sensor`, `FMS` + `FMS Compass`, `Modular Table` 3×3 e integração `CC: Tweaked`).
 
-A identidade central do mod permanece: **instrumentos físicos, táteis e imersivos que auxiliam o piloto**, sem magia de piloto automático pronto fora da engenharia do jogador.
+A identidade central do mod permanece: **instrumentos físicos, táteis e imersivos que auxiliam o piloto**, sem magia de piloto automático pronto fora da engenharia do jogador. O autopilot planejado para a v0.7 segue essa regra: ele só aciona os controles que o jogador construiu e mapeou ([plano](autopilot-plan.md)).
 
 ---
 
@@ -93,5 +93,6 @@ Conjunto de melhorias visuais e ergonômicas (fora da `v0.5.0-beta.1`, planejada
 
 1. **v0.5 — "Interactive Cockpit & Systems"**: Switches/Pushbuttons/Dials na `Modular Table` + Lamp Redstone Link (`beta.1`, concluída), modo Lua completo na mesa (`beta.2`), `Display Link` do Create (`beta.3`), sensores de Mecânica/Fluido/Energia (`beta.4`), tema custom de UI + retrabalho visual de telas/displays + Attitude `3×3` e Dia/Noite manual (`beta.5`), e variantes visuais + `Copycat Modular Table` (`beta.6`, opcionalmente expansível para `v0.6`).
 2. **v0.6 — "Cockpit Instruments & Callouts"** ([plano](v0.6-implementation-plan.md)): callouts de voz (`beta.1`), altímetro + `VSI` com altitude MSL do `ARU` (`beta.2`), `Turn Coordinator` (`beta.3`), `Navigation Display / HSI` (`beta.4`), modo Terrain (TAWS) no ND (`beta.5`) e `EICAS` modular montado por tiles (`beta.6`).
-3. **v0.7 — "IFR & Navigation"**: planos de voo multi-waypoint no `FMS` (+ importação Xaero/JourneyMap) e sistema de pouso **ILS** com beacons de pista.
-4. **v0.8 — "Airspace & Safety"**: `Transponder` + `TCAS`, receptor de Torre de Controle (ATC), **Caixa-Preta** e opcionalmente rádio com `Simple Voice Chat`.
+3. **v0.7 — "Autoflight"** ([plano](autopilot-plan.md)): autopilot modular por mapeamento de controles. O jogador constrói os controles manuais e informa o que cada canal de redstone faz; o autopilot opera esses inputs reais. `Autoflight Computer` + `Control Servo` com teach-in e checagem de controles (`beta.1`), malha de estabilidade, presets e desconexão (`beta.2`), modos `HDG`/`ALT`/`VS`/`SPD` com Flight Director (`beta.3`), `NAV` no curso do FMS e `HOVER` (`beta.4`), mixer para multimotores e módulos MCP (`beta.5`).
+4. **v0.8 — "IFR & Navigation"**: planos de voo multi-waypoint no `FMS` (+ importação Xaero/JourneyMap) e sistema de pouso **ILS** com beacons de pista, também acoplados ao autopilot (`LNAV` e `APP`).
+5. **v0.9 — "Airspace & Safety"**: `Transponder` + `TCAS`, receptor de Torre de Controle (ATC), **Caixa-Preta** e opcionalmente rádio com `Simple Voice Chat`.

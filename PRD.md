@@ -31,7 +31,9 @@ mais recentes.
 ### Fora do objetivo inicial
 
 - motores ou sistemas de propulsão;
-- autopilot completo;
+- autopilot completo (um bloco que voa a aeronave sem os controles do jogador).
+  A v0.7 planeja outra coisa: um autopilot que aciona os controles que o
+  jogador construiu e mapeou ([plano](docs/autopilot-plan.md));
 - substituição do `Altitude Sensor` original;
 - radar de tráfego ou armamento;
 - logística de rotas;
