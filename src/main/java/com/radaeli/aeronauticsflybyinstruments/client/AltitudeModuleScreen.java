@@ -62,7 +62,16 @@ public final class AltitudeModuleScreen extends HudScreen implements ModuleVaria
 
     @Override public net.minecraft.client.gui.screens.Screen parentScreen() { return this; }
     @Override public String moduleType() {
-        return altimeter() ? PanelCoordinates.ALTIMETER : PanelCoordinates.VERTICAL_SPEED_INDICATOR;
+        var fallback = altimeter() ? PanelCoordinates.ALTIMETER : PanelCoordinates.VERTICAL_SPEED_INDICATOR;
+        var level = net.minecraft.client.Minecraft.getInstance() == null
+                ? null : net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && level.getBlockEntity(payload.position())
+                instanceof com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity table) {
+            return table.grid().at(payload.column(), payload.row())
+                    .map(com.radaeli.aeronauticsflybyinstruments.panel.PanelGrid.Module::type)
+                    .filter(PanelCoordinates::isAltitudeModule).orElse(fallback);
+        }
+        return fallback;
     }
     @Override public String moduleName() { return tr(KEY + "title." + payload.kind()); }
     @Override public String variant() { return payload.variant(); }

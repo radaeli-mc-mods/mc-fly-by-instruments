@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/vertical_speed_indicator_2x2_wall",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/vertical_speed_indicator_2x2_module",
+    "particle": "create:block/brass_casing"
+  }
+}

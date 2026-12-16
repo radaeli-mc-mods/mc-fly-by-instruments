@@ -10,6 +10,8 @@
     "firstperson_lefthand": { "rotation": [0, 225, 0], "translation": [0, 8, 0], "scale": [1.5, 1.5, 1.5] }
   },
   "overrides": [
-    { "predicate": { "custom_model_data": 1 }, "model": "aeronautics_fly_by_instruments:block/altimeter_module_1x1_alert" }
+    { "predicate": { "custom_model_data": 1 }, "model": "aeronautics_fly_by_instruments:block/altimeter_module_1x1_alert" },
+    { "predicate": { "custom_model_data": 2 }, "model": "aeronautics_fly_by_instruments:block/altimeter_module_1x1_desk" },
+    { "predicate": { "custom_model_data": 3 }, "model": "aeronautics_fly_by_instruments:block/altimeter_module_1x1_desk_alert" }
   ]
 }

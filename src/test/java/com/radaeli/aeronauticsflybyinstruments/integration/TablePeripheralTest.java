@@ -60,6 +60,27 @@ class TablePeripheralTest {
     }
 
     @Test
+    void aTwoByTwoAltimeterAnswersOnEveryCellItCovers() throws Exception {
+        var table = table();
+        var peripheral = ComputerCraftIntegration.peripheral(table);
+        assertTrue(table.placeSpanning(
+                com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ALTIMETER_2X2, 0, 0, 2, 2, null));
+        assertEquals("sea", peripheral.getAltimeter(1, 1).get("reference"));
+        assertEquals("sea", peripheral.getAltimeter(2, 2).get("reference"), "A non-origin cell");
+        assertThrows(LuaException.class, () -> peripheral.getVsi(2, 2));
+        assertTrue(peripheral.setSelectedAltitude(2, 1, 300));
+        assertEquals(300, peripheral.getAltimeter(1, 2).get("selectedAltitude"));
+        assertTrue(table.removeModule(1, 1));
+        assertTrue(table.placeSpanning(
+                com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2,
+                1, 1, 2, 2, null));
+        assertEquals("bps", peripheral.getVsi(3, 3).get("unit"));
+        assertEquals("bps", peripheral.getVsi(2, 2).get("unit"));
+        assertThrows(LuaException.class, () -> peripheral.getAltimeter(3, 3));
+        assertThrows(LuaException.class, () -> peripheral.getVsi(1, 1), "Outside the 2x2");
+    }
+
+    @Test
     void navDisplayIsReadAndSetFromLua() throws Exception {
         var table = table();
         var peripheral = ComputerCraftIntegration.peripheral(table);

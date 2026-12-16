@@ -1088,7 +1088,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
      */
     private double baroZero(ServerLevel serverLevel) {
         for (var placed : TablePanel.of(this).modules()) {
-            if (!placed.module().type().equals(PanelCoordinates.ALTIMETER)) continue;
+            if (!PanelCoordinates.isAltimeter(placed.module().type())) continue;
             var data = placed.owner().altitudeModuleAt(placed.module().column(), placed.module().row());
             if (data.isPresent()) return data.get().reference().zero(serverLevel.getSeaLevel(), data.get().fieldElevation());
         }
@@ -1405,7 +1405,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             var settings = altitudeModules.computeIfAbsent(key,
                     ignored -> new AltitudeModuleData(AltitudeModuleData.Kind.ofType(module.type())));
             var sample = AltitudeModuleSampler.sample(serverLevel, this, source, settings, now);
-            if (module.type().equals(PanelCoordinates.ALTIMETER)) {
+            if (PanelCoordinates.isAltimeter(module.type())) {
                 var phase = altitudeAlerts.computeIfAbsent(key, ignored -> new AltitudeAlert())
                         .update(settings.alertEnabled(), sample.altitude(), settings.selectedAltitude());
                 altitudePhases.put(key, phase);
@@ -1436,7 +1436,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     void applySelectedAltitudeDial(int dialValue) {
         int altitude = Math.clamp(dialValue, 0, AltitudeModuleData.DIAL_STEPS) * AltitudeModuleData.DIAL_STEP;
         for (var placed : TablePanel.of(this).modules()) {
-            if (placed.module().type().equals(PanelCoordinates.ALTIMETER)) {
+            if (PanelCoordinates.isAltimeter(placed.module().type())) {
                 placed.owner().setAltitudeSelected(placed.module().column(), placed.module().row(), altitude);
             }
         }
@@ -2049,7 +2049,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
             boolean validGauge = type.equals(GAUGE) && (width == 2 && height == 1 || width == 1 && height == 2);
             boolean validAural = type.equals(AURAL_WARNING) && width == 1 && height == 1;
-            boolean validAltitude = PanelCoordinates.isAltitudeModule(type) && width == 1 && height == 1;
+            var altitudeSize = ModuleRotation.baseSize(type);
+            boolean validAltitude = PanelCoordinates.isAltitudeModule(type)
+                    && (width == altitudeSize.width() && height == altitudeSize.height()
+                    || width == altitudeSize.height() && height == altitudeSize.width());
             if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validNav || validInput
                     || validGauge || validAural || validAltitude) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";

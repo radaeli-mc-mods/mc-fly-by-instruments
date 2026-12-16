@@ -19,6 +19,10 @@ import com.radaeli.aeronauticsflybyinstruments.client.AttitudeDisplayLayout.Clip
  *   altitude alert is lit; the rim ring turns amber with it.</li>
  * </ul>
  * No data: a red INOP flag, dashes in the drum, no needle or bug: never a frozen value.
+ *
+ * <p>{@link Frame#DETAILED} (the 2x2 module, same grid on an 8 x 8 lens, so 0.5 DP text reads there) adds one thing
+ * only: the selected altitude in brass figures in a box under the drum (the bug's colour), shown even without data
+ * because it is a setting, not a reading. Not a 3x3: nothing else.
  */
 final class AltimeterDisplayLayout {
     /** Layout units per display pixel and half the lens in layout units: the 48 x 48 DP grid of the 2x2 displays. */
@@ -35,6 +39,12 @@ final class AltimeterDisplayLayout {
     static final int DRUM_DIGITS = 4;
     static final float DRUM_PIXEL = 1, DRUM_CELL = 6 * DRUM_PIXEL, DRUM_CENTRE_Y = -6.5f;
 
+    /** Lens size: the 1x1 draws the essentials, the 2x2 adds the selected-altitude readout. */
+    enum Frame { COMPACT, DETAILED }
+
+    /** Selected-altitude box of the detailed frame: figures at 0.5 DP centred on this height, under the drum. */
+    static final float SELECTED_Y = -15.5f, SELECTED_PIXEL = 0.5f;
+
     private AltimeterDisplayLayout() {}
 
     /** Daylight, alert off. */
@@ -47,6 +57,10 @@ final class AltimeterDisplayLayout {
      * @param alertLit  the alert phase at this instant ({@link AltitudeDisplayState#alertLit}): the caller blinks it
      */
     static void build(Canvas out, AltitudeDisplayState state, float night, boolean alertLit) {
+        build(out, state, night, alertLit, Frame.COMPACT);
+    }
+
+    static void build(Canvas out, AltitudeDisplayState state, float night, boolean alertLit, Frame frame) {
         var c = new Dial(new Clip(new Scaled(out), -24, -24, 24, 24), night);
         boolean ok = state.valid();
         c.frame();
@@ -60,6 +74,7 @@ final class AltimeterDisplayLayout {
         if (ok) c.needle(floorMod(state.altitude(), 100) * 3.6);
         // The drum window sits over the needle, as on a real drum-pointer altimeter: the figures stay readable.
         drum(c, ok ? state.altitude() : Double.NaN);
+        if (frame == Frame.DETAILED) selected(c, state.selectedAltitude());
         c.hub(ok);
         c.bezel();
     }
@@ -87,6 +102,15 @@ final class AltimeterDisplayLayout {
             window.glyph(digits.text().charAt(i), cell, DRUM_CENTRE_Y + travel);
             window.glyph(digits.next(), cell, DRUM_CENTRE_Y + travel - 9 * DRUM_PIXEL);
         }
+    }
+
+    /** The selected altitude in brass figures on a band box, between the 4 and 6 figures at the bottom of the dial. */
+    static void selected(Dial c, int altitude) {
+        String text = Integer.toString(Math.max(-9999, Math.min(9999, altitude)));
+        float w = AttitudeDisplayLayout.textWidth(text, SELECTED_PIXEL) + 2, h = 9 * SELECTED_PIXEL;
+        c.rect(BEZEL, -w / 2 - 0.5f, SELECTED_Y - h / 2 - 0.5f, w / 2 + 0.5f, SELECTED_Y + h / 2 + 0.5f);
+        c.rect(BAND, -w / 2, SELECTED_Y - h / 2, w / 2, SELECTED_Y + h / 2);
+        c.text(text, 0, SELECTED_Y, SELECTED_PIXEL, BRASS);
     }
 
     /**

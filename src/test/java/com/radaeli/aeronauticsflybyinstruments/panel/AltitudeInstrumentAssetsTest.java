@@ -14,9 +14,10 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Altimeter Module and Vertical Speed Indicator 1x1 v1 (blockbench/altimeter-module-1x1, proposal A "Vidro do
- * Attitude"): one model for every mount, a dark-metal base and a glass block whose top is the 4 x 4 lens the renderer
- * draws on (guide §9.2 and §9.4). The altimeter's alert LED is lit by a texture swap.
+ * Altimeter Module and Vertical Speed Indicator (blockbench/altimeter-module-1x1 and altimeter-module-2x2, guide §9.2
+ * and §9.4). 1x1: a flat housing for wall and ceiling tables (dark-metal base and a glass block whose top is the 4 x 4
+ * lens) and a desk wedge for floor tables (the screen block standing up toward +Z), one atlas. 2x2: the Attitude
+ * Indicator's wedge and plate with their own lens paint. The altimeter's alert LED is lit by a texture swap.
  */
 class AltitudeInstrumentAssetsTest {
     private static final String ROOT = "/assets/aeronautics_fly_by_instruments/";
@@ -129,14 +130,144 @@ class AltitudeInstrumentAssetsTest {
         var altimeter = json("models/item/altimeter_module.json");
         assertEquals(NS + "altimeter_module_1x1", altimeter.get("parent").getAsString());
         var overrides = altimeter.getAsJsonArray("overrides");
-        assertEquals(1, overrides.size());
-        var override = overrides.get(0).getAsJsonObject();
-        assertEquals(1, override.getAsJsonObject("predicate").get("custom_model_data").getAsInt());
-        assertEquals(NS + "altimeter_module_1x1_alert", override.get("model").getAsString());
+        // ModularTableRenderer.altitudeStack: 1 flat lit, 2 wedge, 3 wedge lit.
+        assertEquals(Map.of(1, "altimeter_module_1x1_alert", 2, "altimeter_module_1x1_desk",
+                3, "altimeter_module_1x1_desk_alert"), byData(altimeter));
         var vsi = json("models/item/vertical_speed_indicator_module.json");
         assertEquals(NS + "vertical_speed_indicator_module_1x1", vsi.get("parent").getAsString());
+        assertEquals(Map.of(2, "vertical_speed_indicator_module_1x1_desk"), byData(vsi));
         // Vanilla's block view (y 225) shows the north face; the LED is on the south one.
         var gui = altimeter.getAsJsonObject("display").getAsJsonObject("gui").getAsJsonArray("rotation");
         assertEquals(45, gui.get(1).getAsInt(), "The inventory icon shows the LED side");
+    }
+
+    /** custom_model_data -> block model name of the overrides without a variant predicate. */
+    private static Map<Integer, String> byData(JsonObject item) {
+        var map = new java.util.HashMap<Integer, String>();
+        for (var o : item.getAsJsonArray("overrides")) {
+            var predicate = o.getAsJsonObject().getAsJsonObject("predicate");
+            if (predicate.size() != 1 || !predicate.has("custom_model_data")) continue;
+            map.put(predicate.get("custom_model_data").getAsInt(),
+                    o.getAsJsonObject().get("model").getAsString().substring(NS.length()));
+        }
+        return map;
+    }
+
+    private static int[] box(JsonObject model) {
+        int[] b = {16, 16, 16, 0, 0, 0};
+        for (var element : model.getAsJsonArray("elements")) {
+            var cube = element.getAsJsonObject();
+            for (int axis = 0; axis < 3; axis++) {
+                b[axis] = Math.min(b[axis], cube.getAsJsonArray("from").get(axis).getAsInt());
+                b[axis + 3] = Math.max(b[axis + 3], cube.getAsJsonArray("to").get(axis).getAsInt());
+            }
+        }
+        return b;
+    }
+
+    private static JsonObject single(JsonObject cube) {
+        var model = new JsonObject();
+        var elements = new com.google.gson.JsonArray();
+        elements.add(cube);
+        model.add("elements", elements);
+        return model;
+    }
+
+    private static JsonObject cube(JsonObject model, String name) {
+        for (var element : model.getAsJsonArray("elements")) {
+            if (name.equals(element.getAsJsonObject().get("name").getAsString())) return element.getAsJsonObject();
+        }
+        throw new AssertionError("no cube " + name);
+    }
+
+    private static void assertDensityAndIntegers(String name, JsonObject model) {
+        for (var element : model.getAsJsonArray("elements")) {
+            var cube = element.getAsJsonObject();
+            var from = cube.getAsJsonArray("from");
+            var to = cube.getAsJsonArray("to");
+            boolean turned = cube.has("rotation");
+            for (int axis = 0; axis < 3; axis++) {
+                assertEquals(Math.rint(from.get(axis).getAsDouble()), from.get(axis).getAsDouble(), 1e-9, name);
+                assertEquals(Math.rint(to.get(axis).getAsDouble()), to.get(axis).getAsDouble(), 1e-9, name);
+            }
+            for (var face : cube.getAsJsonObject("faces").entrySet()) {
+                var f = face.getValue().getAsJsonObject();
+                assertFalse(f.has("cullface"), name + ": module faces must not cull against the table");
+                if (turned) continue;
+                var uv = f.getAsJsonArray("uv");
+                var axes = FACE_AXES.get(face.getKey());
+                // Exported UVs are in 16ths of the atlas: scale by atlas size / 16.
+                double texel = name.contains("2x2") ? 0.5 : 1;
+                assertEquals((to.get(axes[0]).getAsDouble() - from.get(axes[0]).getAsDouble()) * texel,
+                        Math.abs(uv.get(2).getAsDouble() - uv.get(0).getAsDouble()), 1e-9, name + ": 1 texel per unit");
+                assertEquals((to.get(axes[1]).getAsDouble() - from.get(axes[1]).getAsDouble()) * texel,
+                        Math.abs(uv.get(3).getAsDouble() - uv.get(1).getAsDouble()), 1e-9, name + ": 1 texel per unit");
+            }
+        }
+    }
+
+    @Test
+    void deskWedgeStandsTheLensUpTowardThePilot() throws Exception {
+        for (var name : List.of("altimeter_module_1x1_desk", "altimeter_module_1x1_desk_alert",
+                "vertical_speed_indicator_module_1x1_desk")) {
+            var model = json("models/block/" + name + ".json");
+            assertDensityAndIntegers(name, model);
+            assertTrue(model.getAsJsonArray("elements").size() <= 5, name + ": 1x1 modules use 2-5 cubes");
+            assertArrayEquals(new int[]{6, 0, 6, 10, 5, 10}, box(model), name + ": 4 x 4 footprint, 5 tall");
+            // AltitudeDisplayRenderer.Lens.DESK_1X1: south face of a solid screen block, 4 x 4 at z 10, centre y 3.
+            var screen = cube(model, "screen");
+            assertTrue(screen.getAsJsonObject("faces").has("south"));
+            assertArrayEquals(new int[]{6, 1, 9, 10, 5, 10}, box(single(screen)), name + ": solid 4 x 4 x 1 screen block");
+        }
+        assertEquals(json("models/block/altimeter_module_1x1_desk.json").get("elements"),
+                json("models/block/vertical_speed_indicator_module_1x1_desk.json").get("elements"), "shared wedge");
+        assertEquals(json("models/block/altimeter_module_1x1_desk.json").get("elements"),
+                json("models/block/altimeter_module_1x1_desk_alert.json").get("elements"), "the alert only swaps the texture");
+        assertEquals(NS + "altimeter_module", json("models/block/altimeter_module_1x1_desk.json")
+                .getAsJsonObject("textures").get("0").getAsString(), "the wedge shares the flat model's atlas");
+    }
+
+    @Test
+    void twoByTwoHousingsAreTheAttitudeWedgeAndPlateWithTheirLens() throws Exception {
+        for (var prefix : List.of("altimeter_2x2", "vertical_speed_indicator_2x2")) {
+            var desk = json("models/block/" + prefix + "_desk.json");
+            var wall = json("models/block/" + prefix + "_wall.json");
+            assertDensityAndIntegers(prefix + "_desk", desk);
+            assertDensityAndIntegers(prefix + "_wall", wall);
+            assertArrayEquals(new int[]{3, 0, 3, 13, 12, 14}, box(desk), prefix + ": 10 x 10 wedge, 12 tall, visor");
+            assertArrayEquals(new int[]{3, 0, 3, 13, 3, 13}, box(wall), prefix + ": 10 x 3 x 10 plate");
+            // AltitudeDisplayRenderer.Lens.DESK_2X2 (z 13, centre y 7) and PLATE_2X2 (y 3).
+            var screen = cube(desk, "screen");
+            assertEquals(13, screen.getAsJsonArray("to").get(2).getAsInt());
+            assertEquals(2, screen.getAsJsonArray("from").get(1).getAsInt());
+            assertEquals(12, screen.getAsJsonArray("to").get(1).getAsInt());
+            assertEquals(3, cube(wall, "screen").getAsJsonArray("to").get(1).getAsInt());
+            assertArrayEquals(box(json("models/block/attitude_indicator_desk.json")), box(desk),
+                    prefix + ": the Attitude Indicator's wedge");
+        }
+        for (var mount : List.of("desk", "wall")) {
+            var idle = json("models/block/altimeter_2x2_" + mount + ".json");
+            var alert = json("models/block/altimeter_2x2_" + mount + "_alert.json");
+            assertEquals(idle.get("elements"), alert.get("elements"));
+            assertEquals(NS + "altimeter_2x2_module_alert", alert.getAsJsonObject("textures").get("0").getAsString());
+        }
+        var idle = atlas("altimeter_2x2_module");
+        var alert = atlas("altimeter_2x2_module_alert");
+        assertEquals(32, idle.getWidth());
+        int led = 0;
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 32; x++) {
+                if (idle.getRGB(x, y) == alert.getRGB(x, y)) continue;
+                assertTrue(y == 21 && (x == 26 || x == 27), "only the LED pixels change, not " + x + "," + y);
+                led++;
+            }
+        }
+        assertEquals(2, led);
+        var altimeter = json("models/item/altimeter_2x2_module.json");
+        assertEquals(NS + "altimeter_2x2_wall", altimeter.get("parent").getAsString(), "the item is the plate");
+        assertEquals(Map.of(1, "altimeter_2x2_wall", 2, "altimeter_2x2_desk", 3, "altimeter_2x2_wall_alert",
+                4, "altimeter_2x2_desk_alert"), byData(altimeter));
+        assertEquals(Map.of(1, "vertical_speed_indicator_2x2_wall", 2, "vertical_speed_indicator_2x2_desk"),
+                byData(json("models/item/vertical_speed_indicator_2x2_module.json")));
     }
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/altimeter_2x2_wall",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/brass/altimeter_2x2_module",
+    "particle": "create:block/brass_casing"
+  }
+}

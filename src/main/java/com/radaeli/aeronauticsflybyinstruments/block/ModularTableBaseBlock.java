@@ -305,6 +305,10 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
                     new ItemStack(ModBlocks.ALTIMETER_MODULE.get());
             case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.VERTICAL_SPEED_INDICATOR ->
                     new ItemStack(ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ALTIMETER_2X2 ->
+                    new ItemStack(ModBlocks.ALTIMETER_2X2_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2 ->
+                    new ItemStack(ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get());
             case PanelInputData.SWITCH -> new ItemStack(ModBlocks.SWITCH_MODULE.get());
             case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
             case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());

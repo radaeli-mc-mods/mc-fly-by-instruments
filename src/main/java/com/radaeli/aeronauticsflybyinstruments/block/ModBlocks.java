@@ -129,6 +129,14 @@ public final class ModBlocks {
             VERTICAL_SPEED_INDICATOR_MODULE = ITEMS.register("vertical_speed_indicator_module",
             () -> new com.radaeli.aeronauticsflybyinstruments.item.AltitudeModuleItem(new Item.Properties(),
                     com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.VERTICAL_SPEED_INDICATOR));
+    public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.AltitudeModuleItem>
+            ALTIMETER_2X2_MODULE = ITEMS.register("altimeter_2x2_module",
+            () -> new com.radaeli.aeronauticsflybyinstruments.item.AltitudeModuleItem(new Item.Properties(),
+                    com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.ALTIMETER_2X2));
+    public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.AltitudeModuleItem>
+            VERTICAL_SPEED_INDICATOR_2X2_MODULE = ITEMS.register("vertical_speed_indicator_2x2_module",
+            () -> new com.radaeli.aeronauticsflybyinstruments.item.AltitudeModuleItem(new Item.Properties(),
+                    com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2));
     public static final DeferredItem<SwitchModuleItem> SWITCH_MODULE =
             ITEMS.register("switch_module", () -> new SwitchModuleItem(new Item.Properties()));
     public static final DeferredItem<ButtonModuleItem> BUTTON_MODULE =

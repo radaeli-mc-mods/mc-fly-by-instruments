@@ -79,17 +79,24 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
     }
 
     /**
-     * Altimeter Module and Vertical Speed Indicator: one housing for every mount (the screen is drawn over its lens).
-     * The altimeter item's custom model data 1 lights the alert LED (models/item/altimeter_module.json).
+     * Altimeter Module and Vertical Speed Indicator, 1x1 and 2x2: the desk wedge on floor tables, the flat housing (1x1)
+     * or plate (2x2) on the others; the screen is drawn over the lens. Custom model data (models/item/*.json):
+     * 1x1 altimeter 0 flat, 1 flat with the alert LED lit, 2 wedge, 3 wedge lit; 1x1 VSI 0 flat, 2 wedge;
+     * 2x2 1 plate, 2 wedge, the altimeter's 3 plate lit and 4 wedge lit.
      */
-    private static ItemStack altitudeStack(String type, String variant, boolean alertLit) {
-        return PanelCoordinates.ALTIMETER.equals(type)
-                ? ModuleVariantModels.stack(ModBlocks.ALTIMETER_MODULE.get(), variant, alertLit ? 1 : 0)
-                : ModuleVariantModels.stack(ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get(), variant, 0);
+    static ItemStack altitudeStack(String type, boolean wedge, String variant, boolean alertLit) {
+        boolean altimeter = PanelCoordinates.isAltimeter(type);
+        boolean lit = altimeter && alertLit;
+        if (PanelCoordinates.isAltitudeModule2x2(type)) {
+            var item = altimeter ? ModBlocks.ALTIMETER_2X2_MODULE.get() : ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get();
+            return ModuleVariantModels.stack(item, variant, (wedge ? 2 : 1) + (lit ? 2 : 0));
+        }
+        var item = altimeter ? ModBlocks.ALTIMETER_MODULE.get() : ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get();
+        return ModuleVariantModels.stack(item, variant, (wedge ? 2 : 0) + (lit ? 1 : 0));
     }
 
-    private static AltitudeDisplayRenderer.Kind altitudeKind(String type) {
-        return PanelCoordinates.ALTIMETER.equals(type) ? AltitudeDisplayRenderer.Kind.ALTIMETER
+    static AltitudeDisplayRenderer.Kind altitudeKind(String type) {
+        return PanelCoordinates.isAltimeter(type) ? AltitudeDisplayRenderer.Kind.ALTIMETER
                 : AltitudeDisplayRenderer.Kind.VSI;
     }
 
@@ -186,8 +193,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderAttitudeIndicator(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelCoordinates.isNavDisplay(module.type())) {
                 renderNavDisplay(table, module, partialTick, facing, poses, buffers, light, overlay);
-            } else if (PanelCoordinates.ALTIMETER.equals(module.type())
-                    || PanelCoordinates.VERTICAL_SPEED_INDICATOR.equals(module.type())) {
+            } else if (PanelCoordinates.isAltitudeModule(module.type())) {
                 renderAltitudeInstrument(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.SWITCH.equals(module.type())) {
                 renderSwitch(table, module, facing, poses, buffers, light, overlay);
@@ -520,22 +526,27 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
-    /** Altimeter Module or Vertical Speed Indicator: the housing (LED lit with the alert) and its screen. */
+    /**
+     * Altimeter Module or Vertical Speed Indicator (1x1 or 2x2): the housing (desk wedge on floor tables, LED lit with
+     * the alert) and its screen.
+     */
     private void renderAltitudeInstrument(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
                                           Direction facing, PoseStack poses, MultiBufferSource buffers, int light,
                                           int overlay) {
         var state = AltitudeDisplayClient.state(table.getBlockPos(), module.column(), module.row());
         boolean alertLit = state.alertLit(System.currentTimeMillis());
+        boolean wedge = facing == Direction.UP;
         poses.pushPose();
         mount(poses, module, facing);
         var items = Minecraft.getInstance().getItemRenderer();
-        var stack = altitudeStack(module.type(), module.variant(), alertLit);
+        var stack = altitudeStack(module.type(), wedge, module.variant(), alertLit);
         var model = items.getModel(stack, table.getLevel(), null, 0);
         items.renderModelLists(model, stack, light, overlay, poses, buffers.getBuffer(Sheets.solidBlockSheet()));
         var mode = table.altitudeModuleAt(module.column(), module.row())
                 .map(com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData::displayMode)
                 .orElse(com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData.DisplayMode.AUTO);
-        AltitudeDisplayRenderer.render(poses, buffers, altitudeKind(module.type()), state,
+        AltitudeDisplayRenderer.render(poses, buffers, altitudeKind(module.type()),
+                AltitudeDisplayRenderer.Lens.of(module.type(), wedge), state,
                 mode.night(AltitudeDisplayRenderer.night(table.getLevel(), partialTick)), alertLit);
         poses.popPose();
     }
@@ -635,11 +646,13 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 NavDisplayRenderer.render(poses, buffers, NavDisplayRenderer.Lens.of(module.type()), wedge,
                         NavDisplayState.NO_DATA, 0);
             }
-            case PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR -> {
-                ghost.item(altitudeStack(module.type(), variant, false));
-                // One housing for every mount: its screen shows which way the instrument is turned.
-                AltitudeDisplayRenderer.render(poses, buffers, altitudeKind(module.type()), AltitudeDisplayState.NO_DATA,
-                        0, false);
+            case PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR,
+                    PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2 -> {
+                boolean wedge = facing == Direction.UP;
+                ghost.item(altitudeStack(module.type(), wedge, variant, false));
+                // The flat housings look the same any way up: the screen shows which way the instrument is turned.
+                AltitudeDisplayRenderer.render(poses, buffers, altitudeKind(module.type()),
+                        AltitudeDisplayRenderer.Lens.of(module.type(), wedge), AltitudeDisplayState.NO_DATA, 0, false);
             }
             case PanelInputData.SWITCH -> {
                 ghost.standalone(variant, SWITCH_OFF);

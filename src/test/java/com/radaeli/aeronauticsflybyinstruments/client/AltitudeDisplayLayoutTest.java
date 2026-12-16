@@ -39,6 +39,20 @@ class AltitudeDisplayLayoutTest {
         return out;
     }
 
+    private static List<Polygon> altimeter2x2(AltitudeDisplayState state, boolean alertLit) {
+        var out = new ArrayList<Polygon>();
+        AltimeterDisplayLayout.build((color, xy, count) -> out.add(new Polygon(color, Arrays.copyOf(xy, count * 2))),
+                state, 0, alertLit, AltimeterDisplayLayout.Frame.DETAILED);
+        return out;
+    }
+
+    private static List<Polygon> vsi2x2(AltitudeDisplayState state) {
+        var out = new ArrayList<Polygon>();
+        VsiDisplayLayout.build((color, xy, count) -> out.add(new Polygon(color, Arrays.copyOf(xy, count * 2))),
+                state, 0, AltimeterDisplayLayout.Frame.DETAILED);
+        return out;
+    }
+
     private static long count(List<Polygon> polygons, int color) {
         return polygons.stream().filter(p -> p.color() == color).count();
     }
@@ -50,6 +64,8 @@ class AltitudeDisplayLayoutTest {
         all.addAll(altimeter(state(9999, 30, 50, Alert.DEVIATION, Unit.BLOCKS_PER_SECOND), 1, true));
         all.addAll(altimeter(AltitudeDisplayState.NO_DATA, 0, false));
         all.addAll(vsi(state(0, -40, 0, Alert.OFF, Unit.BLOCKS_PER_MINUTE), 0));
+        all.addAll(altimeter2x2(state(-999, 0, -9999, Alert.DEVIATION, Unit.BLOCKS_PER_SECOND), true));
+        all.addAll(vsi2x2(state(0, -40, 0, Alert.OFF, Unit.BLOCKS_PER_MINUTE)));
         for (var p : all) {
             for (float v : p.xy()) assertTrue(Math.abs(v) <= half, "inside the 12 x 12 layout frame: " + v);
         }
@@ -129,22 +145,50 @@ class AltitudeDisplayLayoutTest {
         assertEquals("5", VsiDisplayLayout.label(5, false));
     }
 
+    @Test
+    void detailedFrameAddsOnlyTheSelectedAltitudeAndTheVsiReadout() {
+        var compact = altimeter(state(142, 0, 200, Alert.OFF, Unit.BLOCKS_PER_SECOND), 0, false);
+        var detailed = altimeter2x2(state(142, 0, 200, Alert.OFF, Unit.BLOCKS_PER_SECOND), false);
+        assertTrue(count(detailed, AltimeterDisplayLayout.BRASS) > count(compact, AltimeterDisplayLayout.BRASS),
+                "brass selected-altitude figures");
+        var inop = altimeter2x2(AltitudeDisplayState.NO_DATA, false);
+        assertTrue(count(inop, AltimeterDisplayLayout.BRASS) > 0, "the selected altitude is a setting: still shown");
+        var vsiCompact = vsi(state(0, 2.5, 0, Alert.OFF, Unit.BLOCKS_PER_SECOND), 0);
+        var vsiDetailed = vsi2x2(state(0, 2.5, 0, Alert.OFF, Unit.BLOCKS_PER_SECOND));
+        assertTrue(count(vsiDetailed, AltimeterDisplayLayout.CREAM) > count(vsiCompact, AltimeterDisplayLayout.CREAM));
+        assertEquals(count(vsi(AltitudeDisplayState.NO_DATA, 0), AltimeterDisplayLayout.CREAM),
+                count(vsi2x2(AltitudeDisplayState.NO_DATA), AltimeterDisplayLayout.CREAM), "no readout without data");
+    }
+
+    @Test
+    void vsiReadoutFormatsBothUnits() {
+        assertEquals("+2.5", VsiDisplayLayout.readout(2.5, false));
+        assertEquals("-12", VsiDisplayLayout.readout(-12.4, false));
+        assertEquals("0", VsiDisplayLayout.readout(0.02, false));
+        assertEquals("+99", VsiDisplayLayout.readout(400, false));
+        assertEquals("+1.5", VsiDisplayLayout.readout(2.5, true), "hundreds of blocks per minute, as the scale");
+        assertEquals("-12", VsiDisplayLayout.readout(-20, true));
+        assertEquals("0", VsiDisplayLayout.readout(0.01, true));
+    }
+
     /**
      * Review sheet for blockbench/altimeter-module-1x1: set FBI_WRITE_ALT_PREVIEW to the PNG path. Columns: altimeter,
-     * altimeter with the alert lit, altimeter without data, VSI in b/s, VSI in b/min; rows: day, night.
+     * altimeter with the alert lit, altimeter without data, VSI in b/s, VSI in b/min; rows: day and night of the 1x1
+     * (compact), then day and night of the 2x2 (detailed).
      */
     @Test
     void writesThePreviewWhenAsked() throws Exception {
         String target = System.getenv("FBI_WRITE_ALT_PREVIEW");
         if (target == null) return;
         int scale = 32, gap = 24, cell = 12 * scale, columns = 5;
-        var image = new BufferedImage(gap + columns * (cell + gap), gap + 2 * (cell + gap), BufferedImage.TYPE_INT_RGB);
+        var image = new BufferedImage(gap + columns * (cell + gap), gap + 4 * (cell + gap), BufferedImage.TYPE_INT_RGB);
         var g = image.createGraphics();
         g.setColor(new Color(0x303030));
         g.fillRect(0, 0, image.getWidth(), image.getHeight());
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        for (int row = 0; row < 2; row++) {
-            float night = row;
+        for (int row = 0; row < 4; row++) {
+            float night = row % 2;
+            var frame = row < 2 ? AltimeterDisplayLayout.Frame.COMPACT : AltimeterDisplayLayout.Frame.DETAILED;
             for (int column = 0; column < columns; column++) {
                 int ox = gap + column * (cell + gap) + cell / 2, oy = gap + row * (cell + gap) + cell / 2;
                 AttitudeDisplayLayout.Canvas canvas = (color, xy, count) -> {
@@ -158,12 +202,12 @@ class AltitudeDisplayLayoutTest {
                 };
                 switch (column) {
                     case 0 -> AltimeterDisplayLayout.build(canvas, state(142.4, 1.5, 300, Alert.OFF,
-                            Unit.BLOCKS_PER_SECOND), night, false);
+                            Unit.BLOCKS_PER_SECOND), night, false, frame);
                     case 1 -> AltimeterDisplayLayout.build(canvas, state(287.86, 3, 300, Alert.APPROACHING,
-                            Unit.BLOCKS_PER_SECOND), night, true);
-                    case 2 -> AltimeterDisplayLayout.build(canvas, AltitudeDisplayState.NO_DATA, night, false);
-                    case 3 -> VsiDisplayLayout.build(canvas, state(0, 3.2, 0, Alert.OFF, Unit.BLOCKS_PER_SECOND), night);
-                    default -> VsiDisplayLayout.build(canvas, state(0, -7, 0, Alert.OFF, Unit.BLOCKS_PER_MINUTE), night);
+                            Unit.BLOCKS_PER_SECOND), night, true, frame);
+                    case 2 -> AltimeterDisplayLayout.build(canvas, AltitudeDisplayState.NO_DATA, night, false, frame);
+                    case 3 -> VsiDisplayLayout.build(canvas, state(0, 3.2, 0, Alert.OFF, Unit.BLOCKS_PER_SECOND), night, frame);
+                    default -> VsiDisplayLayout.build(canvas, state(0, -7, 0, Alert.OFF, Unit.BLOCKS_PER_MINUTE), night, frame);
                 }
             }
         }

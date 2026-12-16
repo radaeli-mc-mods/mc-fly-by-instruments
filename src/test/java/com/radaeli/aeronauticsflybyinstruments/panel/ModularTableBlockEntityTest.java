@@ -63,6 +63,28 @@ class ModularTableBlockEntityTest {
     }
 
     @Test
+    void aTwoByTwoAltimeterSurvivesSaveAndSyncAndAOneByOneSizedOneIsRejected() {
+        var original = table();
+        assertTrue(original.placeSpanning(PanelCoordinates.ALTIMETER_2X2, 0, 0, 2, 2, null));
+        assertTrue(original.setAltitudeSelected(1, 1, 400), "Any covered cell reaches the module");
+        assertEquals(400, original.altitudeModuleAt(0, 0).orElseThrow().selectedAltitude());
+        for (var data : new CompoundTag[]{original.saveWithoutMetadata(REGISTRIES), original.getUpdateTag(REGISTRIES)}) {
+            var restored = table();
+            restored.loadCustomOnly(data, REGISTRIES);
+            assertEquals(original.grid().modules(), restored.grid().modules());
+            assertEquals(1, restored.grid().modules().size());
+            assertEquals(400, restored.altitudeModuleAt(1, 0).orElseThrow().selectedAltitude());
+        }
+        var bad = original.saveWithoutMetadata(REGISTRIES);
+        var entry = bad.getList("Modules", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        entry.putInt("Width", 1);
+        entry.putInt("Height", 1);
+        var rejected = table();
+        rejected.loadCustomOnly(bad, REGISTRIES);
+        assertTrue(rejected.grid().modules().isEmpty(), "A 2x2 module needs its full footprint");
+    }
+
+    @Test
     void attitudeIndicatorSettingsPersistSyncAndDieWithTheModule() {
         var original = table();
         assertTrue(original.attitudeIndicatorAt(0, 0).isEmpty());

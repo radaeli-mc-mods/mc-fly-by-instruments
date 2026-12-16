@@ -24,6 +24,8 @@ class AltitudeModuleDataTest {
     void theModuleTypesMapToTheirKind() {
         assertEquals(Kind.ALTIMETER, Kind.ofType(PanelCoordinates.ALTIMETER));
         assertEquals(Kind.VSI, Kind.ofType(PanelCoordinates.VERTICAL_SPEED_INDICATOR));
+        assertEquals(Kind.ALTIMETER, Kind.ofType(PanelCoordinates.ALTIMETER_2X2));
+        assertEquals(Kind.VSI, Kind.ofType(PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2));
     }
 
     @Test

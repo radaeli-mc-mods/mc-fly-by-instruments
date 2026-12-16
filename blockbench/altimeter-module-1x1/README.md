@@ -3,9 +3,13 @@
 Proposta A "Vidro do Attitude", escolhida em 2026-12-15 no [studio](proposals/studio.html) (as três propostas e
 os limites delas estão em [proposals/README.md](proposals/README.md)). Segue o guia visual v2.1, §9.2 a §9.4.
 
-## Modelo
+## Modelos
 
-Um só modelo para mesa de chão, parede e teto, 4×4×2, 2 cubos, centrado em X/Z 8, apoiado em Y 0:
+Dois modelos com o mesmo atlas: o **plano** (parede, teto e item) e a **cunha** (mesa de chão, 2026-12-16).
+
+### Plano (parede e teto)
+
+4×4×2, 2 cubos, centrado em X/Z 8, apoiado em Y 0:
 
 | Cubo | De → até | Função |
 | --- | --- | --- |
@@ -18,11 +22,26 @@ Um só modelo para mesa de chão, parede e teto, 4×4×2, 2 cubos, centrado em X
   Caution da §9.4): a variante `_alert` só troca a textura.
 - O [Vertical Speed Indicator](../vertical-speed-indicator-module-1x1/README.md) usa a mesma geometria e o mesmo
   atlas, com a face sul lisa (`xxxw`).
-- Item: o próprio modelo do módulo, visto do lado do LED; `custom_model_data` 1 pede o modelo `_alert`.
+- Item: o modelo plano, visto do lado do LED. `custom_model_data`: 1 plano aceso, 2 cunha, 3 cunha acesa (VSI: 2 cunha).
+
+### Cunha (mesa de chão)
+
+A cunha do Attitude Indicator em escala de célula: a tela fica de pé voltada para o piloto (+Z). 4×5×4, 3 cubos,
+sem cubo girado (um tampo a 22,5° não cabe em 4 unidades sem fresta):
+
+| Cubo | De → até | Função |
+| --- | --- | --- |
+| `base` | `[6,0,6]` → `[10,1,10]` | a mesma base do plano, com o LED na face sul |
+| `box` | `[6,1,6]` → `[10,4,9]` | caixa de metal escuro atrás da tela, 1 abaixo do topo dela |
+| `screen` | `[6,1,9]` → `[10,5,10]` | bloco sólido de pé; a face sul inteira é a lente 4×4, aro de latão nas laterais e no topo |
+
+O renderer desenha a tela em z 10,02 com centro em y 3 (`AltitudeDisplayRenderer.Lens.DESK_1X1`).
+
+![Cunhas: altímetro apagado, aceso e VSI](preview-desk.png) ![Perfil](preview-desk-side.png)
 
 ![Altímetro apagado, altímetro em alerta e VSI](preview.png)
 
-| Chão | Parede | Teto |
+| Chão (cunha) | Parede | Teto |
 | --- | --- | --- |
 | ![chão](preview-floor.png) | ![parede](preview-wall.png) | ![teto](preview-ceiling.png) |
 
@@ -43,7 +62,11 @@ de 4 unidades (a dos displays 2×2):
 - Dia/noite como o Attitude: lente `#9FB0E8` → `#464C5F`, marcas chumbo → creme no meio; ponteiro e bug em latão
   contornados em chumbo.
 
-![Telas: altímetro, alerta, sem dados, VSI b/s e b/min; dia e noite](display-preview.png)
+O quadro 2×2 (`Frame.DETAILED`, [altimeter-module-2x2](../altimeter-module-2x2/README.md)) acrescenta só a altitude
+selecionada em latão (altímetro) e a leitura digital (VSI). A prancha tem as duas linhas de cima no 1×1 e as de baixo
+no 2×2.
+
+![Telas: altímetro, alerta, sem dados, VSI b/s e b/min; 1×1 dia e noite, 2×2 dia e noite](display-preview.png)
 
 ```powershell
 $env:FBI_WRITE_ALT_PREVIEW = "$PWD\blockbench\altimeter-module-1x1\display-preview.png"
@@ -65,5 +88,6 @@ Testes: `AltitudeInstrumentAssetsTest` (geometria, densidade, lente, paridade da
 
 ## Pendências
 
-- Gerado pelo script, sem refino no Blockbench; falta abrir os `.bbmodel` no Blockbench e validar no jogo.
+- Gerado pelo script, sem refino no Blockbench; falta abrir os `.bbmodel` (plano e cunha) no Blockbench e validar no
+  jogo.
 - Sem acabamentos (latão/andesito) por enquanto; B (`needle`) e C (`drum`) do studio são candidatas a formas (§9.6).

@@ -1,13 +1,19 @@
 # Altímetro e Indicador de Velocidade Vertical (v0.6.0-beta.3)
 
-Dois módulos `1×1` da mesa modular que leem a **Attitude Reference Unit (ARU)** mais próxima da rede de cabos:
+Dois instrumentos da mesa modular, cada um em `1×1` e `2×2`, que leem a **Attitude Reference Unit (ARU)** mais próxima da rede de cabos:
 
 | Módulo | Id do tipo | Item | Lê |
 | :--- | :--- | :--- | :--- |
 | Altimeter Module / Altímetro | `altimeter` | `altimeter_module` | altitude na referência escolhida, altitude selecionada e alerta |
 | Vertical Speed Indicator / Indicador de Velocidade Vertical | `vertical_speed_indicator` | `vertical_speed_indicator_module` | velocidade vertical em blocos/s ou blocos/min |
+| Altimeter Module 2×2 / Altímetro 2×2 | `altimeter_2x2` | `altimeter_2x2_module` | o mesmo do altímetro, com a altitude selecionada em números |
+| Vertical Speed Indicator 2×2 | `vertical_speed_indicator_2x2` | `vertical_speed_indicator_2x2_module` | o mesmo do VSI, com leitura digital |
 
-Receitas: Altimeter = `BGB / PTP` (`create:brass_sheet`, `minecraft:glass_pane`, `create:precision_mechanism`, `create:electron_tube`); VSI = `BGB / STS` (`create:brass_sheet`, `minecraft:glass_pane`, `create:iron_sheet`, `minecraft:compass`). Ambos aparecem na aba criativa e têm tooltip Create.
+Os dois tamanhos compartilham dados (`AltitudeModuleData`), feed, tela de configuração, alerta, dial e CC
+(`PanelCoordinates.isAltimeter` / `isVsi`); o tamanho só muda o modelo e o quadro da tela. Um 2×2 clicado em
+qualquer célula usa a célula de origem.
+
+Receitas: Altimeter = `BGB / PTP` (`create:brass_sheet`, `minecraft:glass_pane`, `create:precision_mechanism`, `create:electron_tube`); VSI = `BGB / STS` (`create:brass_sheet`, `minecraft:glass_pane`, `create:iron_sheet`, `minecraft:compass`). Os 2×2 partem do 1×1: `BGB / GAG / BPB` (`create:brass_sheet`, `minecraft:glass_pane`, o módulo 1×1, `create:precision_mechanism`). Todos aparecem na aba criativa e têm tooltip Create.
 
 ## Altitude na ARU
 
@@ -76,7 +82,11 @@ O feed leva `baro` (`AttitudeDisplayPayload`, `AttitudeDisplayState`) para a leg
 
 ## Interação
 
-Clique direito (com ou sem agachar) no módulo instalado abre a tela. Os dois módulos giram em meia volta como os displays de instrumento (`PanelCoordinates.turnsLikeDisplay`) mas **não** usam a cunha alta (`moduleTop` segue `MODULE_TOP`). Só a variante `default`.
+Clique direito (com ou sem agachar) no módulo instalado abre a tela. Todos giram como os displays de instrumento
+(`PanelCoordinates.turnsLikeDisplay`): na mesa de chão a cunha olha para quem colocou; em parede e teto a tela fica
+com o topo para cima. Volume de seleção (`PanelCoordinates.moduleTop`) só na mesa de chão: 2×2 até o topo do bloco
+(como o Attitude), 1×1 até 5 px acima da mesa (`SMALL_WEDGE_TOP`). Variantes: 1×1 só `default`; 2×2 `default`,
+`brass`, `andesite` ([module-variants.md](module-variants.md)).
 
 ## Visual
 
@@ -84,15 +94,26 @@ Proposta A "Vidro do Attitude" (2026-12-15), escolhida no
 [studio](../blockbench/altimeter-module-1x1/proposals/studio.html); detalhes no
 [README do modelo](../blockbench/altimeter-module-1x1/README.md) e no guia visual §9.4/§9.5.
 
-- **Modelo:** um só para chão, parede e teto: base de metal escuro 4×4×1 + bloco de vidro 4×4×1 com aro de latão e
-  lente 4×4 no topo (4×4×2, 2 cubos, atlas 16×16). O altímetro tem o LED de 2 px na face sul, aceso por troca de
-  textura (`altimeter_module_1x1_alert`, `custom_model_data` 1 do item); o VSI tem a face lisa. Na parede e no teto o
-  módulo dá a meia-volta dos instrumentos de display (`PanelCoordinates.turnsLikeDisplay`).
+- **Modelos 1×1:** em parede e teto, o plano: base de metal escuro 4×4×1 + bloco de vidro 4×4×1 com aro de latão e
+  lente 4×4 no topo (4×4×2, 2 cubos). Na mesa de chão, a **cunha** (2026-12-16): base, caixa 4×3×3 atrás e bloco de
+  tela sólido 4×4×1 de pé, com a frente inteira de lente voltada para +Z (4×5×4, 3 cubos). Mesmo atlas 16×16. O
+  altímetro tem o LED de 2 px na face sul da base, aceso por troca de textura (`_alert`); o VSI tem a face lisa.
+- **Modelos 2×2** ([README](../blockbench/altimeter-module-2x2/README.md)): a cunha 10×12×10 e a placa 10×3×10 do
+  Attitude Indicator / Navigation Display, com lente 8×8 de mostrador e, no altímetro, o LED de 2 px na frente do
+  plinto (cunha) ou da caixa (placa). Atlas 32×32 por módulo. O item é a placa.
+- **`custom_model_data`** (`ModularTableRenderer.altitudeStack`): altímetro 1×1 0 plano, 1 plano aceso, 2 cunha,
+  3 cunha acesa; VSI 1×1 0 plano, 2 cunha; 2×2 1 placa, 2 cunha, e no altímetro 3 placa acesa, 4 cunha acesa.
+- **Lentes** (`AltitudeDisplayRenderer.Lens`): `FLAT_1X1` (y 2), `DESK_1X1` (z 10, centro y 3), `PLATE_2X2` (y 3),
+  `DESK_2X2` (z 13, centro y 7), sempre com a grade de 48 `DP`.
 - **Tela:** `AltitudeDisplayRenderer` desenha `AltimeterDisplayLayout` / `VsiDisplayLayout` num passe plano e sem luz
   sobre a lente (grade de 48 `DP`, cores dia/noite do Attitude). Altímetro: mostrador de 100 b por volta, tambor de
   4 dígitos com o último rolando, bug de latão, referência `SEA`/`FLD`/`RAW`; alerta aceso = anel âmbar + bandeira
   `ALT` + LED (pisca a 2 Hz aproximando, fixo no desvio). VSI: zero às 9 h, escala não linear 0/1/2/5/10/20 b/s,
   números em b/s ou centenas de b/min (`x100`). Sem dados: bandeira `INOP` vermelha, sem ponteiro.
+  **Quadro 2×2** (`Frame.DETAILED`), um extra por instrumento, para não virar um 3×3: o altímetro mostra a altitude
+  selecionada em números de latão numa caixa entre o 4 e o 6 (é ajuste, aparece mesmo sem dados); o VSI, a leitura
+  digital com sinal no quadrante de baixo à direita, na mesma unidade da escala (`b/s`, ou centenas de b/min sob o
+  mesmo `x100`), escondida sem dados.
 - **Tela de configuração:** `AltitudeModuleScreen` (leitura, ligação com o ARU, referência e elevação do campo com
   "usar a altitude atual", altitude selecionada em passos de 10/100 com Shift, alerta, unidade do VSI, Auto/Dia/Noite).
 - **Attitude Indicator:** com a fonte barométrica, a fita mostra `ALT` em vez de `AGL` e aceita valores negativos.
