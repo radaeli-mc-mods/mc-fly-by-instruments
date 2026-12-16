@@ -22,7 +22,8 @@ Dois modelos com o mesmo atlas: o **plano** (parede, teto e item) e a **cunha** 
   Caution da §9.4): a variante `_alert` só troca a textura.
 - O [Vertical Speed Indicator](../vertical-speed-indicator-module-1x1/README.md) usa a mesma geometria e o mesmo
   atlas, com a face sul lisa (`xxxw`).
-- Item: o modelo plano, visto do lado do LED. `custom_model_data`: 1 plano aceso, 2 cunha, 3 cunha acesa (VSI: 2 cunha).
+- Item: medidor de bolso próprio ([altitude-instrument-items](../altitude-instrument-items/README.md)). `custom_model_data`:
+  1 plano, 2 cunha, 3 plano aceso, 4 cunha acesa (VSI: 1 plano, 2 cunha).
 
 ### Cunha (mesa de chão)
 

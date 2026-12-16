@@ -1,0 +1,71 @@
+# Altímetro e VSI (itens) — fonte visual (v1, ferro industrial + latão)
+
+Itens `altimeter_module`, `vertical_speed_indicator_module`, `altimeter_2x2_module` e
+`vertical_speed_indicator_2x2_module` no inventário, na mão e no chão. Guia obrigatório:
+[guia visual v2.1](../../docs/visual-design-guide.md), seção 9. Segue a linguagem do
+[item do Attitude Indicator](../attitude-indicator-item/README.md). Os modelos que a mesa desenha continuam em
+[altimeter-module-1x1](../altimeter-module-1x1/README.md) e [altimeter-module-2x2](../altimeter-module-2x2/README.md)
+(e nas pastas do VSI); estes são os objetos que o jogador carrega.
+
+Abra os `.bbmodel` no Blockbench (Java Block/Item, 1.21.1, *Box UV* desligado, resolução 32×32). Modelados
+deitados: apoio em Y = 0, centrados em X/Z = 8, norte em Z baixo (topo do ícone).
+
+| Altímetro 1×1 | VSI 1×1 | Altímetro 2×2 | VSI 2×2 |
+| --- | --- | --- | --- |
+| ![](altimeter_item-top.png) | ![](vertical_speed_indicator_item-top.png) | ![](altimeter_2x2_item-top.png) | ![](vertical_speed_indicator_2x2_item-top.png) |
+
+## Por que existe
+
+Os itens herdavam o modelo da mesa. A lente desses modelos é lisa porque a tela é desenhada no jogo, então no
+inventário os quatro apareciam como o mesmo quadrado escuro de aro de latão, sem nada que dissesse qual instrumento
+era (2026-12-16).
+
+## Identidade
+
+- **Mostrador pintado, um por instrumento** (lente 10×10, rampa da lente escura com o reflexo azul no canto):
+  - **Altímetro:** anel de marcas, ponteiro longo de latão às 12 h, ponteiro curto às ~8 h e o tambor contador de
+    pergaminho com dígitos cinza às ~4 h 30. Lê como relógio com contador.
+  - **VSI:** uma agulha de latão logo acima do zero às 9 h (subindo), marcas pelo arco e as setas de subida e
+    descida em pergaminho no vão da escala às 3 h, como no mostrador do jogo.
+- **Tamanho pela silhueta:** o 1×1 é **redondo** (caixa e aro octogonais em degraus); o 2×2 é **quadrado**, com
+  rebites nos cantos do aro. O mostrador é o mesmo nos dois tamanhos.
+- **Só paleta:** nenhum pixel fora das rampas do guia (§5). A carcaça usa `create:block/industrial_iron_block` por id.
+- **No inventário** aparece chapado de cima (`gui_light: front`), como o Attitude Indicator e o FMS Compass.
+
+## Peças
+
+| Modelo | Cubos | Volume |
+| --- | --- | --- |
+| `altimeter_item`, `vertical_speed_indicator_item` | 5 placas de caixa (z 1–15, chanfro de 2 degraus) + 5 placas de aro | `[1,0,1]–[15,3,15]` |
+| `altimeter_2x2_item`, `vertical_speed_indicator_2x2_item` | 3 placas de caixa (chanfro de 1) + aro 12×12 | `[1,0,1]–[15,3,15]` |
+
+Coordenadas inteiras, sem rotação. A face de uma placa encostada numa vizinha pelo menos tão larga fica desativada.
+
+## Texturas (1 texel = 1 unidade)
+
+`altimeter_item.png` e `vertical_speed_indicator_item.png`, atlas **32×32** compartilhado pelo 1×1 e pelo 2×2:
+topo da caixa redonda 14×14 em `[0,0]`, topo do aro redondo 12×12 em `[14,0]` (lente em `[15,1]`), topo da caixa
+quadrada em `[0,14]`, topo do aro quadrado em `[14,14]` (lente em `[15,15]`), laterais do aro (claro e sombra) 12×1
+em `[14,26]` e `[14,27]`. A fonte é o `.bbmodel` redondo; o quadrado precisa ter os mesmos pixels (o exportador
+confere).
+
+Os itens 2×2 têm acabamentos latão e andesito, gerados por
+[`altimeter-module-2x2/variants/finishes.mjs`](../altimeter-module-2x2/variants/finishes.mjs): carcaça e aro mudam,
+o mostrador fica. O 1×1 não tem variantes.
+
+## Exportação
+
+```powershell
+node blockbench/altitude-instrument-items/export-assets.mjs
+node blockbench/altimeter-module-2x2/variants/finishes.mjs
+node blockbench/_tools/variant-item-overrides.mjs
+node blockbench/altitude-instrument-items/render-preview.mjs
+```
+
+`models/item/<módulo>.json` herda o item e passa à mesa os modelos dela por `custom_model_data`
+(`ModularTableRenderer.altitudeStack`, igual no 1×1 e no 2×2): **1** plano/placa, **2** cunha, **3** plano/placa
+com alerta aceso, **4** cunha acesa (o VSI só tem 1 e 2). O 0 é o ícone e nunca vai para a mesa.
+`create-base-model.mjs` é só o bootstrap: não o rode sobre uma fonte já refinada no Blockbench.
+
+Testes: `AltitudeInstrumentAssetsTest` (silhueta redonda × quadrada, densidade 1:1, mostradores diferentes,
+overrides) e `ModuleVariantAssetsTest`.

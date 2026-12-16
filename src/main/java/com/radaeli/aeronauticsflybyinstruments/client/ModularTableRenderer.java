@@ -81,18 +81,16 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
     /**
      * Altimeter Module and Vertical Speed Indicator, 1x1 and 2x2: the desk wedge on floor tables, the flat housing (1x1)
      * or plate (2x2) on the others; the screen is drawn over the lens. Custom model data (models/item/*.json):
-     * 1x1 altimeter 0 flat, 1 flat with the alert LED lit, 2 wedge, 3 wedge lit; 1x1 VSI 0 flat, 2 wedge;
-     * 2x2 1 plate, 2 wedge, the altimeter's 3 plate lit and 4 wedge lit.
+     * 1 flat housing (1x1) or plate (2x2), 2 wedge, the altimeter's 3 flat/plate lit and 4 wedge lit. 0 is the item's
+     * own pocket-gauge model (the inventory icon), never drawn on the table.
      */
     static ItemStack altitudeStack(String type, boolean wedge, String variant, boolean alertLit) {
         boolean altimeter = PanelCoordinates.isAltimeter(type);
         boolean lit = altimeter && alertLit;
-        if (PanelCoordinates.isAltitudeModule2x2(type)) {
-            var item = altimeter ? ModBlocks.ALTIMETER_2X2_MODULE.get() : ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get();
-            return ModuleVariantModels.stack(item, variant, (wedge ? 2 : 1) + (lit ? 2 : 0));
-        }
-        var item = altimeter ? ModBlocks.ALTIMETER_MODULE.get() : ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get();
-        return ModuleVariantModels.stack(item, variant, (wedge ? 2 : 0) + (lit ? 1 : 0));
+        var item = PanelCoordinates.isAltitudeModule2x2(type)
+                ? (altimeter ? ModBlocks.ALTIMETER_2X2_MODULE.get() : ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get())
+                : (altimeter ? ModBlocks.ALTIMETER_MODULE.get() : ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get());
+        return ModuleVariantModels.stack(item, variant, (wedge ? 2 : 1) + (lit ? 2 : 0));
     }
 
     static AltitudeDisplayRenderer.Kind altitudeKind(String type) {

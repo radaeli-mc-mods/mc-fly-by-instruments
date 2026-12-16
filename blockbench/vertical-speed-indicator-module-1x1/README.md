@@ -14,4 +14,4 @@ node blockbench/vertical-speed-indicator-module-1x1/export-assets.mjs
 
 
 Cunha da mesa de chão (2026-12-16): `vertical_speed_indicator_module_1x1_desk.bbmodel`, a mesma da do altímetro,
-mesmo atlas; `custom_model_data` 2 do item.
+mesmo atlas; `custom_model_data` 1 (plano) e 2 (cunha) do item; o ícone é o [item próprio](../altitude-instrument-items/README.md).
