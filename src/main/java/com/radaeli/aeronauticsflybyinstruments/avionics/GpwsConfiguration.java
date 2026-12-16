@@ -13,14 +13,25 @@ import java.util.Set;
 /**
  * The only player settings of the GPWS function: one global sensitivity and per-function
  * inhibits. Envelopes are fixed, as on a certified GPWS (docs/avionics-computer-plan.md).
+ *
+ * <p>An inhibit has two independent sources: manual (computer screen or Lua) and cockpit toggle switches. A function
+ * is inhibited while either holds it, so turning a switch off never arms what was silenced by hand.</p>
  */
 public final class GpwsConfiguration {
     private GpwsSensitivity sensitivity = GpwsSensitivity.NORMAL;
     private final EnumSet<AlertChannel> inhibited = EnumSet.noneOf(AlertChannel.class);
+    private final EnumSet<AlertChannel> switchInhibited = EnumSet.noneOf(AlertChannel.class);
 
     public GpwsSensitivity sensitivity() { return sensitivity; }
-    public boolean inhibited(AlertChannel channel) { return inhibited.contains(channel); }
-    public Set<AlertChannel> inhibitedChannels() { return Set.copyOf(inhibited); }
+    public boolean inhibited(AlertChannel channel) {
+        return inhibited.contains(channel) || switchInhibited.contains(channel);
+    }
+
+    public Set<AlertChannel> inhibitedChannels() {
+        EnumSet<AlertChannel> effective = EnumSet.copyOf(inhibited);
+        effective.addAll(switchInhibited);
+        return Set.copyOf(effective);
+    }
 
     public boolean setSensitivity(GpwsSensitivity updated) {
         if (updated == null || sensitivity == updated) return false;
@@ -33,9 +44,17 @@ public final class GpwsConfiguration {
         return channel != null && channel != AlertChannel.SENSOR_FAIL;
     }
 
+    /** Manual setting. Arming by hand also overrides a switch that is holding the function. */
     public boolean setInhibited(AlertChannel channel, boolean value) {
         if (!inhibitable(channel)) return false;
-        return value ? inhibited.add(channel) : inhibited.remove(channel);
+        if (value) return inhibited.add(channel);
+        return inhibited.remove(channel) | switchInhibited.remove(channel);
+    }
+
+    /** Toggle switch setting; leaves the manual inhibit untouched. */
+    public boolean setSwitchInhibited(AlertChannel channel, boolean value) {
+        if (!inhibitable(channel)) return false;
+        return value ? switchInhibited.add(channel) : switchInhibited.remove(channel);
     }
 
     public GpwsRule rule(AlertChannel channel, FlightPhase phase) {
@@ -44,9 +63,14 @@ public final class GpwsConfiguration {
 
     public void save(CompoundTag tag) {
         tag.putString("Sensitivity", sensitivity.name());
+        tag.put("Inhibited", names(inhibited));
+        tag.put("SwitchInhibited", names(switchInhibited));
+    }
+
+    private static ListTag names(Set<AlertChannel> channels) {
         ListTag list = new ListTag();
-        inhibited.forEach(channel -> list.add(StringTag.valueOf(channel.name())));
-        tag.put("Inhibited", list);
+        channels.forEach(channel -> list.add(StringTag.valueOf(channel.name())));
+        return list;
     }
 
     /** Settings of the old GPWS Computer (profiles, modes, rule overrides) are dropped on purpose. */
@@ -56,6 +80,11 @@ public final class GpwsConfiguration {
         ListTag list = tag.getList("Inhibited", Tag.TAG_STRING);
         for (int index = 0; index < list.size(); index++) {
             parse(AlertChannel.class, list.getString(index)).ifPresent(channel -> configuration.setInhibited(channel, true));
+        }
+        ListTag switches = tag.getList("SwitchInhibited", Tag.TAG_STRING);
+        for (int index = 0; index < switches.size(); index++) {
+            parse(AlertChannel.class, switches.getString(index))
+                    .ifPresent(channel -> configuration.setSwitchInhibited(channel, true));
         }
         return configuration;
     }

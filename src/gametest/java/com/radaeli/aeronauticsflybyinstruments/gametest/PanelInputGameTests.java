@@ -175,6 +175,10 @@ public final class PanelInputGameTests {
             h.assertTrue(!computer.configuration().inhibited(AlertChannel.SINK_RATE), "other functions stay armed");
             table.activateInputModule(0, 0, null);
             h.assertTrue(!computer.configuration().inhibited(AlertChannel.TOO_LOW), "switch off arms Too Low again");
+            computer.setInhibited(AlertChannel.TOO_LOW, true);
+            table.activateInputModule(0, 0, null);
+            table.activateInputModule(0, 0, null);
+            h.assertTrue(computer.configuration().inhibited(AlertChannel.TOO_LOW), "switch off keeps the manual inhibit");
             // The dial goes 1 -> 2 (HIGH) on the next click, then wraps to 0 (LOW).
             table.activateInputModule(1, 0, null);
             h.assertTrue(computer.configuration().sensitivity() == GpwsSensitivity.HIGH, "dial at 2 is HIGH");

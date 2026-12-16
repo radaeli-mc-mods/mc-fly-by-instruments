@@ -662,6 +662,20 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         return true;
     }
 
+    /** Applies a toggle switch to one function, or to all of them when {@code channel} is null. Manual inhibits stay. */
+    public boolean setSwitchInhibited(AlertChannel channel, boolean inhibited) {
+        boolean changed = false;
+        for (AlertChannel target : AlertChannel.values()) {
+            if (channel == null || channel == target) {
+                changed |= configuration.setSwitchInhibited(target, inhibited);
+            }
+        }
+        if (!changed) return false;
+        configurationChanged();
+        reEvaluate();
+        return true;
+    }
+
     private void reEvaluate() {
         if (level != null) {
             if (!level.isClientSide) evaluate();

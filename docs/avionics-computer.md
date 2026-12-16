@@ -162,7 +162,7 @@ continua sendo a ferramenta de topologia do cabo.
 | `getConfiguration()` | `{sensitivity, inhibited}`. |
 | `test()` | Roda o autoteste; `false` se já está em teste. |
 | `setSensitivity(value)` | `low`, `normal` ou `high`. |
-| `setInhibited(function, bool)` | Inibe ou reativa uma função (ou `"all"` para todas as funções inibíveis); `sensor_fail` não pode ser inibido. |
+| `setInhibited(function, bool)` | Inibe ou reativa uma função (ou `"all"` para todas as funções inibíveis); `sensor_fail` não pode ser inibido. A Toggle Switch de inhibit é uma fonte à parte: desligá-la não reativa o que foi inibido pelo computer ou por Lua; reativar pelo computer ou por Lua vale para as duas fontes. |
 | `playCallout(name)` | Fala um callout do catálogo (`pull_up`, `altitude_50`, `minimums`, `master_caution`, ...) pelo Aural Warning Module que fala na rede, com a menor prioridade. `false` sem módulo ou com a fila cheia; erro para nome desconhecido. |
 | `getInhibited([function])` | Sem argumento, retorna tabela `{terrain, pull_up, sink_rate, dont_sink, too_low, bank_angle}` com booleanos; com nome de função ou `"all"`, retorna `boolean`. |
 
