@@ -302,6 +302,11 @@ O `attitude_indicator_3x3` (item `attitude_indicator_3x3_module`, receita a part
 **3×3**, com os mesmos dados e a mesma tela: cunha de 12 com tela 14×12 e lente mais larga, ou placa 14×14. A lente
 larga mostra a escada a cada 5° com números. Fonte: [Blockbench Attitude Indicator 3×3](../blockbench/attitude-indicator-3x3-module/README.md).
 
+O `altimeter` e o `vertical_speed_indicator` (1×1) e seus irmãos `altimeter_2x2` e `vertical_speed_indicator_2x2`
+leem a altitude barométrica da ARU ([altimeter-vsi.md](altimeter-vsi.md)). Seguem a regra de montagem do Attitude:
+cunha com a tela de pé na mesa de chão (5 px de altura no 1×1, a cunha de 12 do Attitude no 2×2) e modelo plano em
+parede e teto.
+
 ### Attitude Indicator: dados e tela
 
 - **Fontes (servidor):** a rede de cabos do painel (a do líder, ou a primeira completa de uma mesa unida,

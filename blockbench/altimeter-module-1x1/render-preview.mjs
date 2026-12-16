@@ -22,12 +22,20 @@ save('preview.png', [
   ...modelQuads({ model: 'altimeter_module_1x1_alert', offset: [0, 0, 0] }),
   ...modelQuads({ model: 'vertical_speed_indicator_module_1x1', offset: [0.25, 0, 0] }),
 ], { scale: 768 });
+save('preview-desk.png', [
+  ...modelQuads({ model: 'altimeter_module_1x1_desk', offset: [-0.25, 0, 0] }),
+  ...modelQuads({ model: 'altimeter_module_1x1_desk_alert', offset: [0, 0, 0] }),
+  ...modelQuads({ model: 'vertical_speed_indicator_module_1x1_desk', offset: [0.25, 0, 0] }),
+], { scale: 768 });
+save('preview-desk-side.png', modelQuads({ model: 'altimeter_module_1x1_desk' }), { yaw: 270, pitch: 0, scale: 768 });
+// Floor tables draw the desk wedge; wall and ceiling tables the flat model.
 for (const [mount, { from, view }] of Object.entries(MOUNTS)) {
+  const desk = mount === 'floor' ? '_desk' : '';
   const place = quads => quads.map(q => ({ ...q, corners: q.corners.map(from) }));
   save(`preview-${mount}.png`, place([
     ...modelQuads({ model: 'modular_table_base' }),
     ...modelQuads({ model: 'lamp_module_1x1_amber_on', offset: at(0, 1) }),
-    ...modelQuads({ model: 'altimeter_module_1x1_alert', offset: at(1, 1) }),
-    ...modelQuads({ model: 'vertical_speed_indicator_module_1x1', offset: at(2, 1) }),
+    ...modelQuads({ model: `altimeter_module_1x1${desk}_alert`, offset: at(1, 1) }),
+    ...modelQuads({ model: `vertical_speed_indicator_module_1x1${desk}`, offset: at(2, 1) }),
   ]), { ...view, scale: 384 });
 }

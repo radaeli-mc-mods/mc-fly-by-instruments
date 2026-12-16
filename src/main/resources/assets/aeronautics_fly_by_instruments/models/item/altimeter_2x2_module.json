@@ -1,0 +1,29 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/altimeter_2x2_wall",
+  "gui_light": "front",
+  "display": {
+    "gui": { "rotation": [90, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1] },
+    "ground": { "translation": [0, 2, 0], "scale": [0.6, 0.6, 0.6] },
+    "fixed": { "rotation": [90, 0, 0], "translation": [0, 0, -1], "scale": [1, 1, 1] },
+    "thirdperson_righthand": { "rotation": [75, 0, 0], "translation": [0, 2.5, 0], "scale": [0.55, 0.55, 0.55] },
+    "thirdperson_lefthand": { "rotation": [75, 0, 0], "translation": [0, 2.5, 0], "scale": [0.55, 0.55, 0.55] },
+    "firstperson_righthand": { "rotation": [70, -20, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5] },
+    "firstperson_lefthand": { "rotation": [70, 20, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5] }
+  },
+  "overrides": [
+    { "predicate": { "custom_model_data": 1 }, "model": "aeronautics_fly_by_instruments:block/altimeter_2x2_wall" },
+    { "predicate": { "custom_model_data": 2 }, "model": "aeronautics_fly_by_instruments:block/altimeter_2x2_desk" },
+    { "predicate": { "custom_model_data": 3 }, "model": "aeronautics_fly_by_instruments:block/altimeter_2x2_wall_alert" },
+    { "predicate": { "custom_model_data": 4 }, "model": "aeronautics_fly_by_instruments:block/altimeter_2x2_desk_alert" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:item/variants/brass/altimeter_2x2_module" },
+    { "predicate": { "custom_model_data": 1, "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/altimeter_2x2_wall" },
+    { "predicate": { "custom_model_data": 2, "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/altimeter_2x2_desk" },
+    { "predicate": { "custom_model_data": 3, "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/altimeter_2x2_wall_alert" },
+    { "predicate": { "custom_model_data": 4, "aeronautics_fly_by_instruments:variant": 1 }, "model": "aeronautics_fly_by_instruments:block/variants/brass/altimeter_2x2_desk_alert" },
+    { "predicate": { "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:item/variants/andesite/altimeter_2x2_module" },
+    { "predicate": { "custom_model_data": 1, "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/altimeter_2x2_wall" },
+    { "predicate": { "custom_model_data": 2, "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/altimeter_2x2_desk" },
+    { "predicate": { "custom_model_data": 3, "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/altimeter_2x2_wall_alert" },
+    { "predicate": { "custom_model_data": 4, "aeronautics_fly_by_instruments:variant": 2 }, "model": "aeronautics_fly_by_instruments:block/variants/andesite/altimeter_2x2_desk_alert" }
+  ]
+}

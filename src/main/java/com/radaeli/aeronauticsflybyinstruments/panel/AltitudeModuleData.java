@@ -24,7 +24,7 @@ public final class AltitudeModuleData {
         public String id() { return this == ALTIMETER ? "altimeter" : "vsi"; }
 
         public static Kind ofType(String moduleType) {
-            return PanelCoordinates.VERTICAL_SPEED_INDICATOR.equals(moduleType) ? VSI : ALTIMETER;
+            return PanelCoordinates.isVsi(moduleType) ? VSI : ALTIMETER;
         }
 
         public static Optional<Kind> byId(String id) {

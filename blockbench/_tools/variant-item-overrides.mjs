@@ -28,6 +28,8 @@ export const ITEMS = {
   attitude_indicator_3x3_module: ['brass', 'andesite'],
   navigation_display_module: ['brass', 'andesite'],
   navigation_display_3x3_module: ['brass', 'andesite'],
+  altimeter_2x2_module: ['brass', 'andesite'],
+  vertical_speed_indicator_2x2_module: ['brass', 'andesite'],
 };
 
 const strip = id => id.slice(`${NS}:block/`.length);

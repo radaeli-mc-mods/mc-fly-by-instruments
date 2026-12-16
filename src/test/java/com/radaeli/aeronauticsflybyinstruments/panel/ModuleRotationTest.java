@@ -47,6 +47,15 @@ class ModuleRotationTest {
         }
     }
 
+    @Test void theTwoByTwoAltitudeInstrumentsAreTwoByTwoAndTheSmallOnesOneByOne() {
+        for (String type : new String[]{PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2}) {
+            assertTrue(ModuleRotation.TYPES.contains(type), type);
+            assertEquals(new ModuleRotation.Size(2, 2), ModuleRotation.baseSize(type), type);
+        }
+        assertEquals(new ModuleRotation.Size(1, 1), ModuleRotation.baseSize(PanelCoordinates.ALTIMETER));
+        assertEquals(new ModuleRotation.Size(1, 1), ModuleRotation.baseSize(PanelCoordinates.VERTICAL_SPEED_INDICATOR));
+    }
+
     @Test void configuringAModuleKeepsItsRotation() {
         var table = table();
         assertTrue(place(table, "buzzer", 3));

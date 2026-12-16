@@ -99,10 +99,39 @@ class PanelCoordinatesTest {
             assertTrue(PanelCoordinates.turnsLikeDisplay(type), type);
             assertFalse(PanelCoordinates.isDisplayInstrument(type), type + " has no tall wedge");
             for (var facing : Direction.values()) {
-                assertEquals(PanelCoordinates.MODULE_TOP, PanelCoordinates.moduleTop(type, facing), type);
+                assertEquals(facing == Direction.UP ? PanelCoordinates.SMALL_WEDGE_TOP : PanelCoordinates.MODULE_TOP,
+                        PanelCoordinates.moduleTop(type, facing), type);
             }
         }
         assertFalse(PanelCoordinates.turnsLikeDisplay("buzzer"));
         assertFalse(PanelCoordinates.isAltitudeModule("gauge"));
+        assertEquals(5.0 / 16 + PanelCoordinates.SURFACE, PanelCoordinates.SMALL_WEDGE_TOP, 1e-9);
+    }
+
+    @Test
+    void theTwoByTwoAltitudeInstrumentsStandToTheBlockTopOnAFloorTable() {
+        for (String type : new String[]{PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2}) {
+            assertTrue(PanelCoordinates.isAltitudeModule(type), type);
+            assertTrue(PanelCoordinates.isAltitudeModule2x2(type), type);
+            assertTrue(PanelCoordinates.turnsLikeDisplay(type), type);
+            assertFalse(PanelCoordinates.isDisplayInstrument(type), type);
+            for (var facing : Direction.values()) {
+                assertEquals(facing == Direction.UP ? 1.0 : PanelCoordinates.MODULE_TOP,
+                        PanelCoordinates.moduleTop(type, facing), type);
+            }
+        }
+        assertFalse(PanelCoordinates.isAltitudeModule2x2(PanelCoordinates.ALTIMETER));
+    }
+
+    @Test
+    void altimeterAndVsiHelpersCoverBothSizes() {
+        assertTrue(PanelCoordinates.isAltimeter(PanelCoordinates.ALTIMETER));
+        assertTrue(PanelCoordinates.isAltimeter(PanelCoordinates.ALTIMETER_2X2));
+        assertFalse(PanelCoordinates.isAltimeter(PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2));
+        assertTrue(PanelCoordinates.isVsi(PanelCoordinates.VERTICAL_SPEED_INDICATOR));
+        assertTrue(PanelCoordinates.isVsi(PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2));
+        assertFalse(PanelCoordinates.isVsi(PanelCoordinates.ALTIMETER_2X2));
+        assertFalse(PanelCoordinates.isAltimeter(null));
+        assertFalse(PanelCoordinates.isVsi("gauge"));
     }
 }

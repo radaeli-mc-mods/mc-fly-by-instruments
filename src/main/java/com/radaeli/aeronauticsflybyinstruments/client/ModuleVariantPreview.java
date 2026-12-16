@@ -113,6 +113,15 @@ final class ModuleVariantPreview {
                 NavDisplayRenderer.render(poses, buffers, NavDisplayRenderer.Lens.of(type), state.wedge,
                         NavDisplayState.NO_DATA, 0);
             }
+            case PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR,
+                    PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2 -> {
+                // The desk wedge of a floor table or the flat housing / plate of the others, with a live demo screen.
+                item(ModularTableRenderer.altitudeStack(type, state.wedge, variant, false), poses,
+                        buffers.getBuffer(Sheets.solidBlockSheet()));
+                AltitudeDisplayRenderer.render(poses, buffers, ModularTableRenderer.altitudeKind(type),
+                        AltitudeDisplayRenderer.Lens.of(type, state.wedge), ModuleVariantPreviewSpec.altitudeDemo(seconds),
+                        0, false);
+            }
             case PanelInputData.SWITCH -> {
                 standalone(variant, state.on ? ModuleVariantModels.SWITCH_ON : ModuleVariantModels.SWITCH_OFF, poses,
                         buffers);

@@ -6,7 +6,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
 /**
- * Altimeter Module or Vertical Speed Indicator: 1x1 instruments of the cockpit panel. Both read the nearest Attitude
+ * Altimeter Module or Vertical Speed Indicator: instruments of the cockpit panel (1x1 or 2x2). Both read the nearest Attitude
  * Reference Unit of the table's aircraft through the cable network; the altimeter shows the altitude in a reference the
  * player chooses (sea level, a field or raw) with an altitude bug and its alert, the indicator the vertical speed. A
  * right-click on the installed module opens its screen. They share settings, feed and screen.
@@ -22,7 +22,7 @@ public final class AltitudeModuleItem extends Item {
         this.moduleType = moduleType;
     }
 
-    /** {@link PanelCoordinates#ALTIMETER} or {@link PanelCoordinates#VERTICAL_SPEED_INDICATOR}. */
+    /** Any altitude module type, see {@link PanelCoordinates#isAltitudeModule}. */
     public String moduleType() { return moduleType; }
 
     @Override

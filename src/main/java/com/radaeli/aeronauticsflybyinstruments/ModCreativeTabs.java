@@ -44,6 +44,8 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE);
                         output.accept(ModBlocks.ALTIMETER_MODULE);
                         output.accept(ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE);
+                        output.accept(ModBlocks.ALTIMETER_2X2_MODULE);
+                        output.accept(ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE);
                         output.accept(ModBlocks.SWITCH_MODULE);
                         output.accept(ModBlocks.BUTTON_MODULE);
                         output.accept(ModBlocks.DIAL_MODULE);

@@ -34,15 +34,35 @@ public final class PanelCoordinates {
     /** Module type of the 1x1 Vertical Speed Indicator. */
     public static final String VERTICAL_SPEED_INDICATOR = "vertical_speed_indicator";
 
-    /** Either altitude instrument: they share settings ({@code AltitudeModuleData}), feed, screen and mounting rules. */
+    /** Module type of the 2x2 Altimeter Module: the same instrument on a bigger face. */
+    public static final String ALTIMETER_2X2 = "altimeter_2x2";
+    /** Module type of the 2x2 Vertical Speed Indicator. */
+    public static final String VERTICAL_SPEED_INDICATOR_2X2 = "vertical_speed_indicator_2x2";
+
+    /** Either size of altimeter. */
+    public static boolean isAltimeter(String type) {
+        return ALTIMETER.equals(type) || ALTIMETER_2X2.equals(type);
+    }
+
+    /** Either size of vertical speed indicator. */
+    public static boolean isVsi(String type) {
+        return VERTICAL_SPEED_INDICATOR.equals(type) || VERTICAL_SPEED_INDICATOR_2X2.equals(type);
+    }
+
+    /** Any altitude instrument: they share settings ({@code AltitudeModuleData}), feed, screen and mounting rules. */
     public static boolean isAltitudeModule(String type) {
-        return ALTIMETER.equals(type) || VERTICAL_SPEED_INDICATOR.equals(type);
+        return isAltimeter(type) || isVsi(type);
+    }
+
+    /** The 2x2 altitude instruments: tall wedges on a floor table, like the attitude indicator. */
+    public static boolean isAltitudeModule2x2(String type) {
+        return ALTIMETER_2X2.equals(type) || VERTICAL_SPEED_INDICATOR_2X2.equals(type);
     }
 
     /**
      * Whether the module's screen is turned toward the player like the attitude indicator's: on a floor table it faces
      * where the player looked when placing it, on a wall or ceiling table it is turned over so its top points up. The
-     * altitude instruments do so but are flat 1x1 modules, not wedges: unlike {@link #isDisplayInstrument} this says
+     * altitude instruments do so but are not display wedges for the attitude/navigation code: unlike {@link #isDisplayInstrument} this says
      * nothing about the selection volume ({@link #moduleTop}).
      */
     public static boolean turnsLikeDisplay(String type) {
@@ -60,13 +80,18 @@ public final class PanelCoordinates {
     /** The upright display of the attitude indicator stands 12 px over the table: its top meets the block top (guide §9.2 exception). */
     public static final double DISPLAY_HEIGHT = 12.0 / 16;
 
+    /** The 1x1 altitude instruments stand as a small wedge, 5 px over the table, on a floor table. */
+    public static final double SMALL_WEDGE_TOP = SURFACE + 5.0 / 16;
+
     /**
      * Top of a module's selection volume on a table mounted on {@code facing}. The attitude indicator is a tall wedge
      * only on a table facing up, so only there its volume runs to the block top (a ray cannot hit a block from
      * outside its cell); on wall and ceiling tables it is the flat 3 px plate and keeps the ordinary volume.
      */
     public static double moduleTop(String type, Direction facing) {
-        return isDisplayInstrument(type) && facing == Direction.UP ? 1.0 : MODULE_TOP;
+        if (facing != Direction.UP) return MODULE_TOP;
+        if (isDisplayInstrument(type) || isAltitudeModule2x2(type)) return 1.0;
+        return isAltitudeModule(type) ? SMALL_WEDGE_TOP : MODULE_TOP;
     }
 
     /**

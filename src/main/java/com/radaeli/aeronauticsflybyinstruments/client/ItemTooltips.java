@@ -45,6 +45,8 @@ public final class ItemTooltips {
             guide(ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get());
             guide(ModBlocks.ALTIMETER_MODULE.get());
             guide(ModBlocks.VERTICAL_SPEED_INDICATOR_MODULE.get());
+            guide(ModBlocks.ALTIMETER_2X2_MODULE.get());
+            guide(ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get());
             guide(ModBlocks.SWITCH_MODULE.get());
             guide(ModBlocks.BUTTON_MODULE.get());
             guide(ModBlocks.DIAL_MODULE.get());
