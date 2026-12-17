@@ -15,7 +15,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Changed the instrument screens on the table to stay readable under shader packs.
+- Changed the instrument screens on the table to stay readable under shader packs (specially Complementary ones).
 
 ### Fixed
 
