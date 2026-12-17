@@ -89,6 +89,36 @@ sobrescreve essa seleção automática.
 
 O alcance máximo é controlado por `terrainScannerMaxRange` (padrão 128 blocos; limites de configuração 1–4096). A cadência usa `sensorScanIntervalTicks` (padrão 5 ticks), compartilhada com os demais sensores. A resolução do avançado é determinada automaticamente pela fórmula de cobertura angular; não há opção para configurar a contagem diretamente.
 
+### Varredura rotativa e memória
+
+Raios fixos deixam vãos: a 128 blocos, os raios do Advanced a 90° ficam a ~10° uns
+dos outros, e uma crista fina ou uma torre podia passar entre eles. Fazer um cone
+3D preenchido custaria milhões de blocos por scan. A solução mantém **o mesmo
+número de raios por scan** e muda onde eles caem:
+
+- **Advanced:** a espiral de cada scan pega um em cada quatro pontos de uma espiral
+  quatro vezes mais densa, alternando a fase a cada scan. Em quatro scans
+  (20 ticks no padrão), o cone inteiro foi coberto com a metade do vão angular:
+  ~10° → ~5° a 90°, ~6° → ~3° a 30°, ~11° → ~5,5° a 180°.
+- **Simples:** o anel de oito raios gira 22,5° em scans alternados; o raio central
+  fica fixo.
+- **Memória:** cada hit fica guardado como ponto no mundo por
+  `terrainScannerMemoryTicks` (padrão 20 ticks = 1 s). A cada scan, os pontos
+  lembrados são reprojetados a partir da posição e da atitude atuais da aeronave;
+  saem os que expiraram, os que ficaram fora do cone ou do alcance e os que caem
+  no mesmo bloco de um hit novo. O snapshot traz os contatos novos e os lembrados,
+  do mais próximo para o mais distante, limitado ao número de raios.
+
+Com `terrainScannerMemoryTicks = 0`, o scanner volta à espiral fixa e sem memória:
+um scan intercalado sozinho teria vãos maiores que a espiral fixa, por isso a
+rotação só liga junto com a memória. A memória é limpa quando o scan falha ou a
+abertura muda. As saídas de redstone, o GPWS e o CC:Tweaked leem o snapshot já
+com a memória.
+
+Medição de custo (tempo por scan antes/depois, em jogo): **pendente**. O número de
+raycasts por scan não muda; a memória acrescenta só uma reprojeção de até
+`totalRays` pontos.
+
 ## Peripheral CC:Tweaked
 
 Os blocos são endpoints da rede de aviônicos e também disponibilizam peripherals próprios:
@@ -101,14 +131,17 @@ Os blocos são endpoints da rede de aviônicos e também disponibilizam peripher
 | Campo | Significado |
 | --- | --- |
 | `status` | `valid`, `unavailable` ou `failed` |
-| `contacts` | Um item por raio que atingiu uma forma de colisão; lista vazia também é uma leitura válida quando há cobertura completa sem obstáculos. |
-| `contacts[i].rayIndex` | Índice do raio, começando em 1. |
+| `contacts` | Um item por raio que atingiu uma forma de colisão, mais os hits lembrados (ver *Varredura rotativa e memória*), do mais próximo para o mais distante; lista vazia também é uma leitura válida quando há cobertura completa sem obstáculos. |
+| `contacts[i].rayIndex` | Índice do raio que fez o hit, começando em 1. Com a varredura rotativa, o mesmo índice aponta para direções diferentes a cada scan: use `directionX/Y/Z`. |
 | `contacts[i].distance` | Distância até o hit, em blocos. |
 | `contacts[i].directionX/Y/Z` | Direção relativa ao scanner: direita, cima e frente, respectivamente. |
+| `contacts[i].ageTicks` | 0 para um hit deste scan; a idade, em ticks, de um hit lembrado. |
 | `sampledRays` / `totalRays` | Raios concluídos e número total de raios na amostra. |
 | `coverage` | Fração concluída entre 0 e 1. |
 | `unit` | Sempre `blocks`. |
 | `gameTime` | Tick do mundo em que a amostra foi calculada. |
+
+O evento `terrain_scanner_scan_changed` dispara quando muda o status, a cobertura, o número de contatos ou a distância do contato mais próximo (em mais de 0,5 bloco), e não a cada scan só porque os raios giraram.
 
 Se ao menos um raio completar, o status é `valid`, mesmo com cobertura parcial; contatos conhecidos e a fração de cobertura são preservados. Se nenhum raio completar, o status é `unavailable`. Falhas inesperadas produzem `failed`. Não há classificação do tipo do hit: terreno, construções e outras contraptions aparecem como contatos equivalentes.
 
@@ -150,9 +183,12 @@ end
 Os modelos Basic e Advanced têm assets próprios. As leituras também são
 consumidas pelo motor do GPWS: contatos conhecidos podem acionar os canais
 `TERRAIN` e `PULL_UP`; ausência de contatos com cobertura incompleta permanece
-indisponível, não sendo interpretada como caminho livre. A validação integrada
+indisponível, não sendo interpretada como caminho livre. Um scanner frontal também
+liga o look-ahead de terreno do [Avionics Computer](avionics-computer.md#look-ahead-de-terreno),
+e qualquer scanner na aeronave libera o mapa de terreno (TAWS) do Navigation Display
+([modular-table.md](modular-table.md#navigation-display-terreno-taws)). A validação integrada
 em cenários de voo continua pendente para a estabilização.
 
 ## Visualização de raycasts (ambiente de desenvolvimento)
 
-No cliente de desenvolvimento, pressione **F7** para alternar a visualização dos raycasts de Radar Altimeters e Terrain Scanners próximos (raio de 96 blocos). As linhas são atualizadas na mesma cadência configurada para os scans: vermelho indica hit, ciano indica caminho livre e âmbar indica que o raio parou antes de uma fronteira de chunk descarregada. O altímetro mostra seus nove raios descendentes; os Terrain Scanners mostram os raios do cone frontal. A visualização considera scanners em sublevels e não solicita carregamento de chunks. O keybind e o renderizador não são registrados em builds de produção.
+No cliente de desenvolvimento, pressione **F7** para alternar a visualização dos raycasts de Radar Altimeters e Terrain Scanners próximos (raio de 96 blocos). As linhas são atualizadas na mesma cadência configurada para os scans: vermelho indica hit, ciano indica caminho livre e âmbar indica que o raio parou antes de uma fronteira de chunk descarregada. O altímetro mostra seus nove raios descendentes; os Terrain Scanners mostram os raios do cone frontal. Com a memória ligada, dá para ver o padrão girar a cada scan. A visualização considera scanners em sublevels e não solicita carregamento de chunks. O keybind e o renderizador não são registrados em builds de produção.

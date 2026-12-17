@@ -24,6 +24,10 @@ public final class NavDisplayClient {
 
     private static final class Entry {
         final NavDisplayLiveFeed feed = new NavDisplayLiveFeed();
+        final NavTerrainClient terrain = new NavTerrainClient();
+        boolean terrainOn;
+        NavDisplayFeed.TerrainSource terrainSource = NavDisplayFeed.TerrainSource.NONE;
+        NavDisplayFeed.TerrainAlert terrainAlert = NavDisplayFeed.TerrainAlert.NONE;
         long touched;
     }
 
@@ -37,6 +41,9 @@ public final class NavDisplayClient {
         Entry entry = FEEDS.computeIfAbsent(new Key(payload.position().asLong(), payload.column(), payload.row()),
                 ignored -> new Entry());
         entry.touched = now;
+        entry.terrainOn = payload.terrainOn();
+        entry.terrainSource = payload.terrainSource();
+        entry.terrainAlert = payload.terrainAlert();
         entry.feed.accept(status(payload.status()), mode(payload.mode()), payload.northUp(), payload.range(),
                 payload.cdiScale(), payload.heading(), waypoints(payload.waypoints()), payload.course(),
                 payload.crossTrack(), payload.groundSpeed(), payload.eta());
@@ -49,7 +56,19 @@ public final class NavDisplayClient {
         long now = System.nanoTime();
         double seconds = entry.touched == 0 ? 0 : (now - entry.touched) / 1.0e9;
         entry.touched = now;
-        return entry.feed.advance(seconds);
+        NavDisplayState state = entry.feed.advance(seconds);
+        if (state.status() != NavDisplayState.Status.OK) return state;
+        boolean alert = entry.terrainAlert != NavDisplayFeed.TerrainAlert.NONE;
+        boolean available = entry.terrainSource != NavDisplayFeed.TerrainSource.NONE;
+        // The terrain pop-up: an alert brings up the close heading-up map with the terrain, whatever was set.
+        if (alert && available) state = state.poppedUp(NavDisplayData.TERRAIN_POP_UP_RANGE);
+        boolean draw = available && (entry.terrainOn || alert) && state.mode() == NavDisplayState.Mode.ARC;
+        if (!draw) {
+            entry.terrain.forget();
+            return state;
+        }
+        return state.withTerrain(entry.terrain.view(table, state.rangeBlocks(),
+                entry.terrainSource == NavDisplayFeed.TerrainSource.ADVANCED, alert, now));
     }
 
     static NavDisplayState.Status status(int ordinal) {
@@ -70,6 +89,7 @@ public final class NavDisplayClient {
     }
 
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        FEEDS.values().forEach(entry -> entry.terrain.forget());
         FEEDS.clear();
     }
 

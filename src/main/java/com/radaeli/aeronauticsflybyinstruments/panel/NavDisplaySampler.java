@@ -1,6 +1,8 @@
 package com.radaeli.aeronauticsflybyinstruments.panel;
 
 import com.radaeli.aeronauticsflybyinstruments.attitude.AttitudeReferenceUnitBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel;
+import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsComputerBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkStatus;
@@ -12,6 +14,7 @@ import com.radaeli.aeronauticsflybyinstruments.fms.FmsLocation;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleData;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleIndex;
 import com.radaeli.aeronauticsflybyinstruments.fms.FmsMountedPose;
+import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScannerBlockEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -106,7 +109,24 @@ final class NavDisplaySampler {
         Object host = Sable.HELPER.getContaining(table);
         var units = new ArrayList<AttitudeIndicatorFeed.AttitudeSource>();
         var velocities = new ArrayList<NavDisplayFeed.VelocitySource>();
+        var terrainSource = NavDisplayFeed.TerrainSource.NONE;
+        var terrainAlert = NavDisplayFeed.TerrainAlert.NONE;
         for (NetworkDevice device : topology.devices()) {
+            var terrain = terrainSource(device.type());
+            if (terrain != NavDisplayFeed.TerrainSource.NONE || device.type().equals("avionics_computer")) {
+                BlockPos at = source.position().offset(device.x(), device.y(), device.z());
+                if (!level.hasChunkAt(at)) continue;
+                BlockEntity found = level.getBlockEntity(at);
+                // A scanner enables the map only on the table's own aircraft.
+                if (found instanceof TerrainScannerBlockEntity && Sable.HELPER.getContaining(found) == host) {
+                    terrainSource = terrainSource.or(terrain);
+                } else if (found instanceof AvionicsComputerBlockEntity computer) {
+                    var alerts = computer.evaluation().alerts();
+                    terrainAlert = terrainAlert.or(NavDisplayFeed.terrainAlert(alerts.get(AlertChannel.TERRAIN),
+                            alerts.get(AlertChannel.PULL_UP)));
+                }
+                continue;
+            }
             boolean unit = device.type().equals("attitude_reference_unit");
             if (!unit && !device.type().equals(VelocitySensorEndpoint.TYPE)) continue;
             BlockPos at = source.position().offset(device.x(), device.y(), device.z());
@@ -130,7 +150,15 @@ final class NavDisplaySampler {
                     chosen.owner().dimensionId());
         }
         return NavDisplayFeed.resolve(true, units, velocities, fms, chosen == null && settings.fmsLink().isPresent(),
-                settings);
+                settings).withTerrain(terrainSource, terrainAlert);
+    }
+
+    private static NavDisplayFeed.TerrainSource terrainSource(String type) {
+        return switch (type) {
+            case "terrain_scanner_advanced" -> NavDisplayFeed.TerrainSource.ADVANCED;
+            case "terrain_scanner" -> NavDisplayFeed.TerrainSource.BASIC;
+            default -> NavDisplayFeed.TerrainSource.NONE;
+        };
     }
 
     /**

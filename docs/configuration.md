@@ -25,6 +25,16 @@ radarAltimeterMaxRange = 128
 # Default: 128
 # Range: 1 ~ 4096
 terrainScannerMaxRange = 128
+#How long a Terrain Scanner remembers a contact its rotating rays saw, in ticks; 0 keeps only the
+#latest scan.
+# Default: 20
+# Range: 0 ~ 100
+terrainScannerMemoryTicks = 20
+#Farthest the Avionics Computer looks along the flight path in the terrain heightmap, in blocks,
+#when a front Terrain Scanner is on the network; 0 turns the look-ahead off.
+# Default: 256
+# Range: 0 ~ 1024
+terrainLookaheadMaxDistance = 256
 #Block light emitted by a modular table with a fully lit lamp; 0 disables it.
 # Default: 5
 # Range: 0 ~ 15
@@ -56,6 +66,8 @@ tableTiltMaxDegrees = 45
 | `sensorScanIntervalTicks` | Integer | 5 | 1–1200 | Ticks between sensor scans (20 ticks = 1 second at 20 TPS). |
 | `radarAltimeterMaxRange` | Integer | 128 | 1–4096 | Maximum altitude measurement distance, in blocks. |
 | `terrainScannerMaxRange` | Integer | 128 | 1–4096 | Maximum scan distance for both terrain scanners, in blocks. |
+| `terrainScannerMemoryTicks` | Integer | 20 | 0–100 | How long a terrain scanner keeps the contacts of its rotating rays; 0 returns to the fixed pattern with no memory. See [terrain-scanner.md](terrain-scanner.md#varredura-rotativa-e-memória). |
+| `terrainLookaheadMaxDistance` | Integer | 256 | 0–1024 | How far the Avionics Computer follows the flight path through the loaded terrain heightmap when a front scanner is present; 0 turns it off. |
 | `lampLightLevel` | Integer | 5 | 0–15 | Maximum block light from a fully lit panel; 0 disables block light. |
 | `wireMaxSpan` | Integer | 24 | 2–64 | Longest span between consecutive wire nodes, in blocks. |
 | `wireMaxPoints` | Integer | 32 | 2–128 | Maximum points in a wire route, including both ends. |
@@ -96,6 +108,16 @@ radarAltimeterMaxRange = 128
 # Default: 128
 # Range: 1 ~ 4096
 terrainScannerMaxRange = 128
+#How long a Terrain Scanner remembers a contact its rotating rays saw, in ticks; 0 keeps only the
+#latest scan.
+# Default: 20
+# Range: 0 ~ 100
+terrainScannerMemoryTicks = 20
+#Farthest the Avionics Computer looks along the flight path in the terrain heightmap, in blocks,
+#when a front Terrain Scanner is on the network; 0 turns the look-ahead off.
+# Default: 256
+# Range: 0 ~ 1024
+terrainLookaheadMaxDistance = 256
 #Block light emitted by a modular table with a fully lit lamp; 0 disables it.
 # Default: 5
 # Range: 0 ~ 15
@@ -127,6 +149,8 @@ tableTiltMaxDegrees = 45
 | `sensorScanIntervalTicks` | Inteiro | 5 | 1–1200 | Ticks entre varreduras dos sensores (20 ticks = 1 segundo a 20 TPS). |
 | `radarAltimeterMaxRange` | Inteiro | 128 | 1–4096 | Distância máxima de medição do altímetro, em blocos. |
 | `terrainScannerMaxRange` | Inteiro | 128 | 1–4096 | Distância máxima dos dois scanners de terreno, em blocos. |
+| `terrainScannerMemoryTicks` | Inteiro | 20 | 0–100 | Quanto tempo um scanner guarda os contatos dos raios rotativos; 0 volta ao padrão fixo sem memória. Ver [terrain-scanner.md](terrain-scanner.md#varredura-rotativa-e-memória). |
+| `terrainLookaheadMaxDistance` | Inteiro | 256 | 0–1024 | Até onde o Avionics Computer segue a trajetória pelo mapa de alturas carregado quando há scanner frontal; 0 desliga. |
 | `lampLightLevel` | Inteiro | 5 | 0–15 | Luz máxima de bloco do painel totalmente aceso; 0 desativa a luz de bloco. |
 | `wireMaxSpan` | Inteiro | 24 | 2–64 | Maior vão entre nós consecutivos do fio, em blocos. |
 | `wireMaxPoints` | Inteiro | 32 | 2–128 | Máximo de pontos num fio, incluindo as duas extremidades. |

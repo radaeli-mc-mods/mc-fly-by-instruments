@@ -112,6 +112,11 @@ public final class NavDisplayScreen extends HudScreen implements ModuleVariantHo
         if (!id.equals(payload.fmsLink())) send("fms", 0, id);
     }
 
+    /** Turns the terrain map on or off; a no-op on the current state. */
+    void terrain(boolean on) {
+        if (on != payload.terrainOn()) send("terrain", on ? 1 : 0, Optional.empty());
+    }
+
     /** Holds the display palette ({@code auto}, {@code day} or {@code night}); a no-op on the current one. */
     void displayMode(String mode) {
         if (!mode.equals(payload.displayMode())) send("display_" + mode, 0, Optional.empty());
@@ -169,6 +174,17 @@ public final class NavDisplayScreen extends HudScreen implements ModuleVariantHo
         for (int blocks : NavDisplayData.RANGES) {
             panel.choice(tr(KEY + "blocks", blocks), "", blocks == payload.range(), true, () -> range(blocks));
         }
+
+        panel.section(tr(KEY + "terrain"), tr(KEY + "info_terrain"));
+        var source = payload.terrainSource();
+        String sourceId = source.name().toLowerCase(Locale.ROOT);
+        panel.row(tr(KEY + "terrain_source"), tr(KEY + "terrain_source." + sourceId),
+                source == com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.TerrainSource.NONE
+                        ? palette.mutedText() : palette.success(), null);
+        boolean available = source != com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.TerrainSource.NONE;
+        panel.choice(tr(KEY + "terrain.on"), "", payload.terrainOn(), available || payload.terrainOn(),
+                () -> terrain(true)).tooltip(tr(KEY + (available ? "terrain.on_note" : "terrain.needs_scanner")));
+        panel.choice(tr(KEY + "terrain.off"), "", !payload.terrainOn(), true, () -> terrain(false));
 
         panel.section(tr(KEY + "cdi"), tr(KEY + "info_cdi"));
         for (int blocks : NavDisplayData.CDI_SCALES) {

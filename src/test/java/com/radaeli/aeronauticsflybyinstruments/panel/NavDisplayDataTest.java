@@ -71,13 +71,29 @@ class NavDisplayDataTest {
     void theRangeCyclesAndWraps() {
         var data = new NavDisplayData();
         data.setRange(250);
-        int[] expected = {500, 1000, 2000, 250};
+        int[] expected = {500, 1000, 2000, 125, 250};
         for (int range : expected) {
             data.cycleRange();
             assertEquals(range, data.range());
         }
         assertEquals(NavDisplayData.Mode.ARC, NavDisplayData.Mode.ROSE.toggled());
         assertEquals(NavDisplayData.Mode.ROSE, NavDisplayData.Mode.ARC.toggled());
+    }
+
+    @Test
+    void theTerrainMapIsOffByDefaultAndSurvivesASave() {
+        var data = new NavDisplayData();
+        assertFalse(data.terrain());
+        // A save from before the terrain map reads as off.
+        assertFalse(NavDisplayData.load(new net.minecraft.nbt.CompoundTag()).terrain());
+        data.setTerrain(true);
+        var loaded = NavDisplayData.load(data.save());
+        assertTrue(loaded.terrain());
+        assertEquals(data, loaded);
+        assertNotEquals(new NavDisplayData(), loaded);
+        assertTrue(data.copy().terrain());
+        assertTrue(NavDisplayData.RANGES.contains(NavDisplayData.TERRAIN_POP_UP_RANGE));
+        assertEquals(NavDisplayData.TERRAIN_POP_UP_RANGE, NavDisplayData.RANGES.getFirst());
     }
 
     @Test

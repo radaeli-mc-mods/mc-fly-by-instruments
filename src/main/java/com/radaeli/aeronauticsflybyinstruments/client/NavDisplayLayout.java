@@ -21,6 +21,8 @@ import java.util.Locale;
  *   <li><b>ARC</b> (map): the aircraft at the bottom, a 96 degree arc of the card with a dashed half-range ring,
  *   FMS waypoints drawn to scale (the active one in brass with its name) and the captured course line in brass.
  *   North Up centres the aircraft in a full card instead, turned to the heading.</li>
+ *   <li><b>Terrain</b> (TAWS) under the map: dots coloured by how far below the aircraft the terrain is (green,
+ *   amber, red at or above it), green ones sparser; with a terrain alert the bezel flashes red.</li>
  *   <li><b>Corners</b> on dark boxes so they read on the light day lens: 2x2 values only (GS top left, ETA top right,
  *   distance bottom left, range bottom right, the waypoint name under the aircraft on the rose); 3x3 a caption over
  *   each value (GS, WPT, DIST, ETA).</li>
@@ -43,6 +45,8 @@ final class NavDisplayLayout {
     static final float CORNER_SHADE = 0.78f;
     /** ARC: half the arc's span, degrees. */
     static final float ARC_HALF_DEGREES = 48;
+    /** Terrain dots: green by day (darker, to read on the light lens) and at night; amber and red are shared. */
+    static final int TERRAIN_GREEN = 0x2E7D32, TERRAIN_GREEN_NIGHT = 0x4CC764;
 
     /**
      * The lens in layout units, origin at its centre. {@code detailed}: the 3x3, with captions over the corner values
@@ -83,7 +87,7 @@ final class NavDisplayLayout {
         final Frame frame;
         final boolean big, ok, arc;
         final float hw, hh;
-        final int bg, mark, sub;
+        final int bg, mark, sub, green;
 
         Pass(Canvas c, NavDisplayState s, float night, Frame frame) {
             this.c = c;
@@ -98,6 +102,7 @@ final class NavDisplayLayout {
             this.bg = AttitudeDisplayLayout.mix(LENS, LENS_NIGHT, t);
             this.mark = t < 0.5f ? MARK : MARK_NIGHT;
             this.sub = t < 0.5f ? SUB : SUB_NIGHT;
+            this.green = t < 0.5f ? TERRAIN_GREEN : TERRAIN_GREEN_NIGHT;
         }
 
         void draw() {
@@ -206,6 +211,7 @@ final class NavDisplayLayout {
 
         void arcMap() {
             float cy = -hh + 3.5f, r = Math.min(2 * hh - 8, 2 * hw * 0.95f), half = ARC_HALF_DEGREES;
+            terrain(0, cy, r, ok ? -s.heading() : 0, true);
             ring(mark, 0, cy, r, 0.8f, -half, half, 0);
             ring(mark, 0, cy, r / 2, 0.6f, -half, half, 2.5f);
             if (ok) {
@@ -227,6 +233,7 @@ final class NavDisplayLayout {
         /** North Up: the aircraft in the middle of a full card, turned to its heading; the map does not turn. */
         void northUpMap() {
             float r = hh - 1.2f;
+            terrain(0, 0, r, 0, false);
             ring(mark, 0, 0, r / 2, 0.6f, 0, 360, 2.5f);
             card(0, 0, r, 0, big ? 0.6f : 0.5f, 360);
             if (ok) {
@@ -238,6 +245,43 @@ final class NavDisplayLayout {
             }
             rangeLabelBelow(0, 0, r);
             aircraft(0, 0, ok ? s.heading() : 0);
+        }
+
+        /**
+         * The terrain map under the card: one dot per cell of the grid, at the cell's centre as seen from the
+         * aircraft at ({@code cx}, {@code cy}), to the map's scale (range = radius {@code r}) and turned by
+         * {@code rotation} degrees as the waypoints are. Red and amber dots fill every cell, green ones every other
+         * cell (the dotted look of a real TAWS); terrain far below and unloaded terrain draw nothing. {@code ahead}
+         * keeps only what is in front of the aircraft, as the arc shows. Needs a heading to turn the map.
+         */
+        void terrain(float cx, float cy, float r, double rotation, boolean ahead) {
+            var view = s.terrain();
+            if (!ok || view == null || view.grid() == null) return;
+            var grid = view.grid();
+            double scale = r / Math.max(1, s.rangeBlocks());
+            double turn = Math.toRadians(rotation), cos = Math.cos(turn), sin = Math.sin(turn);
+            float cell = (float) (grid.cellSize() * scale);
+            float dot = Math.max(0.3f, Math.min(1.4f, cell * 0.55f));
+            float limit = r * r;
+            for (int j = 0; j < grid.size(); j++) {
+                double north = -(grid.originZ() + (j + 0.5) * grid.cellSize() - view.aircraftZ());
+                for (int i = 0; i < grid.size(); i++) {
+                    var clearance = grid.clearance(i, j, view.referenceY());
+                    int color = switch (clearance) {
+                        case RED -> RED;
+                        case AMBER -> AMBER;
+                        case GREEN -> ((i + j) & 1) == 0 ? green : -1;
+                        default -> -1;
+                    };
+                    if (color < 0) continue;
+                    double east = grid.originX() + (i + 0.5) * grid.cellSize() - view.aircraftX();
+                    // Bearing turned by the rotation: x = d sin(b + t), y = d cos(b + t).
+                    float x = (float) ((east * cos + north * sin) * scale);
+                    float y = (float) ((north * cos - east * sin) * scale);
+                    if (x * x + y * y > limit || ahead && y < -dot) continue;
+                    rect(color, cx + x - dot / 2, cy + y - dot / 2, cx + x + dot / 2, cy + y + dot / 2);
+                }
+            }
         }
 
         /**
@@ -364,12 +408,17 @@ final class NavDisplayLayout {
             return AttitudeDisplayLayout.mix(bg, BEZEL, CORNER_SHADE);
         }
 
-        /** One display pixel of recess around the lens, as on the Attitude Indicator. */
+        /**
+         * One display pixel of recess around the lens, as on the Attitude Indicator; it flashes red with a terrain
+         * alert, so the warning frames the map without covering a reading.
+         */
         void bezel() {
-            rect(BEZEL, -hw, hh - 1, hw, hh);
-            rect(BEZEL, -hw, -hh, hw, -hh + 1);
-            rect(BEZEL, -hw, -hh + 1, -hw + 1, hh - 1);
-            rect(BEZEL, hw - 1, -hh + 1, hw, hh - 1);
+            var view = s.terrain();
+            int color = view != null && view.alert() && view.flash() ? RED : BEZEL;
+            rect(color, -hw, hh - 1, hw, hh);
+            rect(color, -hw, -hh, hw, -hh + 1);
+            rect(color, -hw, -hh + 1, -hw + 1, hh - 1);
+            rect(color, hw - 1, -hh + 1, hw, hh - 1);
         }
 
         /** Cream aircraft outlined in lead, nose up, turned clockwise by {@code rotation} degrees. */

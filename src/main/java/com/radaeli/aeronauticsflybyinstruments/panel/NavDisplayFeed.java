@@ -62,6 +62,37 @@ public final class NavDisplayFeed {
         }
     }
 
+    /**
+     * What can feed the terrain map: a Terrain Scanner on the aircraft enables it (the map itself is read from the
+     * terrain heightmap on the client); the simple one gives a coarser map. Declaration order is the wire order.
+     */
+    public enum TerrainSource {
+        NONE, BASIC, ADVANCED;
+
+        public static TerrainSource of(int ordinal) {
+            return ordinal >= 0 && ordinal < values().length ? values()[ordinal] : NONE;
+        }
+
+        /** The better of two sources. */
+        public TerrainSource or(TerrainSource other) {
+            return other.ordinal() > ordinal() ? other : this;
+        }
+    }
+
+    /** The terrain alert the GPWS holds: CAUTION for TERRAIN, WARNING for a TERRAIN warning or PULL UP. Wire order. */
+    public enum TerrainAlert {
+        NONE, CAUTION, WARNING;
+
+        public static TerrainAlert of(int ordinal) {
+            return ordinal >= 0 && ordinal < values().length ? values()[ordinal] : NONE;
+        }
+
+        /** The worse of two alerts. */
+        public TerrainAlert or(TerrainAlert other) {
+            return other.ordinal() > ordinal() ? other : this;
+        }
+    }
+
     /** A Velocity Sensor seen on the network: the speed along its face and where the face points (world, horizontal part). */
     public record VelocitySource(long distanceSquared, boolean sameVessel, boolean fresh, OptionalDouble axial,
                                  double normalX, double normalZ) {
@@ -84,13 +115,30 @@ public final class NavDisplayFeed {
      */
     public record Sample(Status status, Link attitude, Link velocity, FmsState fms, double heading,
                          List<Waypoint> waypoints, double course, double crossTrack, double groundSpeed, double eta,
-                         NavDisplayData.Mode mode, boolean northUp, int range, int cdiScale) {
+                         NavDisplayData.Mode mode, boolean northUp, int range, int cdiScale, boolean terrain,
+                         TerrainSource terrainSource, TerrainAlert terrainAlert) {
         public static final Sample DISCONNECTED = new Sample(Status.NO_DATA, Link.NO_NETWORK, Link.NO_NETWORK,
                 FmsState.NONE, 0, List.of(), Double.NaN, Double.NaN, Double.NaN, Double.NaN, NavDisplayData.Mode.ROSE,
                 false, NavDisplayData.DEFAULT_RANGE, NavDisplayData.DEFAULT_CDI_SCALE);
 
         public Sample {
             waypoints = List.copyOf(waypoints);
+            terrainSource = terrainSource == null ? TerrainSource.NONE : terrainSource;
+            terrainAlert = terrainAlert == null ? TerrainAlert.NONE : terrainAlert;
+        }
+
+        /** A sample without the terrain map. */
+        public Sample(Status status, Link attitude, Link velocity, FmsState fms, double heading,
+                      List<Waypoint> waypoints, double course, double crossTrack, double groundSpeed, double eta,
+                      NavDisplayData.Mode mode, boolean northUp, int range, int cdiScale) {
+            this(status, attitude, velocity, fms, heading, waypoints, course, crossTrack, groundSpeed, eta, mode,
+                    northUp, range, cdiScale, false, TerrainSource.NONE, TerrainAlert.NONE);
+        }
+
+        /** This sample with the terrain source and alert the network gives. */
+        public Sample withTerrain(TerrainSource source, TerrainAlert alert) {
+            return new Sample(status, attitude, velocity, fms, heading, waypoints, course, crossTrack, groundSpeed,
+                    eta, mode, northUp, range, cdiScale, terrain, source, alert);
         }
 
         /** The selected waypoint, or null. */
@@ -102,14 +150,16 @@ public final class NavDisplayFeed {
         /** This sample with the settings of {@code data}, for the states that do not read the network. */
         public Sample withSettings(NavDisplayData data) {
             return new Sample(status, attitude, velocity, fms, heading, waypoints, course, crossTrack, groundSpeed,
-                    eta, data.mode(), data.northUp(), data.range(), data.cdiScale());
+                    eta, data.mode(), data.northUp(), data.range(), data.cdiScale(), data.terrain(), terrainSource,
+                    terrainAlert);
         }
 
         /** Whether {@code other} differs enough from this sample to be worth a packet. */
         public boolean differsFrom(Sample other) {
             if (other == null || status != other.status || attitude != other.attitude || velocity != other.velocity
                     || fms != other.fms || mode != other.mode || northUp != other.northUp || range != other.range
-                    || cdiScale != other.cdiScale || waypoints.size() != other.waypoints.size()) return true;
+                    || cdiScale != other.cdiScale || terrain != other.terrain || terrainSource != other.terrainSource
+                    || terrainAlert != other.terrainAlert || waypoints.size() != other.waypoints.size()) return true;
             if (Math.abs(AttitudeMath.shortestDelta(heading, other.heading)) >= HEADING_STEP) return true;
             if (differs(course, other.course, HEADING_STEP, true) || differs(crossTrack, other.crossTrack,
                     CROSS_TRACK_STEP, false) || differs(groundSpeed, other.groundSpeed, SPEED_STEP, false)
@@ -189,7 +239,20 @@ public final class NavDisplayFeed {
         }
         return new Sample(unit != null ? Status.OK : Status.NO_DATA, attitude, velocity, fmsState, heading, waypoints,
                 course, crossTrack, groundSpeed, eta, settings.mode(), settings.northUp(), settings.range(),
-                settings.cdiScale());
+                settings.cdiScale(), settings.terrain(), TerrainSource.NONE, TerrainAlert.NONE);
+    }
+
+    /**
+     * The terrain alert as the map shows it: a PULL UP or a TERRAIN warning is a warning, a TERRAIN caution a
+     * caution; an inhibited, inactive or unavailable alert is none.
+     */
+    public static TerrainAlert terrainAlert(com.radaeli.aeronauticsflybyinstruments.avionics.AlertReading terrain,
+                                            com.radaeli.aeronauticsflybyinstruments.avionics.AlertReading pullUp) {
+        var active = com.radaeli.aeronauticsflybyinstruments.avionics.AlertState.ACTIVE;
+        var warning = com.radaeli.aeronauticsflybyinstruments.avionics.AlertSeverity.WARNING;
+        if (pullUp != null && pullUp.state() == active) return TerrainAlert.WARNING;
+        if (terrain == null || terrain.state() != active) return TerrainAlert.NONE;
+        return terrain.severity() == warning ? TerrainAlert.WARNING : TerrainAlert.CAUTION;
     }
 
     /** Only a valid or degraded reading has a heading: on the ground a unit reports level flight, not where it points. */

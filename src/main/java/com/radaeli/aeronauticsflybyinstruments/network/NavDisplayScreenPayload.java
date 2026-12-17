@@ -37,12 +37,14 @@ import java.util.UUID;
  * @param choices     the FMS modules it could follow
  * @param variant     the module's visual variant; {@code position}/{@code column}/{@code row} and
  *                    {@code interactionToken} are what SetModuleVariantPayload addresses
+ * @param terrain     the terrain map: on, source and alert, packed as {@link NavDisplayPayload#terrain}
  */
 public record NavDisplayScreenPayload(BlockPos position, int column, int row, UUID interactionToken, String status,
                                       String attitude, String velocity, String fms, double heading, String mode,
                                       String orientation, int range, int cdiScale, String displayMode,
                                       String waypoint, double distance, double groundSpeed, double eta,
-                                      double crossTrack, Optional<UUID> fmsLink, List<Choice> choices, String variant)
+                                      double crossTrack, Optional<UUID> fmsLink, List<Choice> choices, String variant,
+                                      int terrain)
         implements CustomPacketPayload {
     public static final Type<NavDisplayScreenPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             AeronauticsFlyByInstruments.MOD_ID, "nav_display_screen"));
@@ -87,6 +89,7 @@ public record NavDisplayScreenPayload(BlockPos position, int column, int row, UU
                     ByteBufCodecs.BOOL.encode(buf, choice.onPanel);
                 }
                 ByteBufCodecs.stringUtf8(SetModuleVariantPayload.MAX_ID).encode(buf, payload.variant);
+                ByteBufCodecs.VAR_INT.encode(buf, payload.terrain);
             },
             buf -> {
                 BlockPos position = BlockPos.STREAM_CODEC.decode(buf);
@@ -112,7 +115,7 @@ public record NavDisplayScreenPayload(BlockPos position, int column, int row, UU
                 return new NavDisplayScreenPayload(position, column, row, token, status, attitude, velocity, fms,
                         heading, mode, orientation, range, cdiScale, displayMode, waypoint, distance, groundSpeed,
                         eta, crossTrack, link, choices, ByteBufCodecs.stringUtf8(SetModuleVariantPayload.MAX_ID)
-                        .decode(buf));
+                        .decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
             });
 
     public NavDisplayScreenPayload {
@@ -120,6 +123,12 @@ public record NavDisplayScreenPayload(BlockPos position, int column, int row, UU
         fmsLink = fmsLink == null ? Optional.empty() : fmsLink;
         choices = List.copyOf(choices);
         variant = variant == null || variant.isEmpty() ? ModuleVariants.DEFAULT : variant;
+    }
+
+    public boolean terrainOn() { return (terrain & 1) != 0; }
+
+    public com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.TerrainSource terrainSource() {
+        return com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.TerrainSource.of(terrain >> 1 & 3);
     }
 
     @Override

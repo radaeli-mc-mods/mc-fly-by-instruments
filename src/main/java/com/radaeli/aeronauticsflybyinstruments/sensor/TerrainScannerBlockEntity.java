@@ -29,6 +29,7 @@ public final class TerrainScannerBlockEntity extends BlockEntity implements Avio
     /** Side of the aircraft this scanner looks at, chosen by the player; the computer reads it. */
     private ScannerSide side = ScannerSide.UNSET;
     private TerrainScanSnapshot reading = TerrainScanSnapshot.unavailable(0, 0L);
+    private final TerrainScanMemory memory = new TerrainScanMemory();
     private boolean loggedScanFailure;
     private final SensorHeartbeat heartbeat = new SensorHeartbeat();
     private final PeripheralBinding<PeripheralEvents.Terrain> peripheral =
@@ -95,6 +96,7 @@ public final class TerrainScannerBlockEntity extends BlockEntity implements Avio
         if (!advanced() || degrees < TerrainScanGeometry.MIN_APERTURE_DEGREES
                 || degrees > TerrainScanGeometry.MAX_APERTURE_DEGREES || degrees == openingAngle) return false;
         openingAngle = degrees;
+        memory.clear();
         if (outputs.acceptTerrain(reading, openingAngle)) peripheral.events().publishOutputs();
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -118,9 +120,14 @@ public final class TerrainScannerBlockEntity extends BlockEntity implements Avio
         int maxRange = ModConfig.TERRAIN_SCANNER_MAX_RANGE.get();
         int totalRays = advanced() ? TerrainScanGeometry.advancedRayCount(openingAngle)
                 : TerrainScanGeometry.SIMPLE_RAY_COUNT;
+        int memoryTicks = ModConfig.TERRAIN_SCANNER_MEMORY_TICKS.get();
+        long phase = memoryTicks > 0
+                ? TerrainScanGeometry.phase(level.getGameTime(), ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get()) : -1;
         try {
-            acceptReading(TerrainScannerScanner.scan(level, this, maxRange, advanced(), openingAngle));
+            acceptReading(TerrainScannerScanner.scan(level, this, maxRange, advanced(), openingAngle, phase,
+                    memoryTicks > 0 ? memory : null, memoryTicks));
         } catch (RuntimeException exception) {
+            memory.clear();
             acceptReading(TerrainScanSnapshot.failed(totalRays, level.getGameTime()));
             if (!loggedScanFailure) {
                 LOGGER.warn("Terrain Scanner scan failed at {}", worldPosition, exception);

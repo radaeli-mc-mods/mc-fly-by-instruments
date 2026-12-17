@@ -11,8 +11,8 @@ import java.util.UUID;
 
 /**
  * What the player set on one Navigation Display module: the page ({@link Mode#ROSE} HSI or {@link Mode#ARC} map),
- * the orientation of the map, its range, the sensitivity of the course deviation bar, which FMS it follows and the
- * display palette. Every setting has a safe default, so a save from before a setting existed (or a corrupt value)
+ * the orientation of the map, its range, the sensitivity of the course deviation bar, which FMS it follows, the
+ * display palette and whether the map shows the terrain (TAWS). Every setting has a safe default, so a save from before a setting existed (or a corrupt value)
  * reads as the default.
  */
 public final class NavDisplayData {
@@ -43,7 +43,9 @@ public final class NavDisplayData {
     }
 
     /** Distances (blocks from the aircraft to the outer ring) the map can show, in cycling order. */
-    public static final List<Integer> RANGES = List.of(250, 500, 1000, 2000);
+    public static final List<Integer> RANGES = List.of(125, 250, 500, 1000, 2000);
+    /** The closest range: where the terrain pop-up takes the map, and where the loaded terrain fills it. */
+    public static final int TERRAIN_POP_UP_RANGE = 125;
     public static final int DEFAULT_RANGE = 500;
     /** Blocks of cross-track deviation per dot of the course deviation bar (five dots each side). */
     public static final List<Integer> CDI_SCALES = List.of(10, 25, 50);
@@ -55,8 +57,14 @@ public final class NavDisplayData {
     private int cdiScale = DEFAULT_CDI_SCALE;
     private UUID fmsLink;
     private AttitudeIndicatorData.DisplayMode displayMode = AttitudeIndicatorData.DisplayMode.AUTO;
+    private boolean terrain;
 
     public NavDisplayData() {}
+
+    /** Whether the map shows the terrain (TAWS); it needs a Terrain Scanner on the network to draw anything. */
+    public boolean terrain() { return terrain; }
+
+    public void setTerrain(boolean value) { terrain = value; }
 
     public Mode mode() { return mode; }
 
@@ -111,6 +119,7 @@ public final class NavDisplayData {
         copy.cdiScale = cdiScale;
         copy.fmsLink = fmsLink;
         copy.displayMode = displayMode;
+        copy.terrain = terrain;
         return copy;
     }
 
@@ -122,6 +131,7 @@ public final class NavDisplayData {
         tag.putInt("CdiScale", cdiScale);
         if (fmsLink != null) tag.putUUID("FmsLink", fmsLink);
         tag.putString("DisplayMode", displayMode.id());
+        tag.putBoolean("Terrain", terrain);
         return tag;
     }
 
@@ -139,6 +149,7 @@ public final class NavDisplayData {
             data.setDisplayMode(AttitudeIndicatorData.DisplayMode.byId(tag.getString("DisplayMode"))
                     .orElse(AttitudeIndicatorData.DisplayMode.AUTO));
         }
+        data.terrain = tag.getBoolean("Terrain");
         return data;
     }
 
@@ -146,9 +157,9 @@ public final class NavDisplayData {
     public boolean equals(Object other) {
         return other instanceof NavDisplayData data && mode == data.mode && orientation == data.orientation
                 && range == data.range && cdiScale == data.cdiScale && Objects.equals(fmsLink, data.fmsLink)
-                && displayMode == data.displayMode;
+                && displayMode == data.displayMode && terrain == data.terrain;
     }
 
     @Override
-    public int hashCode() { return Objects.hash(mode, orientation, range, cdiScale, fmsLink, displayMode); }
+    public int hashCode() { return Objects.hash(mode, orientation, range, cdiScale, fmsLink, displayMode, terrain); }
 }

@@ -65,7 +65,9 @@ class NavDisplayLayoutTest {
     void everythingStaysInsideTheLensInEveryModeAndSize() {
         var states = List.of(NavDisplayMock.rose(), NavDisplayMock.sample(Mode.ARC, false, 250),
                 NavDisplayMock.sample(Mode.ARC, false, 2000), NavDisplayMock.sample(Mode.ARC, true, 500),
-                NavDisplayState.NO_DATA, noFms());
+                NavDisplayState.NO_DATA, noFms(),
+                NavDisplayMock.withTerrain(NavDisplayMock.sample(Mode.ARC, false, 125), true),
+                NavDisplayMock.withTerrain(NavDisplayMock.sample(Mode.ARC, true, 125), false));
         for (var frame : new NavDisplayLayout.Frame[]{NavDisplayLayout.Frame.SQUARE, NavDisplayLayout.Frame.WIDE}) {
             for (var state : states) {
                 for (var polygon : draw(state, frame, 0.3f)) {
@@ -76,6 +78,49 @@ class NavDisplayLayoutTest {
                 }
             }
         }
+    }
+
+    @Test
+    void theTerrainMapColoursTheRidgeAheadByClearance() {
+        var plain = NavDisplayMock.sample(Mode.ARC, false, 125);
+        var withTerrain = draw(NavDisplayMock.withTerrain(plain, false));
+        var without = draw(plain);
+        long red = withTerrain.stream().filter(p -> p.color() == NavDisplayLayout.RED).count();
+        long amber = withTerrain.stream().filter(p -> p.color() == NavDisplayLayout.AMBER).count();
+        long green = withTerrain.stream().filter(p -> p.color() == NavDisplayLayout.TERRAIN_GREEN).count();
+        assertTrue(red > 0 && amber > 0 && green > 0, red + " red, " + amber + " amber, " + green + " green");
+        assertEquals(0, without.stream().filter(p -> p.color() == NavDisplayLayout.TERRAIN_GREEN).count());
+        // The ridge is ahead: its red dots sit above the aircraft on the arc map (heading up).
+        assertTrue(withTerrain.stream().filter(p -> p.color() == NavDisplayLayout.RED)
+                .allMatch(p -> p.cy() > -NavDisplayLayout.HALF + 3.5f * NavDisplayLayout.DP));
+        // At night the green brightens.
+        assertTrue(draw(NavDisplayMock.withTerrain(plain, false), NavDisplayLayout.Frame.SQUARE, 1).stream()
+                .anyMatch(p -> p.color() == NavDisplayLayout.TERRAIN_GREEN_NIGHT));
+    }
+
+    @Test
+    void theTerrainMapNeedsAHeadingAndStaysOffTheRose() {
+        var noHeading = new NavDisplayState(Status.NO_DATA, Mode.ARC, false, 125, 0, List.of(), Double.NaN,
+                Double.NaN, 25, Double.NaN, Double.NaN);
+        assertEquals(0, draw(NavDisplayMock.withTerrain(noHeading, false)).stream()
+                .filter(p -> p.color() == NavDisplayLayout.TERRAIN_GREEN).count());
+        assertEquals(0, draw(NavDisplayMock.withTerrain(NavDisplayMock.rose(), false)).stream()
+                .filter(p -> p.color() == NavDisplayLayout.TERRAIN_GREEN).count());
+    }
+
+    @Test
+    void aTerrainAlertFlashesTheFrameRed() {
+        var plain = NavDisplayMock.sample(Mode.ARC, false, 125);
+        var on = NavDisplayMock.withTerrain(plain, true);
+        var off = on.withTerrain(new NavTerrainView(on.terrain().grid(), NavDisplayMock.X, NavDisplayMock.Z,
+                NavDisplayMock.ALTITUDE, true, false));
+        long onRed = draw(on).stream().filter(p -> p.color() == NavDisplayLayout.RED).count();
+        long offRed = draw(off).stream().filter(p -> p.color() == NavDisplayLayout.RED).count();
+        assertEquals(4, onRed - offRed, "four sides of the frame");
+        var popped = plain.poppedUp(125);
+        assertEquals(Mode.ARC, NavDisplayMock.rose().poppedUp(125).mode());
+        assertFalse(NavDisplayMock.sample(Mode.ARC, true, 1000).poppedUp(125).northUp());
+        assertEquals(125, popped.rangeBlocks());
     }
 
     @Test
@@ -201,6 +246,23 @@ class NavDisplayLayoutTest {
         if (target == null) return;
         var states = new NavDisplayState[]{NavDisplayMock.rose(), NavDisplayMock.sample(Mode.ARC, false, 1000),
                 NavDisplayMock.sample(Mode.ARC, true, 1000), NavDisplayState.NO_DATA};
+        writePreview(target, states);
+    }
+
+    /** The terrain map: ARC at 125 and 250, North Up at 125, and the alert frame; same rows as the main preview. */
+    @Test
+    void writesTheTerrainPreviewWhenAsked() throws Exception {
+        String target = System.getenv("FBI_WRITE_ND_TAWS_PREVIEW");
+        if (target == null) return;
+        var states = new NavDisplayState[]{
+                NavDisplayMock.withTerrain(NavDisplayMock.sample(Mode.ARC, false, 125), false),
+                NavDisplayMock.withTerrain(NavDisplayMock.sample(Mode.ARC, false, 250), false),
+                NavDisplayMock.withTerrain(NavDisplayMock.sample(Mode.ARC, true, 125), false),
+                NavDisplayMock.withTerrain(NavDisplayMock.sample(Mode.ARC, false, 125), true)};
+        writePreview(target, states);
+    }
+
+    private static void writePreview(String target, NavDisplayState[] states) throws Exception {
         var frames = new NavDisplayLayout.Frame[]{NavDisplayLayout.Frame.SQUARE, NavDisplayLayout.Frame.SQUARE,
                 NavDisplayLayout.Frame.WIDE, NavDisplayLayout.Frame.WIDE};
         float[] nights = {0, 1, 0, 1};

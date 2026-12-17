@@ -14,8 +14,10 @@ public final class NetworkProtocol {
      * 9: the Altimeter Module and Vertical Speed Indicator feed, screen and actions; the Selected Altitude dial
      * action; the Attitude Indicator altitude tape source (0.6.0-beta.3).
      * 10: the Turn Coordinator feed, screen and actions (0.6.0-beta.4).
+     * 11: the terrain map (TAWS) of the Navigation Display: its state in the feed and the screen, the terrain action
+     * and the ND Terrain button action (0.6.0-beta.5).
      */
-    public static final String VERSION = "10";
+    public static final String VERSION = "11";
 
     private NetworkProtocol() {}
 }

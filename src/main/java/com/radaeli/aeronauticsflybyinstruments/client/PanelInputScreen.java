@@ -164,6 +164,8 @@ public final class PanelInputScreen extends HudScreen implements ModuleVariantHo
             panel.note(tr(KEY + "lua_note"));
         } else if (data.buttonAction() == PanelInputData.ButtonAction.ND_MODE) {
             panel.note(tr(KEY + "nd_mode_note"));
+        } else if (data.buttonAction() == PanelInputData.ButtonAction.ND_TERRAIN) {
+            panel.note(tr(KEY + "nd_terrain_note"));
         }
     }
 

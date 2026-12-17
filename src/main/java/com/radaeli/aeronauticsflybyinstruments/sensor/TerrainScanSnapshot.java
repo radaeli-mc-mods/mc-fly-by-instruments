@@ -34,10 +34,28 @@ public record TerrainScanSnapshot(ReadingStatus status, List<TerrainScanContact>
         return new TerrainScanSnapshot(ReadingStatus.FAILED, List.of(), 0, totalRays, gameTime);
     }
 
+    /** Distance change of the nearest contact that is worth a new scan event, in blocks. */
+    public static final double NEAREST_CHANGE = 0.5;
+
+    /**
+     * Whether a scan differs enough from the previous one to be worth an event: status, coverage, how many contacts,
+     * or the nearest one moving by {@link #NEAREST_CHANGE}. The rays turn from scan to scan, so the exact list of
+     * contacts changes every time even over still terrain; comparing it would send an event every scan.
+     */
     public static boolean meaningfullyChanged(TerrainScanSnapshot previous, TerrainScanSnapshot updated) {
-        return previous.status() != updated.status()
+        if (previous.status() != updated.status()
                 || previous.sampledRays() != updated.sampledRays()
                 || previous.totalRays() != updated.totalRays()
-                || !previous.contacts().equals(updated.contacts());
+                || previous.contacts().size() != updated.contacts().size()) return true;
+        double before = previous.nearestDistance(), after = updated.nearestDistance();
+        if (Double.isInfinite(before) || Double.isInfinite(after)) return before != after;
+        return Math.abs(before - after) >= NEAREST_CHANGE;
+    }
+
+    /** Distance of the nearest contact, or positive infinity without one. */
+    public double nearestDistance() {
+        double nearest = Double.POSITIVE_INFINITY;
+        for (TerrainScanContact contact : contacts) nearest = Math.min(nearest, contact.distance());
+        return nearest;
     }
 }

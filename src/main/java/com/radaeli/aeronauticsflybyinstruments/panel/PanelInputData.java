@@ -24,7 +24,7 @@ public final class PanelInputData {
     public static final int MAX_DIAL_STEPS = 15;
 
     public enum SwitchAction { REDSTONE_LINK, GPWS_INHIBIT, LUA_INPUT }
-    public enum ButtonAction { SILENCE_PANEL, GPWS_TEST, FMS_CYCLE, FMS_CLEAR, ND_MODE, REDSTONE_LINK_PULSE, LUA_INPUT }
+    public enum ButtonAction { SILENCE_PANEL, GPWS_TEST, FMS_CYCLE, FMS_CLEAR, ND_MODE, ND_TERRAIN, REDSTONE_LINK_PULSE, LUA_INPUT }
     /**
      * {@code MINIMUMS} sets the minimums of the Aural Warning Modules on the panel that follow a dial;
      * {@code SELECTED_ALTITUDE} sets the altitude bug of the Altimeter Modules on the panel.

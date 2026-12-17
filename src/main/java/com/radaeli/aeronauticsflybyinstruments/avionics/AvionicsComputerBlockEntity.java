@@ -15,6 +15,7 @@ import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanContact;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanGeometry;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanSnapshot;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScannerBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.sensor.terrain.LevelTerrainColumns;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlerts;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemSource;
@@ -59,6 +60,8 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     private final GpwsEngine engine = new GpwsEngine();
     private final PeripheralBinding<PeripheralEvents.Computer> peripheral =
             new PeripheralBinding<>(new PeripheralEvents.Computer() {});
+    /** How far ahead in time the heightmap look-ahead follows the path: the TERRAIN caution time with margin. */
+    private static final double LOOKAHEAD_SECONDS = 24;
     private GpwsSample latestSample = emptySample(0, NetworkStatus.DISCONNECTED);
     private GpwsEngine.Evaluation latestEvaluation = initialEvaluation();
     private List<AvionicsSensor> sensors = List.of();
@@ -374,6 +377,8 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         SubLevel host = containingSubLevel(this);
         Optional<Direction> nose = noseDirection(network, host);
         Vec3 forward = nose.map(direction -> worldDirection(this, direction)).orElse(null);
+        // The heightmap look-ahead follows the path from the first fresh front scanner's face.
+        Vec3 lookaheadOrigin = null, lookaheadVelocity = null;
 
         for (NetworkDevice device : network.devices()) {
             // Listed with its reading; it never feeds the GPWS, which only uses the altimeters and scanners.
@@ -467,6 +472,10 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
                 Vec3 localOrigin = Vec3.atCenterOf(sourcePos).add(facing.getStepX() * 0.501,
                         facing.getStepY() * 0.501, facing.getStepZ() * 0.501);
                 Vec3 velocity = host == null ? Vec3.ZERO : Sable.HELPER.getVelocity(level, host, localOrigin);
+                if (front && host != null && lookaheadOrigin == null) {
+                    lookaheadOrigin = host.logicalPose().transformPosition(localOrigin);
+                    lookaheadVelocity = velocity;
+                }
                 double nearest = Double.POSITIVE_INFINITY;
                 for (TerrainScanContact contact : reading.contacts()) {
                     nearest = Math.min(nearest, contact.distance());
@@ -488,6 +497,11 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
                 found.add(sensor(device, role, AvionicsSensor.OK, Double.isFinite(nearest)
                         ? OptionalDouble.of(nearest) : OptionalDouble.empty(), unit, issue));
             }
+        }
+        int lookaheadDistance = ModConfig.TERRAIN_LOOKAHEAD_MAX_DISTANCE.get();
+        if (lookaheadOrigin != null && lookaheadDistance > 0) {
+            GpwsTerrainLookahead.scan(new LevelTerrainColumns(level), lookaheadOrigin, lookaheadVelocity,
+                    LOOKAHEAD_SECONDS, lookaheadDistance).ifPresent(contacts::add);
         }
         if (primaryAltimeter >= 0) {
             AvionicsSensor primary = found.get(primaryAltimeter);

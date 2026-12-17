@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3;
 public final class GpwsTerrainPath {
     private static final double MINIMUM_SPEED = 0.5;
     /** Keep one block below the sensing face inside the protected flight path. */
-    private static final double VERTICAL_MARGIN = 1.0;
+    static final double VERTICAL_MARGIN = 1.0;
 
     private GpwsTerrainPath() {}
 

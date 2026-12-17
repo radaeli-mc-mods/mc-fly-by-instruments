@@ -73,7 +73,7 @@ public final class NavDisplayNetwork {
                 choices.stream().limit(NavDisplayScreenPayload.MAX_CHOICES)
                         .map(choice -> new NavDisplayScreenPayload.Choice(choice.id(), choice.table(), choice.column(),
                                 choice.row(), choice.waypoint(), choice.onPanel())).toList(),
-                variant);
+                variant, NavDisplayPayload.terrain(data.terrain(), sample.terrainSource(), sample.terrainAlert()));
     }
 
     private static void handle(NavDisplayActionPayload payload, Player player) {
@@ -115,6 +115,10 @@ public final class NavDisplayNetwork {
                     return false;
                 }
                 table.setNavFmsLink(column, row, fms.orElse(null));
+            }
+            case "terrain" -> {
+                if (value != 0 && value != 1) return false;
+                table.setNavTerrain(column, row, value == 1);
             }
             case "display_auto" -> table.setNavDisplayMode(column, row, AttitudeIndicatorData.DisplayMode.AUTO);
             case "display_day" -> table.setNavDisplayMode(column, row, AttitudeIndicatorData.DisplayMode.DAY);

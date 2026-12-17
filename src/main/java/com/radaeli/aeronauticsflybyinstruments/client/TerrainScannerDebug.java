@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.radaeli.aeronauticsflybyinstruments.config.ModConfig;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanDebugRay;
+import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScanGeometry;
 import com.radaeli.aeronauticsflybyinstruments.sensor.RadarAltimeterBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.sensor.RadarAltimeterScanner;
 import com.radaeli.aeronauticsflybyinstruments.sensor.TerrainScannerBlockEntity;
@@ -125,7 +126,11 @@ public final class TerrainScannerDebug {
             try {
                 if (blockEntity instanceof TerrainScannerBlockEntity scanner) {
                     TerrainScannerScanner.DebugScan scan = TerrainScannerScanner.scanDetailed(
-                            level, scanner, maxRange, scanner.advanced(), scanner.openingAngle());
+                            level, scanner, maxRange, scanner.advanced(), scanner.openingAngle(),
+                            ModConfig.TERRAIN_SCANNER_MEMORY_TICKS.get() > 0
+                                    ? TerrainScanGeometry.phase(level.getGameTime(),
+                                            ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get())
+                                    : -1);
                     output.addAll(scan.rays());
                 } else if (blockEntity instanceof RadarAltimeterBlockEntity altimeter) {
                     RadarAltimeterScanner.DebugScan scan = RadarAltimeterScanner.scanDetailed(
