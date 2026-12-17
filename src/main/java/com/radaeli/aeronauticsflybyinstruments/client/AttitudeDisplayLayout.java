@@ -471,6 +471,8 @@ final class AttitudeDisplayLayout {
                 Map.entry('>', new String[]{".X...", "..X..", "...X.", "....X", "...X.", "..X..", ".X..."}),
                 Map.entry('.', new String[]{".", ".", ".", ".", ".", "X", "X"}),
                 Map.entry(':', new String[]{".", "X", "X", ".", "X", "X", "."}),
+                // EICAS: percent unit and the CAS overflow count.
+                Map.entry('%', new String[]{"XX..X", "XX..X", "...X.", "..X..", ".X...", "X..XX", "X..XX"}),
                 // Unit glyph for the Vertical Speed Indicator's "x100" (blocks per minute scale).
                 Map.entry('x', new String[]{"...", "X.X", ".X.", "X.X", "..."}));
 

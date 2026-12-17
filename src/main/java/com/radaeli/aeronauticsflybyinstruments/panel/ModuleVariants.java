@@ -53,6 +53,7 @@ public final class ModuleVariants {
         BY_TYPE.put(PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2, List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.TURN_COORDINATOR, List.of(STANDARD));
         BY_TYPE.put(PanelCoordinates.TURN_COORDINATOR_2X2, List.of(STANDARD, BRASS, ANDESITE));
+        BY_TYPE.put(PanelCoordinates.EICAS_TILE, List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put("fms", List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR, List.of(STANDARD, BRASS, ANDESITE));
         BY_TYPE.put(PanelCoordinates.ATTITUDE_INDICATOR_3X3, List.of(STANDARD, BRASS, ANDESITE));

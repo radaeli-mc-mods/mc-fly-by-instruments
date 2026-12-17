@@ -9,6 +9,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added the craftable **EICAS Screen Tile (Experimental)**, a table module whose tiles fuse into one systems screen of up to 6×6 cells: an editor lays out bars, arcs, readouts and the alert list over up to 6 pages, alerts blink until acknowledged and can bring their page up, pages switch from the screen, a Pushbutton, a Dial or CC:Tweaked, and text grows with each widget.
 - Added a **terrain map (TAWS)** to the Navigation Display's ARC page: with a Terrain Scanner on the aircraft, the loaded terrain around you shows green, amber and red by how far it is below or above the panel (finer with the Advanced scanner), drawn by your own client without costing the server. A TERRAIN or PULL UP alert brings it up on its own at the new 125-block range with a flashing red bezel. Turn it on from the display screen, a Pushbutton (new ND terrain action) or CC:Tweaked (`setNavTerrain`). The new 125 range moves the Dial Knob's ND range positions up by one, so a knob already set to a range now picks the next smaller one.
 - Added a **terrain look-ahead** to the Avionics Computer: with a front Terrain Scanner, GPWS also follows the flight path through the loaded terrain for up to 24 seconds (256 blocks by default), so a ridge or a thin tower beyond or between the scanner's rays still calls TERRAIN and PULL UP in time.
 

@@ -54,6 +54,7 @@ A ordem é a ordem de exibição no seletor.
 | `altimeter`, `vertical_speed_indicator` | `default` |
 | `turn_coordinator_2x2` | `default`, `brass`, `andesite` |
 | `turn_coordinator` | `default` |
+| `eicas_tile` | `default`, `brass`, `andesite` (o acabamento também separa telas: só tiles iguais se fundem) |
 
 FMS, Attitude, Navigation Display e os altímetro/VSI 2×2 já são de ferro no padrão, por isso não têm `industrial`.
 

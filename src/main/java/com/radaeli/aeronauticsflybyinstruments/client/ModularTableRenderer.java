@@ -9,6 +9,7 @@ import com.radaeli.aeronauticsflybyinstruments.block.CopycatPartition;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.TableConnections;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
+import com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModuleRotation;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates;
@@ -145,13 +146,40 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
     public AABB getRenderBoundingBox(ModularTableBlockEntity table) {
         var box = new AABB(table.getBlockPos()).inflate(1);
         var state = table.getBlockState();
-        if (!state.getValue(ModularTableBaseBlock.TILTED)) return box;
-        var frame = table.tiltState().target(state.getValue(ModularTableBaseBlock.FACING), table.getBlockPos());
-        var cell = new AABB(table.getBlockPos());
-        for (int corner = 0; corner < 8; corner++) {
-            var point = frame.apply(new Vec3((corner & 1) == 0 ? cell.minX : cell.maxX,
-                    (corner & 2) == 0 ? cell.minY : cell.maxY, (corner & 4) == 0 ? cell.minZ : cell.maxZ));
-            box = box.minmax(new AABB(point, point).inflate(1));
+        boolean tilted = state.getValue(ModularTableBaseBlock.TILTED);
+        var frame = tilted ? table.tiltState().target(state.getValue(ModularTableBaseBlock.FACING), table.getBlockPos())
+                : null;
+        if (tilted) {
+            var cell = new AABB(table.getBlockPos());
+            for (int corner = 0; corner < 8; corner++) {
+                var point = frame.apply(new Vec3((corner & 1) == 0 ? cell.minX : cell.maxX,
+                        (corner & 2) == 0 ? cell.minY : cell.maxY, (corner & 4) == 0 ? cell.minZ : cell.maxZ));
+                box = box.minmax(new AABB(point, point).inflate(1));
+            }
+        }
+        return withEicasScreens(table, box, state.getValue(ModularTableBaseBlock.FACING), frame);
+    }
+
+    /**
+     * The screens this table masters draw as far as their rectangle goes, up to two tables past it (plan §6.4): their
+     * corners, on the panel surface and the carcass top, turned by the tilt like the table's own.
+     */
+    private static AABB withEicasScreens(ModularTableBlockEntity table, AABB box, Direction facing, PanelTiltFrame frame) {
+        if (table.getLevel() == null
+                || table.grid().modules().stream().noneMatch(module -> PanelCoordinates.isEicasTile(module.type()))) {
+            return box;
+        }
+        var origin = Vec3.atLowerCornerOf(table.getBlockPos());
+        for (var screen : EicasPanel.mastered(TablePanel.of(table), table)) {
+            double x0 = screen.master().column() * CELL, x1 = (screen.master().column() + screen.width()) * CELL;
+            double z0 = screen.master().row() * CELL, z1 = (screen.master().row() + screen.height()) * CELL;
+            for (int corner = 0; corner < 8; corner++) {
+                var panelPoint = new Vec3((corner & 1) == 0 ? x0 : x1, (corner & 2) == 0 ? 0 : SURFACE + 2.0 / 16,
+                        (corner & 4) == 0 ? z0 : z1);
+                var point = origin.add(PanelCoordinates.fromPanel(facing, panelPoint));
+                if (frame != null) point = frame.apply(point);
+                box = box.minmax(new AABB(point, point).inflate(0.25));
+            }
         }
         return box;
     }
@@ -206,6 +234,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderAltitudeInstrument(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelCoordinates.isTurnCoordinator(module.type())) {
                 renderTurnCoordinator(table, module, partialTick, facing, poses, buffers, light, overlay);
+            } else if (PanelCoordinates.isEicasTile(module.type())) {
+                renderEicasTile(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.SWITCH.equals(module.type())) {
                 renderSwitch(table, module, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.BUTTON.equals(module.type())) {
@@ -563,6 +593,24 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
     }
 
     /** Turn Coordinator (1x1 or 2x2): the housing (desk wedge on floor tables) and its screen. */
+    /**
+     * An EICAS tile: only the master of a fused screen draws, the carcass and the display of the whole rectangle
+     * (docs/eicas-plan.md §6.3); the other tiles of the screen draw nothing. No {@code mount}: the screen lays itself
+     * on the cell rectangle and turns only its display.
+     */
+    private void renderEicasTile(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
+                                 Direction facing, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
+        var screen = EicasPanel.masteredAt(TablePanel.of(table), table, module.column(), module.row()).orElse(null);
+        if (screen == null) return;
+        var view = EicasClient.view(table.getBlockPos(), module.column(), module.row());
+        var mode = view == null ? com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData.DisplayMode.AUTO
+                : view.layout().mode();
+        EicasScreenRenderer.render(table.getLevel(), poses, buffers, light, overlay, module.column(), module.row(),
+                screen.width(), screen.height(), module.variant(), EicasScreenRenderer.quarterTurns(facing, module),
+                ModuleVariantModels.stack(ModBlocks.EICAS_SCREEN_TILE_MODULE.get(), module.variant(), 1), view, mode,
+                partialTick);
+    }
+
     private void renderTurnCoordinator(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
                                        Direction facing, PoseStack poses, MultiBufferSource buffers, int light,
                                        int overlay) {

@@ -76,6 +76,9 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     private final EnumSet<SystemAlertChannel> systemInhibited = EnumSet.noneOf(SystemAlertChannel.class);
     private List<SystemSource> systemSources = List.of();
     private SystemAlerts.Evaluation systemEvaluation = SystemAlerts.Evaluation.EMPTY;
+    /** Which systems alerts the pilot acknowledged (EICAS CAS); never saved. */
+    private final com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertLatch systemLatch =
+            new com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertLatch();
     /** Spoken callouts through the network's Aural Warning Module (server only, never saved). */
     private final com.radaeli.aeronauticsflybyinstruments.sound.CalloutService callouts =
             new com.radaeli.aeronauticsflybyinstruments.sound.CalloutService();
@@ -93,6 +96,10 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
     /** Every systems source on the network, as of the last evaluation (coordinates relative to this computer). */
     public List<SystemSource> systemSources() { return systemSources; }
     public SystemAlerts.Evaluation systemEvaluation() { return systemEvaluation; }
+    public boolean systemAlertAcknowledged(String id) { return systemLatch.acknowledged(id); }
+
+    /** Acknowledges every systems alert active now: the CAS lists them steady until they clear. */
+    public void acknowledgeSystemAlerts() { systemLatch.acknowledgeAll(); }
     public boolean systemInhibited(SystemAlertChannel channel) { return systemInhibited.contains(channel); }
     public Set<SystemAlertChannel> systemInhibitedChannels() { return Set.copyOf(systemInhibited); }
     public com.radaeli.aeronauticsflybyinstruments.sound.CalloutService callouts() { return callouts; }
@@ -264,6 +271,7 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         SystemAlerts.Evaluation previous = systemEvaluation;
         systemSources = List.copyOf(sources);
         systemEvaluation = SystemAlerts.evaluate(systemSources, systemInhibited);
+        systemLatch.update(systemEvaluation.alerts().stream().map(SystemAlerts.Alert::id).toList());
         publishSystemChanges(previous, systemEvaluation);
     }
 

@@ -16,8 +16,9 @@ public final class NetworkProtocol {
      * 10: the Turn Coordinator feed, screen and actions (0.6.0-beta.4).
      * 11: the terrain map (TAWS) of the Navigation Display: its state in the feed and the screen, the terrain action
      * and the ND Terrain button action (0.6.0-beta.5).
+     * 12: the EICAS screens: readings, layout, editor, edit result and action payloads (0.6.0-beta.6).
      */
-    public static final String VERSION = "11";
+    public static final String VERSION = "12";
 
     private NetworkProtocol() {}
 }

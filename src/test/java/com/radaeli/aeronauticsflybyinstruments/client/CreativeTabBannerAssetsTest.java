@@ -74,7 +74,7 @@ class CreativeTabBannerAssetsTest {
                 assertTrue(ids.add(((DeferredHolder<?, ?>) item).getId().toString()), "listed once: " + item);
             }
         }
-        assertEquals(33, count, "the 33 items of the tab");
+        assertEquals(34, count, "the 34 items of the tab");
         assertEquals(5, CreativeTabSections.SECTIONS.size());
     }
 }

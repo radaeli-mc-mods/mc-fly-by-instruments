@@ -91,6 +91,8 @@ final class ModuleVariantPreviewSpec {
             case PanelInputData.BUTTON, PanelInputData.DIAL -> new Bounds(6, 0, 6, 10, 3, 10);
             case "gauge" -> new Bounds(3, 0, 6, 13, 2, 10);
             case "fms" -> new Bounds(3, 0, 1, 13, 3, 15);
+            // The lone tile: base and glass block, 4 x 4 x 2.
+            case PanelCoordinates.EICAS_TILE -> new Bounds(6, 0, 6, 10, 2, 10);
             case PanelCoordinates.ATTITUDE_INDICATOR -> wedge ? new Bounds(3, 0, 3, 13, 12, 14)
                     : new Bounds(3, 0, 3, 13, 3, 13);
             case PanelCoordinates.NAVIGATION_DISPLAY -> wedge ? new Bounds(3, 0, 3, 13, 12, 14)
@@ -124,6 +126,29 @@ final class ModuleVariantPreviewSpec {
         return new TurnCoordinatorDisplayState(TurnCoordinatorDisplayState.Status.OK,
                 com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath.wingAngle(turn, 3),
                 com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath.ballOffset(slip), turn);
+    }
+
+    private static final com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData EICAS_DEMO =
+            new com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData(1, 1, java.util.List.of(
+                    new com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData.Page("DEMO", java.util.List.of(
+                            com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData.Widget.of(
+                                    com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasWidgetType.BAR, 0, 0, 1, 2)
+                                    .withSources(java.util.List.of("probe:A")),
+                            com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData.Widget.of(
+                                    com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasWidgetType.BAR, 1, 0, 1, 2)
+                                    .withSources(java.util.List.of("probe:B"))))),
+                    0, false, com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData.DisplayMode.AUTO);
+
+    /** Demo screen of the EICAS tile: two bars sweeping, the second a little behind (amber and red at the ends). */
+    static EicasView eicasDemo(double seconds) {
+        return new EicasView(EICAS_DEMO, 0, java.util.List.of(java.util.List.of(demoReading(gaugeRatio(seconds))),
+                java.util.List.of(demoReading(gaugeRatio(seconds + 1.6)))), true, java.util.List.of(),
+                java.util.List.of());
+    }
+
+    private static com.radaeli.aeronauticsflybyinstruments.systems.EicasReading demoReading(float ratio) {
+        return new com.radaeli.aeronauticsflybyinstruments.systems.EicasReading("ok", "fluid", "", ratio,
+                ratio * 1000, 1000, "mB", ratio < 0.15f ? 3 : ratio < 0.3f ? 2 : 0);
     }
 
     // --- Demo values -----------------------------------------------------------------------

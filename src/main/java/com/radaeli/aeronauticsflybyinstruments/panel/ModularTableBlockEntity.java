@@ -44,8 +44,13 @@ import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkStatus;
 import com.radaeli.aeronauticsflybyinstruments.avionics.ReadingStatus;
 import com.radaeli.aeronauticsflybyinstruments.sound.PanelAudio;
 import com.radaeli.aeronauticsflybyinstruments.systems.GaugeModuleLogic;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemAlerts;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemSource;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemSources;
+import com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasAutoPage;
+import com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasPageCause;
+import com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasSampling;
+import com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData;
 
 public final class ModularTableBlockEntity extends BlockEntity implements AvionicsEndpoint, AvionicsSignalProvider {
     private PanelGrid grid = new PanelGrid();
@@ -102,6 +107,26 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     /** Sources the gauges could follow, relative to this table (server, refreshed at each sample). */
     private java.util.List<GaugeModuleLogic.Option> gaugeOptions = java.util.List.of();
     private long lastGaugeSample = Long.MIN_VALUE;
+    /** Layout of each EICAS screen master tile, by origin cell. Server and disk only: the clients get revisions. */
+    private final Map<Integer, EicasScreenData> eicasScreens = new HashMap<>();
+    /** Revision of each layout, as the update tag tells the clients (they never hold the layout here). */
+    private final Map<Integer, Integer> eicasRevisions = new HashMap<>();
+    /** Set while the update tag is written: layouts go out as revisions only. */
+    private boolean syncingToClients;
+    /** Counts changes to this table's modules; with the world version it keys the fusion cache. */
+    private int moduleRevision;
+    /** Fusion cache of the panel this table leads, owned by {@link EicasPanel}. */
+    EicasPanel.Cache eicasCache;
+    /** World version and tile signature at the last reflow of the panel this table leads. Server only. */
+    long eicasReflowMarker = Long.MIN_VALUE;
+    /** Screens this table mastered at the last reflow, to tell which one a new master takes its layout from. */
+    private java.util.List<EicasPanel.Mastered> eicasMastered = java.util.List.of();
+    /** What each screen's clients were last told, and when (game time). Server only, not saved. */
+    private final Map<Integer, SentEicas> eicasSent = new HashMap<>();
+    private long lastEicasSample = Long.MIN_VALUE;
+    /** One gathering of the systems sources per tick, shared by the gauges and the EICAS screens. */
+    private long sourcesTick = Long.MIN_VALUE;
+    private java.util.List<SystemSource> sourcesCache = java.util.List.of();
     private NetworkStatus alertNetworkStatus = NetworkStatus.DISCONNECTED;
     private boolean gpwsAvailable;
     private boolean muted;
@@ -767,7 +792,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         return true;
     }
 
-    private static int cellKey(int column, int row) {
+    static int cellKey(int column, int row) {
         return row * PanelGrid.SIZE + column;
     }
 
@@ -875,6 +900,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (previous == null || !grid.setVariantAt(column, row, variant)) return false;
         var current = grid.at(column, row).orElseThrow();
         if (previous.equals(current)) return true;
+        moduleRevision++;
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -1016,7 +1042,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         int interval = ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get();
         if (!force && lastGaugeSample != Long.MIN_VALUE && now - lastGaugeSample < interval) return;
         lastGaugeSample = now;
-        java.util.List<SystemSource> sources = gaugeSources(serverLevel);
+        java.util.List<SystemSource> sources = systemSources(serverLevel, now);
         gaugeOptions = GaugeModuleLogic.options(sources);
         boolean changed = false;
         Map<Integer, GaugeModuleLogic.Display> updated = new HashMap<>();
@@ -1034,6 +1060,15 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (changed) syncClient();
     }
 
+    /** The systems sources of this tick, gathered once for the gauges and the EICAS screens. */
+    public java.util.List<SystemSource> systemSources(ServerLevel serverLevel, long now) {
+        if (sourcesTick != now) {
+            sourcesCache = gaugeSources(serverLevel);
+            sourcesTick = now;
+        }
+        return sourcesCache;
+    }
+
     /** Systems sources on the panel's cable network, coordinates relative to this table. */
     private java.util.List<SystemSource> gaugeSources(ServerLevel serverLevel) {
         var network = connectedSource(serverLevel, TablePanel.of(this));
@@ -1043,6 +1078,249 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 dz = origin.getZ() - worldPosition.getZ();
         return SystemSources.gather(serverLevel, origin, network.topology().devices(), this).stream()
                 .map(source -> source.offset(dx, dy, dz)).toList();
+    }
+
+    // --- EICAS Screen Tile --------------------------------------------------------------------
+
+    private record SentEicas(EicasSampling.Sample sample, long gameTime) {}
+
+    public int moduleRevision() { return moduleRevision; }
+
+    /** The layout stored at this origin cell (server and disk), or null. Dormant ones stay stored. */
+    public EicasScreenData eicasData(int cell) { return eicasScreens.get(cell); }
+
+    /** The layout stored in the EICAS tile at this origin cell, or empty. */
+    public java.util.Optional<EicasScreenData> eicasDataAt(int column, int row) {
+        return java.util.Optional.ofNullable(eicasScreens.get(cellKey(column, row)));
+    }
+
+    /**
+     * Revision of the layout at this origin cell: the stored one on the server, the one the update tag told on a
+     * client; -1 without a layout.
+     */
+    public int eicasRevision(int column, int row) {
+        int cell = cellKey(column, row);
+        var data = eicasScreens.get(cell);
+        return data != null ? data.revision() : eicasRevisions.getOrDefault(cell, -1);
+    }
+
+    java.util.List<EicasPanel.Mastered> eicasMastered() { return eicasMastered; }
+
+    void setEicasMastered(java.util.List<EicasPanel.Mastered> value) { eicasMastered = java.util.List.copyOf(value); }
+
+    /** Stores a layout at an origin cell, and tells the clients its revision moved. */
+    void storeEicasData(int cell, EicasScreenData data) {
+        eicasScreens.put(cell, data);
+        eicasSent.remove(cell);
+        setChanged();
+        syncClient();
+    }
+
+    /** A validated edit of the screen mastered at this origin cell: stored one revision on. */
+    public EicasScreenData applyEicasEdit(int column, int row, EicasScreenData edited) {
+        var previous = eicasScreens.get(cellKey(column, row));
+        int revision = previous == null ? EicasPanel.freshRevision(level) : previous.revision() + 1;
+        var stored = edited.withRevision(revision);
+        storeEicasData(cellKey(column, row), stored);
+        return stored;
+    }
+
+    /** The tile just placed at this cell carries a layout: a screen it anchors that has none takes it. */
+    public void adoptEicasLayout(int column, int row, CompoundTag layout) {
+        if (layout == null || layout.isEmpty()) return;
+        var panel = TablePanel.of(this);
+        if (EicasPanel.masteredAt(panel, this, column, row).isEmpty()) return;
+        var existing = eicasScreens.get(cellKey(column, row));
+        if (existing != null && existing.hasContent()) return;
+        var data = EicasScreenData.load(layout, EicasPanel.limits());
+        storeEicasData(cellKey(column, row), data.withRevision(EicasPanel.freshRevision(level)));
+    }
+
+    /** Selects a page of the screen mastered at this origin cell, as a player clicking its header would. */
+    public boolean setEicasPage(int column, int row, int page) {
+        return setEicasPage(column, row, page, EicasPageCause.PLAYER);
+    }
+
+    /** Selects a page of the screen mastered at this origin cell; the readings of the new page follow at once. */
+    public boolean setEicasPage(int column, int row, int page, EicasPageCause cause) {
+        if (!changeEicasPage(column, row, page, cause)) return false;
+        resampleEicas();
+        return true;
+    }
+
+    /** Switches the page and tells the scripts; false for a page the screen does not have. */
+    private boolean changeEicasPage(int column, int row, int page, EicasPageCause cause) {
+        var data = eicasScreens.get(cellKey(column, row));
+        if (data == null || page < 0 || page >= data.pages().size()) return false;
+        if (data.activePage() != page) {
+            eicasScreens.put(cellKey(column, row), data.withActivePage(page));
+            setChanged();
+            publishEicasPage(column, row, page, cause);
+        }
+        return true;
+    }
+
+    /** Tells every table of the panel (a screen may reach over several) which page the screen is on, in its frame. */
+    private void publishEicasPage(int column, int row, int page, EicasPageCause cause) {
+        if (level == null || level.isClientSide) return;
+        var panel = TablePanel.of(this);
+        var screen = EicasPanel.masteredAt(panel, this, column, row).orElse(null);
+        if (screen == null) {
+            peripheral.events().eicasPageChanged(column + 1, row + 1, page + 1, cause.id());
+            return;
+        }
+        for (var member : panel.members()) {
+            member.peripheral.events().eicasPageChanged(screen.column() - panel.originColumn(member) + 1,
+                    screen.row() - panel.originRow(member) + 1, page + 1, cause.id());
+        }
+    }
+
+    /** The auto-page of the screens mastered here: the ids of the systems alerts seen at the last sample. */
+    private java.util.Set<String> eicasAlertsSeen;
+
+    /**
+     * Moves the screens with auto-page on to the page of each new systems alert (docs/eicas-plan.md §5.2). Only the
+     * transition counts: the alerts seen at this sample are remembered, so a page the pilot picks afterwards stays.
+     * Runs before the sample, so the new page is what gets sent.
+     */
+    private void autoPageEicas(ServerLevel serverLevel, TablePanel panel, java.util.List<EicasPanel.Screen> screens,
+                               java.util.List<SystemSource> sources) {
+        boolean wanted = screens.stream().anyMatch(screen -> eicasScreens.get(screen.cell()).autoPage());
+        if (!wanted) {
+            eicasAlertsSeen = null;
+            return;
+        }
+        var computer = PanelInputActions.findAvionicsComputer(serverLevel, panel).orElse(null);
+        var alerts = computer == null ? java.util.List.<SystemAlerts.Alert>of() : computer.systemEvaluation().alerts();
+        var appeared = EicasAutoPage.appeared(eicasAlertsSeen, alerts,
+                id -> computer != null && computer.systemAlertAcknowledged(id));
+        eicasAlertsSeen = new java.util.HashSet<>();
+        for (var alert : alerts) eicasAlertsSeen.add(alert.id());
+        if (appeared.isEmpty()) return;
+        for (var screen : screens) {
+            int page = EicasAutoPage.target(eicasScreens.get(screen.cell()), appeared, sources);
+            if (page >= 0) changeEicasPage(screen.master().column(), screen.master().row(), page, EicasPageCause.AUTO);
+        }
+    }
+
+    public boolean setEicasAutoPage(int column, int row, boolean enabled) {
+        var data = eicasScreens.get(cellKey(column, row));
+        if (data == null) return false;
+        if (data.autoPage() != enabled) storeEicasData(cellKey(column, row), data.withAutoPage(enabled).bumped());
+        return true;
+    }
+
+    public boolean setEicasMode(int column, int row, EicasScreenData.DisplayMode mode) {
+        var data = eicasScreens.get(cellKey(column, row));
+        if (data == null) return false;
+        if (data.mode() != mode) storeEicasData(cellKey(column, row), data.withMode(mode).bumped());
+        return true;
+    }
+
+    /** Turns the master tile at this origin cell one quarter (the Wrench on any tile of its screen). */
+    boolean turnEicasMaster(int column, int row) { return turnEicasMaster(column, row, 1); }
+
+    /** Turns the master tile at this origin cell by {@code quarters} (+1 clockwise, -1 counter-clockwise). */
+    public boolean turnEicasMaster(int column, int row, int quarters) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isEicasTile(found.type())).orElse(null);
+        if (module == null || !grid.setRotationAt(module.column(), module.row(), module.rotation() + quarters)) {
+            return false;
+        }
+        eicasMasterChanged(module);
+        return true;
+    }
+
+    /**
+     * Points the master tile at this origin cell the way the player who placed the last tile faces: its {@code view}
+     * becomes {@code view} and its rotation 0, so the top of the display points away from that player.
+     */
+    boolean faceEicasMaster(int column, int row, Direction view) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isEicasTile(found.type())).orElse(null);
+        if (module == null) return false;
+        if (module.view() == view && module.rotation() == 0) return true;
+        if (!grid.setViewAt(module.column(), module.row(), view, 0)) return false;
+        eicasMasterChanged(module);
+        return true;
+    }
+
+    private void eicasMasterChanged(PanelGrid.Module module) {
+        moduleRevision++;
+        eicasSent.remove(cellKey(module.column(), module.row()));
+        setChanged();
+        syncClient();
+        resampleEicas();
+    }
+
+    private void resampleEicas() {
+        lastEicasSample = Long.MIN_VALUE;
+        if (level instanceof ServerLevel serverLevel) sampleEicas(serverLevel, serverLevel.getGameTime());
+    }
+
+    /**
+     * Reads the sources of every screen mastered here at the scan interval and tells the players watching what the
+     * visible widgets of its active page show: when it looks different, and as a heartbeat otherwise.
+     */
+    private void sampleEicas(ServerLevel serverLevel, long now) {
+        if (eicasScreens.isEmpty()) {
+            if (!eicasSent.isEmpty()) eicasSent.clear();
+            return;
+        }
+        int interval = ModConfig.SENSOR_SCAN_INTERVAL_TICKS.get();
+        if (lastEicasSample != Long.MIN_VALUE && now - lastEicasSample < interval) return;
+        lastEicasSample = now;
+        var panel = TablePanel.of(this);
+        var screens = EicasPanel.mastered(panel, this).stream()
+                .filter(screen -> eicasScreens.containsKey(screen.cell())).toList();
+        java.util.Set<Integer> live = new java.util.HashSet<>();
+        if (!screens.isEmpty()) {
+            var sources = systemSources(serverLevel, now);
+            autoPageEicas(serverLevel, panel, screens, sources);
+            boolean needCas = false, needGpws = false;
+            for (var screen : screens) {
+                var data = eicasScreens.get(screen.cell());
+                var slots = screen.slots();
+                needCas |= EicasSampling.showsCas(data, slots.width(), slots.height());
+                needGpws |= EicasSampling.showsGpws(data, slots.width(), slots.height());
+            }
+            var withCas = needCas ? casOf(serverLevel, panel, needGpws) : EicasSampling.Cas.NO_COMPUTER;
+            for (var screen : screens) {
+                int cell = screen.cell();
+                live.add(cell);
+                var data = eicasScreens.get(cell);
+                var slots = screen.slots();
+                var cas = EicasSampling.showsCas(data, slots.width(), slots.height()) ? withCas
+                        : new EicasSampling.Cas(true, java.util.List.of(), java.util.List.of());
+                if (cas.computer() && !EicasSampling.showsGpws(data, slots.width(), slots.height())) {
+                    cas = new EicasSampling.Cas(true, cas.systems(), java.util.List.of());
+                }
+                var sample = EicasSampling.build(data, slots.width(), slots.height(), sources, cas);
+                var last = eicasSent.get(cell);
+                if (!EicasSampling.due(last == null ? null : last.sample(), last == null ? 0 : last.gameTime(), sample,
+                        now)) continue;
+                eicasSent.put(cell, new SentEicas(sample, now));
+                com.radaeli.aeronauticsflybyinstruments.network.EicasNetwork.broadcast(serverLevel, worldPosition,
+                        screen.master().column(), screen.master().row(), sample);
+            }
+        }
+        eicasSent.keySet().retainAll(live);
+    }
+
+    /** What the CAS shows: the Avionics Computer's systems alerts (never evaluated here) and, asked, the GPWS ones. */
+    private EicasSampling.Cas casOf(ServerLevel serverLevel, TablePanel panel, boolean gpws) {
+        var computer = PanelInputActions.findAvionicsComputer(serverLevel, panel).orElse(null);
+        if (computer == null) return EicasSampling.Cas.NO_COMPUTER;
+        var systems = EicasSampling.systemMessages(computer.systemEvaluation(), computer::systemAlertAcknowledged);
+        if (!gpws) return new EicasSampling.Cas(true, systems, java.util.List.of());
+        Map<String, Integer> severities = new HashMap<>();
+        var network = connectedSource(serverLevel, panel);
+        for (var signal : AvionicsNetworkManager.connectedSignals(serverLevel, network.position())) {
+            String name = signal.channel().name();
+            var reading = signal.channel().reading();
+            if (!name.startsWith("gpws.") || reading.status() != ReadingStatus.VALID) continue;
+            reading.value().filter(Integer.class::isInstance).map(Integer.class::cast)
+                    .ifPresent(severity -> severities.merge(name, severity, Math::max));
+        }
+        return new EicasSampling.Cas(true, systems, EicasSampling.gpwsMessages(severities));
     }
 
     // --- Attitude Indicator ----------------------------------------------------------------
@@ -1729,6 +2007,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         table.sampleGauges(level, now, false);
         table.tickInputModules(now);
         var panel = TablePanel.of(table);
+        if (table == panel.leader()) EicasPanel.tick(panel);
+        table.sampleEicas(level, now);
         PanelTiltControl.tick(level, table, panel, now);
         panel.tickAlerts(table, now, interval, () -> sampleGpwsAlerts(level, panel),
                 (owner, module, severity) -> PanelAudio.play(level, owner, module, severity, module.buzzerVolume()));
@@ -1949,7 +2229,14 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     }
 
     public ItemStack moduleStack(PanelGrid.Module module) {
-        if (!module.type().equals("fms")) return com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock.itemStack(module);
+        if (!module.type().equals("fms")) {
+            var plain = com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock.itemStack(module);
+            // The layout of a screen goes with the tile that holds it.
+            var layout = PanelCoordinates.isEicasTile(module.type())
+                    ? eicasScreens.get(cellKey(module.column(), module.row())) : null;
+            if (layout != null && layout.hasContent()) plain.set(ModBlocks.EICAS_LAYOUT.get(), layout.save());
+            return plain;
+        }
         ItemStack stack = new ItemStack(ModBlocks.FMS_MODULE.get());
         var data = fmsModules.get(cellKey(module.column(), module.row()));
         if (data != null) FmsModuleItem.store(stack, data);
@@ -2010,6 +2297,11 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 gaugeSources.remove(cellKey(module.column(), module.row()));
                 gaugeDisplays.remove(cellKey(module.column(), module.row()));
             }
+            if (PanelCoordinates.isEicasTile(module.type())) {
+                eicasScreens.remove(cellKey(module.column(), module.row()));
+                eicasRevisions.remove(cellKey(module.column(), module.row()));
+                eicasSent.remove(cellKey(module.column(), module.row()));
+            }
             if (isLampModule(module)) {
                 lampLinkData.remove(cellKey(module.column(), module.row()));
                 lampLinkPowers.remove(cellKey(module.column(), module.row()));
@@ -2025,6 +2317,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     }
 
     private void changed(String action, PanelGrid.Module module) {
+        moduleRevision++;
         refreshLinkBridge();
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -2105,6 +2398,17 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             list.add(entry);
         }
         tag.put("Modules", list);
+        if (!eicasScreens.isEmpty()) {
+            var screens = new ListTag();
+            eicasScreens.forEach((cell, data) -> {
+                var entry = new CompoundTag();
+                entry.putInt("Cell", cell);
+                // The layout stays off the update tag: the clients ask for it when the revision moves.
+                if (syncingToClients) entry.putInt("Revision", data.revision()); else entry.put("Data", data.save());
+                screens.add(entry);
+            });
+            tag.put("EicasScreens", screens);
+        }
         copycat.save(tag, registries);
         var signals = new CompoundTag();
         testSignals.forEach(signals::putDouble);
@@ -2115,6 +2419,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        moduleRevision++;
         var loadedCopycat = CopycatTableData.load(tag, registries);
         boolean copycatChanged = !loadedCopycat.equals(copycat);
         copycat = loadedCopycat;
@@ -2155,6 +2460,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             boolean validInput = PanelInputData.isInputType(type) && width == 1 && height == 1;
             boolean validGauge = type.equals(GAUGE) && (width == 2 && height == 1 || width == 1 && height == 2);
             boolean validAural = type.equals(AURAL_WARNING) && width == 1 && height == 1;
+            boolean validEicas = PanelCoordinates.isEicasTile(type) && width == 1 && height == 1;
             var altitudeSize = ModuleRotation.baseSize(type);
             boolean validAltitude = PanelCoordinates.isAltitudeModule(type)
                     && (width == altitudeSize.width() && height == altitudeSize.height()
@@ -2164,7 +2470,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     && (width == turnSize.width() && height == turnSize.height()
                     || width == turnSize.height() && height == turnSize.width());
             if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validNav || validInput
-                    || validGauge || validAural || validAltitude || validTurn) {
+                    || validGauge || validAural || validAltitude || validTurn || validEicas) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";
                 double threshold = entry.contains("Threshold", Tag.TAG_DOUBLE) ? entry.getDouble("Threshold") : 0.5;
                 String outputSource = entry.contains("OutputSource", Tag.TAG_STRING)
@@ -2230,6 +2536,22 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                                 ? PanelInputData.load(entry.getCompound("InputData"), registries) : new PanelInputData());
                     }
                 }
+            }
+        }
+        eicasScreens.clear();
+        eicasRevisions.clear();
+        var savedScreens = tag.getList("EicasScreens", Tag.TAG_COMPOUND);
+        for (int i = 0; i < savedScreens.size(); i++) {
+            var entry = savedScreens.getCompound(i);
+            int cell = entry.getInt("Cell");
+            if (cell < 0 || cell >= PanelGrid.SIZE * PanelGrid.SIZE) continue;
+            int column = cell % PanelGrid.SIZE, row = cell / PanelGrid.SIZE;
+            if (grid.at(column, row).filter(found -> PanelCoordinates.isEicasTile(found.type())
+                    && found.column() == column && found.row() == row).isEmpty()) continue;
+            if (entry.contains("Data", Tag.TAG_COMPOUND)) {
+                eicasScreens.put(cell, EicasScreenData.load(entry.getCompound("Data"), EicasPanel.limits()));
+            } else if (entry.contains("Revision", Tag.TAG_INT)) {
+                eicasRevisions.put(cell, entry.getInt("Revision"));
             }
         }
         // Restore every saved module before growing legacy footprints, so an FMS
@@ -2330,7 +2652,13 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        var tag = saveWithoutMetadata(registries);
+        syncingToClients = true;
+        CompoundTag tag;
+        try {
+            tag = saveWithoutMetadata(registries);
+        } finally {
+            syncingToClients = false;
+        }
         if (aircraftNose != null) tag.putString("AircraftNose", aircraftNose.getSerializedName());
         var overrides = new ListTag();
         lampTestIntensities.forEach((key, intensity) -> {

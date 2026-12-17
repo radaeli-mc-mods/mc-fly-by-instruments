@@ -54,6 +54,13 @@ public final class PanelCoordinates {
         return TURN_COORDINATOR_2X2.equals(type);
     }
 
+    /** Module type of the 1x1 EICAS Screen Tile: tiles of one variant fuse into a systems screen (docs/eicas-plan.md). */
+    public static final String EICAS_TILE = "eicas_tile";
+
+    public static boolean isEicasTile(String type) {
+        return EICAS_TILE.equals(type);
+    }
+
     /** Either size of altimeter. */
     public static boolean isAltimeter(String type) {
         return ALTIMETER.equals(type) || ALTIMETER_2X2.equals(type);
@@ -81,7 +88,8 @@ public final class PanelCoordinates {
      * nothing about the selection volume ({@link #moduleTop}).
      */
     public static boolean turnsLikeDisplay(String type) {
-        return isDisplayInstrument(type) || isAltitudeModule(type) || isTurnCoordinator(type);
+        return isDisplayInstrument(type) || isAltitudeModule(type) || isTurnCoordinator(type)
+                || isEicasTile(type);
     }
 
     /**

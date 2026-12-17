@@ -27,6 +27,7 @@ public final class PeripheralEvents {
         default void switchToggled(int column, int row, boolean state) {}
         default void buttonPressed(int column, int row) {}
         default void dialChanged(int column, int row, int value, int maxSteps) {}
+        default void eicasPageChanged(int column, int row, int page, String cause) {}
     }
 
     public interface Computer {

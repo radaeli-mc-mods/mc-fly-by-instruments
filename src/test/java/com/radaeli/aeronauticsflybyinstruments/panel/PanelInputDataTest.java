@@ -87,6 +87,21 @@ class PanelInputDataTest {
     }
 
     @Test
+    void theEicasPageActionsHaveOnePositionPerPageAndSurviveASave() {
+        var data = new PanelInputData();
+        data.setDialAction(PanelInputData.DialAction.EICAS_PAGE);
+        assertFalse(data.transmitsLink(PanelInputData.DIAL));
+        assertEquals(5, data.effectiveDialSteps(), "six pages, positions 0 to 5");
+        data.setDialValue(99);
+        assertEquals(5, data.dialValue());
+        data.setButtonAction(PanelInputData.ButtonAction.EICAS_PAGE);
+        var loaded = PanelInputData.load(data.save(REGISTRIES), REGISTRIES);
+        assertEquals(PanelInputData.DialAction.EICAS_PAGE, loaded.dialAction());
+        assertEquals(PanelInputData.ButtonAction.EICAS_PAGE, loaded.buttonAction());
+        assertEquals(0, loaded.transmittedPower(PanelInputData.BUTTON, true), "It is not a Redstone Link pulse");
+    }
+
+    @Test
     void theSelectedAltitudeDialHasFortyOnePositionsAndSurvivesASave() {
         var data = new PanelInputData();
         data.setDialAction(PanelInputData.DialAction.SELECTED_ALTITUDE);

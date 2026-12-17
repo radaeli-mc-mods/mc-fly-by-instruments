@@ -5,6 +5,7 @@ import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsComputerBlockEnt
 import com.radaeli.aeronauticsflybyinstruments.avionics.GpwsSensitivity;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkStatus;
+import com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasPageCause;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +32,12 @@ public final class PanelInputActions {
         return Optional.empty();
     }
 
+    /** A master-warning press: silences the panel's buzzers and acknowledges the systems alerts of the computer. */
+    public static void acknowledge(ServerLevel level, TablePanel panel) {
+        panel.setMuted(true);
+        findAvionicsComputer(level, panel).ifPresent(AvionicsComputerBlockEntity::acknowledgeSystemAlerts);
+    }
+
     public static void applySwitch(ServerLevel level, ModularTableBlockEntity table, int cellKey, PanelInputData data) {
         switch (data.switchAction()) {
             case REDSTONE_LINK -> table.notifyLinkPowerChanged(cellKey);
@@ -55,7 +62,7 @@ public final class PanelInputActions {
         var panel = TablePanel.of(table);
         switch (data.buttonAction()) {
             case SILENCE_PANEL -> {
-                panel.setMuted(true);
+                acknowledge(level, panel);
                 if (player != null) {
                     player.displayClientMessage(Component.translatable(
                             "message.aeronautics_fly_by_instruments.panel.acknowledged"), true);
@@ -105,6 +112,15 @@ public final class PanelInputActions {
                     placed.owner().setNavTerrain(placed.module().column(), placed.module().row(), !allOn);
                 }
             }
+            // Every EICAS screen of the panel goes to its next page, and wraps to the first.
+            case EICAS_PAGE -> {
+                for (var screen : EicasPanel.of(panel)) {
+                    var screenData = screen.owner().eicasData(screen.cell());
+                    if (screenData == null) continue;
+                    screen.owner().setEicasPage(screen.master().column(), screen.master().row(),
+                            (screenData.activePage() + 1) % screenData.pages().size(), EicasPageCause.INPUT);
+                }
+            }
             case REDSTONE_LINK_PULSE, LUA_INPUT -> { }
         }
     }
@@ -131,6 +147,15 @@ public final class PanelInputActions {
             }
             // Each detent is 10 blocks: the altitude bug of every Altimeter Module on the panel follows the dial.
             case SELECTED_ALTITUDE -> table.applySelectedAltitudeDial(data.dialValue());
+            // Position 0 to 5 is the page 1 to 6 of every EICAS screen of the panel that has it; the others stay.
+            case EICAS_PAGE -> {
+                for (var screen : EicasPanel.of(TablePanel.of(table))) {
+                    var screenData = screen.owner().eicasData(screen.cell());
+                    if (screenData == null || data.dialValue() >= screenData.pages().size()) continue;
+                    screen.owner().setEicasPage(screen.master().column(), screen.master().row(), data.dialValue(),
+                            EicasPageCause.INPUT);
+                }
+            }
             // Aural Warning Modules that follow a dial read its position at each callout sample.
             case MINIMUMS, LUA_INPUT -> { }
         }

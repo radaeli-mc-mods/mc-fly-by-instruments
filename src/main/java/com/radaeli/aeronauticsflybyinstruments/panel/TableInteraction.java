@@ -17,6 +17,21 @@ public final class TableInteraction {
         if (!event.getLevel().hasChunkAt(event.getPos())
                 || !(event.getLevel().getBlockEntity(event.getPos()) instanceof ModularTableBlockEntity table)) return;
         Player player = event.getEntity();
+        // The Wrench on a tile of an EICAS screen, sneaking, turns the screen (a plain Wrench click removes the tile).
+        if (event.getHand() == InteractionHand.MAIN_HAND && player.isShiftKeyDown()
+                && ModularTableBaseBlock.isCreateWrench(player.getMainHandItem())) {
+            var hit = target(table, event.getHitVec().getDirection(), event.getHitVec().getLocation()).module();
+            if (hit != null && PanelCoordinates.isEicasTile(hit.module().type())) {
+                event.setCanceled(true);
+                event.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+                if (!event.getLevel().isClientSide) {
+                    var panel = TablePanel.of(table);
+                    var tile = panel.toPanel(table, hit);
+                    EicasPanel.turn(panel, tile.column(), tile.row());
+                }
+                return;
+            }
+        }
         if (event.getHand() == InteractionHand.OFF_HAND
                 && (isModule(player.getOffhandItem()) || ModularTableBaseBlock.isCreateWrench(player.getOffhandItem()))) {
             event.setCanceled(true);
@@ -76,6 +91,7 @@ public final class TableInteraction {
                 : item instanceof com.radaeli.aeronauticsflybyinstruments.item.NavDisplayModuleItem nav ? nav.moduleType()
                 : item instanceof com.radaeli.aeronauticsflybyinstruments.item.AltitudeModuleItem altitude ? altitude.moduleType()
                 : item instanceof com.radaeli.aeronauticsflybyinstruments.item.TurnCoordinatorModuleItem turn ? turn.moduleType()
+                : item instanceof com.radaeli.aeronauticsflybyinstruments.item.EicasTileModuleItem ? PanelCoordinates.EICAS_TILE
                 : item instanceof SwitchModuleItem ? PanelInputData.SWITCH
                 : item instanceof ButtonModuleItem ? PanelInputData.BUTTON
                 : item instanceof DialModuleItem ? PanelInputData.DIAL

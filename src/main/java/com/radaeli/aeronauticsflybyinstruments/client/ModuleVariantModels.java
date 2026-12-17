@@ -87,7 +87,8 @@ public final class ModuleVariantModels {
             Map.entry(PanelCoordinates.TURN_COORDINATOR, List.of("turn_coordinator_module_1x1",
                     "turn_coordinator_module_1x1_desk")),
             Map.entry(PanelCoordinates.TURN_COORDINATOR_2X2, List.of("turn_coordinator_2x2_desk",
-                    "turn_coordinator_2x2_wall")));
+                    "turn_coordinator_2x2_wall")),
+            Map.entry(PanelCoordinates.EICAS_TILE, List.of("eicas_tile")));
 
     /** Variant models whose JSON exists, filled while the models are registered (reloaded with the resources). */
     private static volatile Set<ModelResourceLocation> available = Set.of();
@@ -186,6 +187,7 @@ public final class ModuleVariantModels {
                 ModBlocks.GAUGE_MODULE.get(), ModBlocks.FMS_MODULE.get(), ModBlocks.ATTITUDE_INDICATOR_MODULE.get(),
                 ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get(), ModBlocks.NAVIGATION_DISPLAY_MODULE.get(),
                 ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get(), ModBlocks.ALTIMETER_2X2_MODULE.get(),
-                ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get(), ModBlocks.TURN_COORDINATOR_2X2_MODULE.get());
+                ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get(), ModBlocks.TURN_COORDINATOR_2X2_MODULE.get(),
+                ModBlocks.EICAS_SCREEN_TILE_MODULE.get());
     }
 }

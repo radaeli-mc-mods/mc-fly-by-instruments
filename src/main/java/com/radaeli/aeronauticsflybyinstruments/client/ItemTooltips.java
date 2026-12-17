@@ -53,6 +53,7 @@ public final class ItemTooltips {
             guide(ModBlocks.BUTTON_MODULE.get());
             guide(ModBlocks.DIAL_MODULE.get());
             guide(ModBlocks.GAUGE_MODULE.get());
+            guide(ModBlocks.EICAS_SCREEN_TILE_MODULE.get());
             guide(ModBlocks.SYSTEM_PROBE.get());
         });
     }
