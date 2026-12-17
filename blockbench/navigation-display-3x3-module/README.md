@@ -9,6 +9,9 @@ O display é o mesmo `NavDisplayLayout` no quadro `Frame.WIDE` de **72×60 DP** 
 rosa maior com números em 0,6 DP, cantos com rótulo 0,5 + valor 0,75 DP (GS, WPT, DIST, ETA) e nome de todos os
 waypoints no mapa. Prévia, comandos e pendências no README do 2×2.
 
+O ícone do item é o medidor de bolso **quadrado** com a pintura do ícone do 2×2 (índice de proa, marcas cardeais e
+aeronave vista de cima), em [altitude-instrument-items](../altitude-instrument-items/README.md) (2026-12-17).
+
 ![Cunha](preview.png) ![Placa](preview-wall.png) ![Acabamentos](variants/preview-finishes.png)
 
 ```powershell

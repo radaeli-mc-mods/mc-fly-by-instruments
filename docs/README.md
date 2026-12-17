@@ -21,6 +21,7 @@
 - [Aural Warning Module: callouts de voz, áudio (OGG, textos, troca do placeholder) e licença das vozes](callout-audio.md)
 - [Altímetro e Indicador de Velocidade Vertical: altitude barométrica, referências, alerta, dial, CC e rede](altimeter-vsi.md)
 - [Turn Coordinator: taxa de curva, bola, filtro do ARU, curva padrão, CC, Display Link e rede](turn-coordinator.md)
+- [Aba criativa em seções: faixas animadas (guia visual, §12)](visual-design-guide.md#121-faixas-da-aba-criativa-2026-12-17)
 - [Plano: Avionics Computer e simplificação da mesa](avionics-computer-plan.md)
 - [Plano: Attitude Reference Unit e Attitude Indicator (fases 1, 3 em parte e 4 implementadas)](attitude-reference-unit-plan.md)
 - [Plano: módulo Attitude Indicator na mesa, 2×2 e 3×3, com modo Dia/Noite/Auto](attitude-table-module-plan.md)

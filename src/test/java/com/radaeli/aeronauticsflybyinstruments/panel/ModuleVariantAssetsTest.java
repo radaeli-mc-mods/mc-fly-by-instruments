@@ -60,7 +60,7 @@ class ModuleVariantAssetsTest {
         catalog("attitude_indicator_module", List.of("brass", "andesite"),
                 "attitude_indicator_desk", "attitude_indicator_wall", "attitude_indicator_item");
         catalog("attitude_indicator_3x3_module", List.of("brass", "andesite"),
-                "attitude_indicator_3x3_desk", "attitude_indicator_3x3_wall");
+                "attitude_indicator_3x3_desk", "attitude_indicator_3x3_wall", "attitude_indicator_3x3_item");
     }
 
     private static void catalog(String item, List<String> variants, String... parts) {

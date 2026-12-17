@@ -4,7 +4,9 @@
   "package": "com.radaeli.aeronauticsflybyinstruments.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "GameRendererPickMixin"
+    "CreativeModeInventoryScreenMixin",
+    "GameRendererPickMixin",
+    "ItemPickerMenuMixin"
   ],
   "injectors": {
     "defaultRequire": 1

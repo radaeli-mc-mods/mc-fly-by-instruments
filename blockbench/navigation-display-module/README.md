@@ -10,8 +10,9 @@
 - **Mesma carcaça do Attitude 2×2 v3**, cubo por cubo e UV por UV (o `NavigationDisplayAssetsTest` compara os
   JSON): ferro industrial pintado, rebites e veneziana nas laterais, moldura e viseira de latão polido.
   - Cunha (mesa de chão) 10×12×10, placa (parede e teto) 10×3×10, lente 8×8.
-  - Troca por `custom_model_data` como o Attitude: 2 = cunha, 1 = placa. O item usa a placa (não há medidor de
-    bolso próprio).
+  - Troca por `custom_model_data` como o Attitude: 2 = cunha, 1 = placa. O ícone do 2×2 é o medidor de
+    bolso **redondo** dos instrumentos pequenos (índice de proa de latão, marcas cardeais e aeronave vista de cima), em
+    [altitude-instrument-items](../altitude-instrument-items/README.md) (2026-12-17); o do 3×3 é o medidor quadrado com a mesma pintura.
 - **Só a pintura da lente muda:** anel de bússola tênue (`#333846`), marca de proa de latão no alto (`#CEA05A`) e
   um ponto de aeronave no centro. Identifica o ND no inventário e de longe; no jogo o display aceso cobre a lente.
 - Atlas 32×32 (`navigation_display_module.png`), 100% na paleta; partícula `create:block/industrial_iron_block` por id.

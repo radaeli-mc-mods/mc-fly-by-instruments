@@ -50,9 +50,10 @@ class AttitudeIndicator3x3AssetsTest {
     }
 
     @Test
-    void itemShowsThePlateAndTheTableAsksForItsOwnWedgeAndPlate() throws Exception {
+    void itemIsTheSquarePocketGaugeAndTheTableAsksForItsOwnWedgeAndPlate() throws Exception {
         var item = json("models/item/attitude_indicator_3x3_module.json");
-        assertEquals(NS + ":block/attitude_indicator_3x3_wall", item.get("parent").getAsString());
+        // The icon is the square pocket gauge with the painted horizon (blockbench/altitude-instrument-items).
+        assertEquals(NS + ":block/attitude_indicator_3x3_item", item.get("parent").getAsString());
         var overrides = new java.util.HashMap<Integer, String>();
         for (var entry : item.getAsJsonArray("overrides")) {
             var override = entry.getAsJsonObject();

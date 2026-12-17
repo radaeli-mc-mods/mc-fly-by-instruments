@@ -75,7 +75,8 @@ class NavigationDisplayAssetsTest {
     @CsvSource({"navigation_display", "navigation_display_3x3"})
     void itemShowsThePlateAndTheTableAsksForWedgeAndPlate(String nav) throws Exception {
         var item = json("models/item/" + nav + "_module.json");
-        assertEquals(NS + ":block/" + nav + "_wall", item.get("parent").getAsString());
+        // The icons are the pocket gauges (blockbench/altitude-instrument-items): round 2x2, square 3x3.
+        assertEquals(NS + ":block/" + nav + "_item", item.get("parent").getAsString());
         var overrides = new HashMap<Integer, String>();
         var variants = new HashMap<Integer, Integer>();
         for (var entry : item.getAsJsonArray("overrides")) {

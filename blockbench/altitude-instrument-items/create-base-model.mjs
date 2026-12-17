@@ -5,8 +5,8 @@
 // lens is blank because the screen is drawn in game, so as items they read as two identical dark squares.
 // These are pocket gauges in the language of the Attitude Indicator item (../attitude-indicator-item): industrial
 // iron case, brass bezel, dark lens, but with the dial PAINTED, so each instrument reads at 16 px:
-//   - altimeter: tick ring, a long brass hand at 12 and a short one at ~8, parchment counter drum at ~4:30;
-//   - VSI: one brass needle near the zero at 9 o'clock, parchment climb / descent arrows in the scale gap at 3;
+//   - altimeter: one diagonal brass hand toward 1-2 o'clock over the centred counter drum;
+//   - VSI: the climb / descent arrows centred, no needle;
 //   - Turn Coordinator: level miniature aircraft from behind over the inclinometer tube with its dark ball.
 // Size reads by silhouette: the 1x1 is ROUND (octagonal iron case and bezel), the 2x2 SQUARE with rivets.
 // Lies flat: rests on Y 0, centred on X/Z 8, face up (north = low Z = top of the inventory icon).
@@ -21,44 +21,76 @@ const ONLY = process.argv.slice(2);
 // Lens ramp L..Q with the light from the north-west and one blue glint (guide §8.3); marks in parchment (I J K)
 // and grey (X), hands in brass (3 hub, 5 short hand, 7 / 8 long hand), counter digits in grey P.
 export const DIALS = {
+  // Altimeter (2026-12-17, option A): one brass hand from the hub (centre) toward 1-2 o'clock, diagonal so it never
+  // reads as the Turn Coordinator's level wings, and the parchment counter drum centred below (columns 2..7). No rim
+  // ticks. Same dial on both sizes.
   altimeter: [
-    '.QONJJNNN.',
-    'OYNN8NNNXN',
-    'NNMM7MMMMN',
-    'NMMM7MMMMM',
-    'JMMM56MMMJ',
-    'JMM5MMMMMJ',
-    'NM5MMKPKPM',
-    'XMMMMHPHPL',
-    'NXMMMMMMXL',
-    '.NMMJJMLL.',
-  ],
-  vertical_speed_indicator: [
-    '.QOXJJXNN.',
+    '.QONNNNNN.',
     'OYNNNNNNNN',
-    'XNMMMMMJMM',
-    'N78MMMJJJM',
-    'KMM756MMMM',
-    'KMMMMMMMMM',
-    'NMMMMMJJJL',
-    'XMMMMMMJML',
+    'NNMMMMM8MN',
+    'NMMMMM7MMM',
+    'NMMM57MMMM',
+    'NMMMMMMMMM',
+    'NMKPKPKPML',
+    'NMHPHPHPML',
     'NMMMMMMMML',
-    '.NMXJJXLL.',
+    '.NMMNNMLL.',
   ],
-  // Turn Coordinator (2026-12-17): the miniature aircraft seen from behind, level (parchment wings, brass hub and
-  // fin), grey level marks at 9 and 3 and standard-rate marks under them, and the inclinometer tube below with its
-  // two grey reference wires and the dark ball centred.
+  // VSI (2026-12-17, revised): no needle; the climb / descent arrows in parchment, one over the other. Even widths
+  // (2 px tip, 4 px base) so they sit exactly on the centre of the 10 x 10 dial: columns 3..6, rows 2..7.
+  vertical_speed_indicator: [
+    '.QONNNNNN.',
+    'OYNNNNNNNN',
+    'NNMMJJMMMN',
+    'NMMJJJJMMM',
+    'NMMMMMMMMM',
+    'NMMMMMMMMM',
+    'NMMJJJJMMM',
+    'NMMMJJMMML',
+    'NMMMMMMMML',
+    '.NMMNNMLL.',
+  ],
+  // Turn Coordinator (2026-12-17): the miniature aircraft seen from behind, level and centred (parchment wings,
+  // brass hub and fin) between grey level marks at 9 and 3. Nothing under it: the inclinometer read as noise.
   turn_coordinator: [
     '.QONNNNNN.',
     'OYNNNNNNNN',
     'NNMMMMMMMN',
+    'NMMMMMMMMM',
     'NMMM87MMMM',
     'XMKK65KKMX',
     'NMMMMMMMMM',
-    'XMMMMMMMMX',
-    'NVVXLLXVVL',
+    'NMMMMMMMML',
     'NMMMMMMMML',
     '.NMMNNMLL.',
+  ],
+  // Attitude Indicator 3x3 (2026-12-17, square gauge): the horizon of the Attitude Indicator item, sky over a wooden
+  // ground with the parchment horizon line and the brass aircraft symbol straddling it.
+  attitude_indicator_3x3: [
+    '.YQQQQQQQ.',
+    'QVVVVVVVVV',
+    'VVVVVVVVVV',
+    'VVVVVVVVVV',
+    'VVVVVVVVVV',
+    'JJJJ77JJJJ',
+    'jj667766jj',
+    'eeeeeeeeee',
+    'dddddddddd',
+    '.dddddddd.',
+  ],
+  // Navigation Display (2026-12-17, round gauge like the other small instruments with a big version): the brass
+  // heading index at the top, grey ticks at the cardinal points and the cream aircraft seen from above in the centre.
+  navigation_display: [
+    '.QON66NNN.',
+    'OYNNNNNNNN',
+    'NNMMMMMMMN',
+    'NMMMJJMMMM',
+    'XMJJJJJJMX',
+    'NMMMJJMMMM',
+    'NMMJJJJMMM',
+    'NMMMMMMMML',
+    'NMMMMMMMML',
+    '.NMMXXMLL.',
   ],
 };
 
@@ -104,7 +136,10 @@ function outline(shape, x0, [lit, mid, shade]) {
   return map;
 }
 
-function atlas(dial) {
+/** A dial entry is one 10 x 10 map for both shapes, or { round, square } when the two sizes paint different dials. */
+const dialFor = (entry, shape) => Array.isArray(entry) ? entry : entry[shape];
+
+function atlas(entry) {
   const img = canvas(32, 32, 'n');
   for (const name of ['round', 'square']) {
     const { case: caseRows, bezel } = SHAPES[name];
@@ -116,7 +151,7 @@ function atlas(dial) {
     const ring = outline(bezel, 2, ['7', '6', '4']);
     const top = ring.map((r, z) => [...r].map((k, x) => {
       if (k !== '.') return k;
-      const d = dial[z - 1]?.[x - 1];
+      const d = dialFor(entry, name)[z - 1]?.[x - 1];
       if (d !== '.') return d;
       if (name === 'square') return x < 6 && z < 6 ? '8' : '3';      // rivet: lit top-left, dark elsewhere
       return x < 6 ? '6' : '5';
@@ -173,7 +208,8 @@ function model(name, shapeName, dialKey) {
 }
 
 if (process.argv[1]?.replaceAll('\\', '/').endsWith('altitude-instrument-items/create-base-model.mjs')) {
-  for (const dial of Object.values(DIALS)) for (const row of dial) for (const k of row) if (k !== '.') {
+  const maps = Object.values(DIALS).flatMap(e => Array.isArray(e) ? [e] : [e.round, e.square]);
+  for (const dial of maps) for (const row of dial) for (const k of row) if (k !== '.') {
     if (!(k in PALETTE)) throw new Error(`Unknown key ${k}`);
   }
   model('altimeter_item', 'round', 'altimeter');
@@ -182,4 +218,7 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('altitude-instrument-items/c
   model('vertical_speed_indicator_2x2_item', 'square', 'vertical_speed_indicator');
   model('turn_coordinator_item', 'round', 'turn_coordinator');
   model('turn_coordinator_2x2_item', 'square', 'turn_coordinator');
+  model('attitude_indicator_3x3_item', 'square', 'attitude_indicator_3x3');
+  model('navigation_display_item', 'round', 'navigation_display');
+  model('navigation_display_3x3_item', 'square', 'navigation_display');
 }

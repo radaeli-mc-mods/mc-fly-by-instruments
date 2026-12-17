@@ -11,7 +11,8 @@ const root = new URL('./', import.meta.url);
 const assetsUrl = new URL(`../../src/main/resources/assets/${NS}/`, root);
 for (const [model, textures] of [['altimeter_item', 'write'], ['altimeter_2x2_item', 'verify'],
   ['vertical_speed_indicator_item', 'write'], ['vertical_speed_indicator_2x2_item', 'verify'],
-  ['turn_coordinator_item', 'write'], ['turn_coordinator_2x2_item', 'verify']]) {
+  ['turn_coordinator_item', 'write'], ['turn_coordinator_2x2_item', 'verify'],
+  ['attitude_indicator_3x3_item', 'write'], ['navigation_display_item', 'write'], ['navigation_display_3x3_item', 'verify']]) {
   const result = exportBlockModel({ projectUrl: new URL(`${model}.bbmodel`, root), assetsUrl, model, textures });
   console.log(`Exported ${model}: ${result.cubes} cubes; ${result.textures.join(', ')}.`);
 }
