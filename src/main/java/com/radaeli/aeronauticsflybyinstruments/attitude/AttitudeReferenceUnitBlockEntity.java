@@ -77,6 +77,8 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
     private double turnRate;
     private double verticalSpeed;
     private double slip;
+    /** Always-on smoothing of the turn rate and slip published in the reading. */
+    private final AttitudeRateFilter rateFilter = new AttitudeRateFilter();
 
     public AttitudeReferenceUnitBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.ATTITUDE_REFERENCE_UNIT_ENTITY.get(), pos, state);
@@ -125,6 +127,7 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
             turnRate = 0;
             verticalSpeed = 0;
             slip = 0;
+            rateFilter.reset();
             accept(AttitudeReading.Status.GROUND, 0, 0, 0, worldAltitude(null), gameTime);
             return;
         }
@@ -172,11 +175,15 @@ public final class AttitudeReferenceUnitBlockEntity extends BlockEntity
             turnRate = 0;
             verticalSpeed = 0;
             slip = 0;
+            rateFilter.reset();
         } else {
             Vec3 acceleration = velocity.subtract(previousVelocity).scale(TICKS_PER_SECOND);
             verticalSpeed = velocity.y;
             turnRate = defined ? AttitudeMath.shortestDelta(headingBefore, lastHeading) * TICKS_PER_SECOND : 0;
             slip = slip(forward, up, acceleration);
+            rateFilter.accept(turnRate, slip);
+            turnRate = rateFilter.turnRate();
+            slip = rateFilter.slip();
         }
         previousPosition = current;
         previousVelocity = velocity;

@@ -124,6 +124,26 @@ class PanelCoordinatesTest {
     }
 
     @Test
+    void theTurnCoordinatorMountsLikeTheAltitudeInstrumentsWithoutBeingOne() {
+        for (String type : new String[]{PanelCoordinates.TURN_COORDINATOR, PanelCoordinates.TURN_COORDINATOR_2X2}) {
+            assertTrue(PanelCoordinates.isTurnCoordinator(type), type);
+            assertTrue(PanelCoordinates.turnsLikeDisplay(type), type);
+            assertFalse(PanelCoordinates.isAltitudeModule(type), "isAltitudeModule keeps its meaning: " + type);
+            assertFalse(PanelCoordinates.isDisplayInstrument(type), type);
+        }
+        assertTrue(PanelCoordinates.isTurnCoordinator2x2(PanelCoordinates.TURN_COORDINATOR_2X2));
+        assertFalse(PanelCoordinates.isTurnCoordinator2x2(PanelCoordinates.TURN_COORDINATOR));
+        assertFalse(PanelCoordinates.isTurnCoordinator(PanelCoordinates.ALTIMETER));
+        assertFalse(PanelCoordinates.isTurnCoordinator(null));
+        for (var facing : Direction.values()) {
+            assertEquals(facing == Direction.UP ? PanelCoordinates.SMALL_WEDGE_TOP : PanelCoordinates.MODULE_TOP,
+                    PanelCoordinates.moduleTop(PanelCoordinates.TURN_COORDINATOR, facing));
+            assertEquals(facing == Direction.UP ? 1.0 : PanelCoordinates.MODULE_TOP,
+                    PanelCoordinates.moduleTop(PanelCoordinates.TURN_COORDINATOR_2X2, facing));
+        }
+    }
+
+    @Test
     void altimeterAndVsiHelpersCoverBothSizes() {
         assertTrue(PanelCoordinates.isAltimeter(PanelCoordinates.ALTIMETER));
         assertTrue(PanelCoordinates.isAltimeter(PanelCoordinates.ALTIMETER_2X2));

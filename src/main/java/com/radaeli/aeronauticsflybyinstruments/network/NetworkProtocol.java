@@ -13,8 +13,9 @@ public final class NetworkProtocol {
      * (0.6.0-beta.2).
      * 9: the Altimeter Module and Vertical Speed Indicator feed, screen and actions; the Selected Altitude dial
      * action; the Attitude Indicator altitude tape source (0.6.0-beta.3).
+     * 10: the Turn Coordinator feed, screen and actions (0.6.0-beta.4).
      */
-    public static final String VERSION = "9";
+    public static final String VERSION = "10";
 
     private NetworkProtocol() {}
 }

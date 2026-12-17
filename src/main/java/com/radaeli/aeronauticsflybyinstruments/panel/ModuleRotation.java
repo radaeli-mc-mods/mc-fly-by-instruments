@@ -17,7 +17,8 @@ public final class ModuleRotation {
             PanelCoordinates.NAVIGATION_DISPLAY, PanelCoordinates.NAVIGATION_DISPLAY_3X3,
             PanelInputData.SWITCH, PanelInputData.BUTTON, PanelInputData.DIAL, "gauge", "aural_warning",
             PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR,
-            PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2);
+            PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2,
+            PanelCoordinates.TURN_COORDINATOR, PanelCoordinates.TURN_COORDINATOR_2X2);
 
     /** Cells covered by a module. */
     public record Size(int width, int height) {}
@@ -36,7 +37,8 @@ public final class ModuleRotation {
             case "lamp_2x1", "gauge" -> new Size(2, 1);
             case "fms" -> new Size(2, 3);
             case PanelCoordinates.ATTITUDE_INDICATOR, PanelCoordinates.NAVIGATION_DISPLAY,
-                    PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2 -> new Size(2, 2);
+                    PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2,
+                    PanelCoordinates.TURN_COORDINATOR_2X2 -> new Size(2, 2);
             case PanelCoordinates.ATTITUDE_INDICATOR_3X3, PanelCoordinates.NAVIGATION_DISPLAY_3X3 -> new Size(3, 3);
             default -> new Size(1, 1);
         };

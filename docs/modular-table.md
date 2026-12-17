@@ -305,7 +305,8 @@ larga mostra a escada a cada 5° com números. Fonte: [Blockbench Attitude Indic
 O `altimeter` e o `vertical_speed_indicator` (1×1) e seus irmãos `altimeter_2x2` e `vertical_speed_indicator_2x2`
 leem a altitude barométrica da ARU ([altimeter-vsi.md](altimeter-vsi.md)). Seguem a regra de montagem do Attitude:
 cunha com a tela de pé na mesa de chão (5 px de altura no 1×1, a cunha de 12 do Attitude no 2×2) e modelo plano em
-parede e teto.
+parede e teto. O `turn_coordinator` (1×1) e o `turn_coordinator_2x2` seguem a mesma regra e leem a taxa de curva e o
+slip da ARU ([turn-coordinator.md](turn-coordinator.md)).
 
 ### Attitude Indicator: dados e tela
 

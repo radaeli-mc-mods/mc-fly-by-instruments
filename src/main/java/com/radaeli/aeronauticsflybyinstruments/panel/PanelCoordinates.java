@@ -39,6 +39,21 @@ public final class PanelCoordinates {
     /** Module type of the 2x2 Vertical Speed Indicator. */
     public static final String VERTICAL_SPEED_INDICATOR_2X2 = "vertical_speed_indicator_2x2";
 
+    /** Module type of the 1x1 Turn Coordinator (miniature aircraft and inclinometer ball). */
+    public static final String TURN_COORDINATOR = "turn_coordinator";
+    /** Module type of the 2x2 Turn Coordinator: the same instrument on a bigger face, with a digital rate readout. */
+    public static final String TURN_COORDINATOR_2X2 = "turn_coordinator_2x2";
+
+    /** Either size of Turn Coordinator. */
+    public static boolean isTurnCoordinator(String type) {
+        return TURN_COORDINATOR.equals(type) || TURN_COORDINATOR_2X2.equals(type);
+    }
+
+    /** The 2x2 Turn Coordinator. */
+    public static boolean isTurnCoordinator2x2(String type) {
+        return TURN_COORDINATOR_2X2.equals(type);
+    }
+
     /** Either size of altimeter. */
     public static boolean isAltimeter(String type) {
         return ALTIMETER.equals(type) || ALTIMETER_2X2.equals(type);
@@ -66,7 +81,7 @@ public final class PanelCoordinates {
      * nothing about the selection volume ({@link #moduleTop}).
      */
     public static boolean turnsLikeDisplay(String type) {
-        return isDisplayInstrument(type) || isAltitudeModule(type);
+        return isDisplayInstrument(type) || isAltitudeModule(type) || isTurnCoordinator(type);
     }
 
     /**
@@ -90,8 +105,8 @@ public final class PanelCoordinates {
      */
     public static double moduleTop(String type, Direction facing) {
         if (facing != Direction.UP) return MODULE_TOP;
-        if (isDisplayInstrument(type) || isAltitudeModule2x2(type)) return 1.0;
-        return isAltitudeModule(type) ? SMALL_WEDGE_TOP : MODULE_TOP;
+        if (isDisplayInstrument(type) || isAltitudeModule2x2(type) || isTurnCoordinator2x2(type)) return 1.0;
+        return isAltitudeModule(type) || isTurnCoordinator(type) ? SMALL_WEDGE_TOP : MODULE_TOP;
     }
 
     /**

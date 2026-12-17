@@ -676,6 +676,60 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         return table.setAltitudeUnit(column - 1, row - 1, resolved);
     }
 
+    /**
+     * The Turn Coordinator covering this cell: {@code standardRate} (degrees per second), {@code display},
+     * {@code status} (ok, degraded or no_data) and what it reads now: {@code turnRate} (degrees per second, positive
+     * right; absent while degraded or without data), {@code slip} (degrees, positive when the force points right),
+     * {@code wingAngle} (degrees, positive right wing down) and {@code ball} (-1 left stop to 1 right stop).
+     * Unknown readings are left out.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getTurnCoordinator(int column, int row) throws LuaException {
+        var data = requireTurnCoordinator(column, row);
+        return describeTurnCoordinator(data, table.turnCoordinatorSample(column - 1, row - 1));
+    }
+
+    static Map<String, Object> describeTurnCoordinator(
+            com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorData data,
+            com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorFeed.Sample sample) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("standardRate", data.standardRate());
+        result.put("display", data.displayMode().id());
+        result.put("status", sample.status().id());
+        putFinite(result, "turnRate", sample.turnRate());
+        putFinite(result, "slip", sample.slip());
+        putFinite(result, "wingAngle", com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath
+                .wingAngle(sample.turnRate(), data.standardRate()));
+        putFinite(result, "ball", com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath
+                .ballOffset(sample.slip()));
+        return Map.copyOf(result);
+    }
+
+    private com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorData requireTurnCoordinator(int column, int row)
+            throws LuaException {
+        validateCell(column, row);
+        return table.turnCoordinatorAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no turn coordinator at that cell"));
+    }
+
+    /**
+     * Sets the standard rate of the Turn Coordinator covering this cell, in degrees per second: 1.5 to 6, snapped to
+     * steps of 0.5 (3 is the default: a 360 in two minutes). Returns whether it changed.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean setStandardRate(int column, int row, double rate) throws LuaException {
+        var data = requireTurnCoordinator(column, row);
+        if (!com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorData.validStandardRate(rate)) {
+            throw new LuaException("Standard rate must be between "
+                    + com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath.MIN_STANDARD_RATE + " and "
+                    + com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath.MAX_STANDARD_RATE
+                    + " degrees per second");
+        }
+        double snapped = com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath.clampStandardRate(rate);
+        if (data.standardRate() == snapped) return false;
+        return table.setTurnStandardRate(column - 1, row - 1, snapped);
+    }
+
     private PanelGrid.Module requireLuaLamp(int column, int row) throws LuaException {
         validateCell(column, row);
         var module = table.grid().at(column - 1, row - 1).filter(ModularTableBlockEntity::isLampModule)

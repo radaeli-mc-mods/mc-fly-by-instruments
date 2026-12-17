@@ -85,6 +85,50 @@ class ModularTableBlockEntityTest {
     }
 
     @Test
+    void turnCoordinatorSettingsPersistSyncAndDieWithTheModule() {
+        var original = table();
+        assertTrue(original.turnCoordinatorAt(0, 0).isEmpty());
+        assertFalse(original.setTurnStandardRate(0, 0, 4), "Nothing there to configure");
+        assertTrue(original.placeSpanning(PanelCoordinates.TURN_COORDINATOR_2X2, 0, 0, 2, 2, null));
+        assertEquals(3, original.turnCoordinatorAt(1, 1).orElseThrow().standardRate(), "Any covered cell finds it");
+        assertFalse(original.setTurnStandardRate(1, 1, 9), "Out of range");
+        assertTrue(original.setTurnStandardRate(1, 1, 4.5));
+        assertTrue(original.setTurnDisplayMode(0, 1, AttitudeIndicatorData.DisplayMode.NIGHT));
+        for (var data : new CompoundTag[]{original.saveWithoutMetadata(REGISTRIES), original.getUpdateTag(REGISTRIES)}) {
+            var restored = table();
+            restored.loadCustomOnly(data, REGISTRIES);
+            assertEquals(original.grid().modules(), restored.grid().modules());
+            assertEquals(4.5, restored.turnCoordinatorAt(0, 0).orElseThrow().standardRate());
+            assertEquals(AttitudeIndicatorData.DisplayMode.NIGHT,
+                    restored.turnCoordinatorAt(0, 0).orElseThrow().displayMode());
+        }
+        assertTrue(original.removeModule(0, 0));
+        assertTrue(original.turnCoordinatorAt(0, 0).isEmpty());
+        assertTrue(original.placeSpanning(PanelCoordinates.TURN_COORDINATOR, 0, 0, 1, 1, null));
+        assertEquals(3, original.turnCoordinatorAt(0, 0).orElseThrow().standardRate(),
+                "A new module starts from the defaults, not from the one removed");
+    }
+
+    @Test
+    void aTurnCoordinatorSavedBeforeItHadSettingsKeepsTheDefaultsAndABadFootprintIsRejected() {
+        var original = table();
+        assertTrue(original.placeSpanning(PanelCoordinates.TURN_COORDINATOR_2X2, 0, 0, 2, 2, null));
+        assertTrue(original.setTurnStandardRate(0, 0, 5));
+        var data = original.saveWithoutMetadata(REGISTRIES);
+        var entry = data.getList("Modules", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        assertTrue(entry.contains("TurnData"));
+        entry.remove("TurnData");
+        var restored = table();
+        restored.loadCustomOnly(data, REGISTRIES);
+        assertEquals(3, restored.turnCoordinatorAt(0, 0).orElseThrow().standardRate());
+        entry.putInt("Width", 1);
+        entry.putInt("Height", 1);
+        var rejected = table();
+        rejected.loadCustomOnly(data, REGISTRIES);
+        assertTrue(rejected.grid().modules().isEmpty(), "A 2x2 module needs its full footprint");
+    }
+
+    @Test
     void attitudeIndicatorSettingsPersistSyncAndDieWithTheModule() {
         var original = table();
         assertTrue(original.attitudeIndicatorAt(0, 0).isEmpty());

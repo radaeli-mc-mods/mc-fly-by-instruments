@@ -52,6 +52,8 @@ A ordem é a ordem de exibição no seletor.
 | `navigation_display`, `navigation_display_3x3` | `default`, `brass`, `andesite` |
 | `altimeter_2x2`, `vertical_speed_indicator_2x2` | `default`, `brass`, `andesite` (o LED de alerta e a lente ficam) |
 | `altimeter`, `vertical_speed_indicator` | `default` |
+| `turn_coordinator_2x2` | `default`, `brass`, `andesite` |
+| `turn_coordinator` | `default` |
 
 FMS, Attitude, Navigation Display e os altímetro/VSI 2×2 já são de ferro no padrão, por isso não têm `industrial`.
 

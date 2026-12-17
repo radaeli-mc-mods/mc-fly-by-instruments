@@ -1,4 +1,5 @@
-// Shared housing of the Altimeter Module 2x2 and the Vertical Speed Indicator 2x2 (2026-12-16): the Attitude
+// Shared housing of the Altimeter Module 2x2, the Vertical Speed Indicator 2x2 (2026-12-16) and the Turn Coordinator 2x2
+// (2026-12-17): the Attitude
 // Indicator / Navigation Display 2x2 carcass (v3 paint, copied from navigation-display-module/create-base-model.mjs)
 // with its own lens paint and, on the altimeter, the 2 px altitude-alert LED on the south face of the plinth (wedge)
 // or of the housing (plate): dark lens off, light brass on (caution amber, guide §9.4), lit only by a texture swap.
@@ -33,6 +34,18 @@ export const LENS = {
     'O5MMMMQO',
     'OQMMVMQO',
     'ONQMMQLO',
+    'OMNQQNLO',
+    'OOOOOOOO',
+  ],
+  // Turn Coordinator: brass wings across the middle (the miniature aircraft, level) and the inclinometer tube below,
+  // the ball dark in its centre.
+  turn: [
+    'OOOOOOOO',
+    'OYNQQNMO',
+    'ONMMMMNO',
+    'O556655O',
+    'OQMVVMQO',
+    'ONVLLVNO',
     'OMNQQNLO',
     'OOOOOOOO',
   ],

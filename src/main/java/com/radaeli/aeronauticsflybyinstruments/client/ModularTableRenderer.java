@@ -93,6 +93,17 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         return ModuleVariantModels.stack(item, variant, (wedge ? 2 : 1) + (lit ? 2 : 0));
     }
 
+    /**
+     * Turn Coordinator, 1x1 or 2x2: the desk wedge on floor tables, the flat housing (1x1) or plate (2x2) on the
+     * others. Custom model data (models/item/turn_coordinator*.json): 1 flat housing / plate, 2 wedge; 0 is the item's
+     * own pocket-gauge model (the inventory icon), never drawn on the table. There is no LED, so no lit states.
+     */
+    static ItemStack turnStack(String type, boolean wedge, String variant) {
+        var item = PanelCoordinates.isTurnCoordinator2x2(type)
+                ? ModBlocks.TURN_COORDINATOR_2X2_MODULE.get() : ModBlocks.TURN_COORDINATOR_MODULE.get();
+        return ModuleVariantModels.stack(item, variant, wedge ? 2 : 1);
+    }
+
     static AltitudeDisplayRenderer.Kind altitudeKind(String type) {
         return PanelCoordinates.isAltimeter(type) ? AltitudeDisplayRenderer.Kind.ALTIMETER
                 : AltitudeDisplayRenderer.Kind.VSI;
@@ -193,6 +204,8 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 renderNavDisplay(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelCoordinates.isAltitudeModule(module.type())) {
                 renderAltitudeInstrument(table, module, partialTick, facing, poses, buffers, light, overlay);
+            } else if (PanelCoordinates.isTurnCoordinator(module.type())) {
+                renderTurnCoordinator(table, module, partialTick, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.SWITCH.equals(module.type())) {
                 renderSwitch(table, module, facing, poses, buffers, light, overlay);
             } else if (PanelInputData.BUTTON.equals(module.type())) {
@@ -549,6 +562,27 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         poses.popPose();
     }
 
+    /** Turn Coordinator (1x1 or 2x2): the housing (desk wedge on floor tables) and its screen. */
+    private void renderTurnCoordinator(ModularTableBlockEntity table, PanelGrid.Module module, float partialTick,
+                                       Direction facing, PoseStack poses, MultiBufferSource buffers, int light,
+                                       int overlay) {
+        var state = TurnCoordinatorDisplayClient.state(table.getBlockPos(), module.column(), module.row());
+        boolean wedge = facing == Direction.UP;
+        poses.pushPose();
+        mount(poses, module, facing);
+        var items = Minecraft.getInstance().getItemRenderer();
+        var stack = turnStack(module.type(), wedge, module.variant());
+        var model = items.getModel(stack, table.getLevel(), null, 0);
+        items.renderModelLists(model, stack, light, overlay, poses, buffers.getBuffer(Sheets.solidBlockSheet()));
+        var mode = table.turnCoordinatorAt(module.column(), module.row())
+                .map(com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorData::displayMode)
+                .orElse(com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorData.DisplayMode.AUTO);
+        TurnCoordinatorDisplayRenderer.render(poses, buffers,
+                TurnCoordinatorDisplayRenderer.Lens.of(PanelCoordinates.isTurnCoordinator2x2(module.type()), wedge),
+                state, mode.night(TurnCoordinatorDisplayRenderer.night(table.getLevel(), partialTick)));
+        poses.popPose();
+    }
+
     private void renderSwitch(ModularTableBlockEntity table, PanelGrid.Module module, Direction facing,
                               PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         var data = table.inputDataAt(module.column(), module.row()).orElseGet(PanelInputData::new);
@@ -651,6 +685,13 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
                 // The flat housings look the same any way up: the screen shows which way the instrument is turned.
                 AltitudeDisplayRenderer.render(poses, buffers, altitudeKind(module.type()),
                         AltitudeDisplayRenderer.Lens.of(module.type(), wedge), AltitudeDisplayState.NO_DATA, 0, false);
+            }
+            case PanelCoordinates.TURN_COORDINATOR, PanelCoordinates.TURN_COORDINATOR_2X2 -> {
+                boolean wedge = facing == Direction.UP;
+                ghost.item(turnStack(module.type(), wedge, variant));
+                TurnCoordinatorDisplayRenderer.render(poses, buffers,
+                        TurnCoordinatorDisplayRenderer.Lens.of(PanelCoordinates.isTurnCoordinator2x2(module.type()), wedge),
+                        TurnCoordinatorDisplayState.NO_DATA, 0);
             }
             case PanelInputData.SWITCH -> {
                 ghost.standalone(variant, SWITCH_OFF);

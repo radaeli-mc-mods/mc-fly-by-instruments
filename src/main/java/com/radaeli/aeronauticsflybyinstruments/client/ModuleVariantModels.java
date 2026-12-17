@@ -83,7 +83,11 @@ public final class ModuleVariantModels {
             Map.entry(PanelCoordinates.ALTIMETER_2X2, List.of("altimeter_2x2_desk", "altimeter_2x2_desk_alert",
                     "altimeter_2x2_wall", "altimeter_2x2_wall_alert")),
             Map.entry(PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2, List.of("vertical_speed_indicator_2x2_desk",
-                    "vertical_speed_indicator_2x2_wall")));
+                    "vertical_speed_indicator_2x2_wall")),
+            Map.entry(PanelCoordinates.TURN_COORDINATOR, List.of("turn_coordinator_module_1x1",
+                    "turn_coordinator_module_1x1_desk")),
+            Map.entry(PanelCoordinates.TURN_COORDINATOR_2X2, List.of("turn_coordinator_2x2_desk",
+                    "turn_coordinator_2x2_wall")));
 
     /** Variant models whose JSON exists, filled while the models are registered (reloaded with the resources). */
     private static volatile Set<ModelResourceLocation> available = Set.of();

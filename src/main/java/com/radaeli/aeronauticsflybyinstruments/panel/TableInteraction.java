@@ -75,6 +75,7 @@ public final class TableInteraction {
                 : item instanceof AttitudeIndicatorModuleItem attitude ? attitude.moduleType()
                 : item instanceof com.radaeli.aeronauticsflybyinstruments.item.NavDisplayModuleItem nav ? nav.moduleType()
                 : item instanceof com.radaeli.aeronauticsflybyinstruments.item.AltitudeModuleItem altitude ? altitude.moduleType()
+                : item instanceof com.radaeli.aeronauticsflybyinstruments.item.TurnCoordinatorModuleItem turn ? turn.moduleType()
                 : item instanceof SwitchModuleItem ? PanelInputData.SWITCH
                 : item instanceof ButtonModuleItem ? PanelInputData.BUTTON
                 : item instanceof DialModuleItem ? PanelInputData.DIAL

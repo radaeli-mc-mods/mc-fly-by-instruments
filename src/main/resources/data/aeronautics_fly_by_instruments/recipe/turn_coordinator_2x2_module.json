@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "BGB",
+    "GTG",
+    "BPB"
+  ],
+  "key": {
+    "B": { "item": "create:brass_sheet" },
+    "G": { "item": "minecraft:glass_pane" },
+    "T": { "item": "aeronautics_fly_by_instruments:turn_coordinator_module" },
+    "P": { "item": "create:precision_mechanism" }
+  },
+  "result": {
+    "id": "aeronautics_fly_by_instruments:turn_coordinator_2x2_module",
+    "count": 1
+  }
+}
