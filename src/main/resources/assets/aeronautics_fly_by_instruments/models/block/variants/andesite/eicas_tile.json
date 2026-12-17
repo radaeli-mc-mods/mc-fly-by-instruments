@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/eicas_tile",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/variants/andesite/eicas_frame",
+    "particle": "aeronautics_fly_by_instruments:block/variants/andesite/eicas_frame"
+  }
+}

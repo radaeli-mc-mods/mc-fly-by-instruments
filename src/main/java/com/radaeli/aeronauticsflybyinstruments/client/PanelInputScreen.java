@@ -166,6 +166,8 @@ public final class PanelInputScreen extends HudScreen implements ModuleVariantHo
             panel.note(tr(KEY + "nd_mode_note"));
         } else if (data.buttonAction() == PanelInputData.ButtonAction.ND_TERRAIN) {
             panel.note(tr(KEY + "nd_terrain_note"));
+        } else if (data.buttonAction() == PanelInputData.ButtonAction.EICAS_PAGE) {
+            panel.note(tr(KEY + "eicas_page_note"));
         }
     }
 
@@ -196,6 +198,10 @@ public final class PanelInputScreen extends HudScreen implements ModuleVariantHo
             panel.section(tr(KEY + "dial_section"));
             panel.row(tr(KEY + "selected_altitude"), tr(KEY + "selected_altitude_positions"));
             panel.note(tr(KEY + "selected_altitude_note"));
+        } else if (data.dialAction() == PanelInputData.DialAction.EICAS_PAGE) {
+            panel.section(tr(KEY + "dial_section"));
+            panel.row(tr(KEY + "eicas_page"), tr(KEY + "eicas_page_positions"));
+            panel.note(tr(KEY + "eicas_page_dial_note"));
         } else {
             panel.section(tr(KEY + "dial_section"));
             panel.row(tr(KEY + "sensitivity"), tr(KEY + "sensitivity_positions"));

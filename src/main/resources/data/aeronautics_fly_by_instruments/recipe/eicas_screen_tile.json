@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "BGB",
+    "STS",
+    "BPB"
+  ],
+  "key": {
+    "B": { "item": "create:brass_sheet" },
+    "G": { "item": "minecraft:glass_pane" },
+    "S": { "item": "create:iron_sheet" },
+    "T": { "item": "create:electron_tube" },
+    "P": { "item": "create:precision_mechanism" }
+  },
+  "result": {
+    "id": "aeronautics_fly_by_instruments:eicas_screen_tile",
+    "count": 1
+  }
+}

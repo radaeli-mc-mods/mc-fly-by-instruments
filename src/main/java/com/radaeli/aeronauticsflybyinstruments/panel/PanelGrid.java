@@ -163,6 +163,33 @@ public final class PanelGrid {
         return true;
     }
 
+    /**
+     * Turns the module covering this cell to {@code rotation} quarter turns; only for modules whose footprint does not
+     * depend on it (a square one). False when there is no module.
+     */
+    public boolean setRotationAt(int column, int row, int rotation) {
+        var existing = at(column, row);
+        if (existing.isEmpty()) return false;
+        var module = existing.get();
+        modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
+                module.width(), module.height(), module.channel(), module.threshold(), module.outputSource(),
+                module.alertChannel(), module.minimumSeverity(), module.buzzerVolume(), module.view(), rotation,
+                module.variant()));
+        return true;
+    }
+
+    /** Points the module covering this cell at {@code view} with {@code rotation} quarter turns. False without one. */
+    public boolean setViewAt(int column, int row, Direction view, int rotation) {
+        var existing = at(column, row);
+        if (existing.isEmpty() || view == null || !view.getAxis().isHorizontal()) return false;
+        var module = existing.get();
+        modules.set(modules.indexOf(module), new Module(module.type(), module.column(), module.row(),
+                module.width(), module.height(), module.channel(), module.threshold(), module.outputSource(),
+                module.alertChannel(), module.minimumSeverity(), module.buzzerVolume(), view, rotation,
+                module.variant()));
+        return true;
+    }
+
     public List<Module> modules() {
         return List.copyOf(modules);
     }

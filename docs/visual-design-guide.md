@@ -522,6 +522,7 @@ latão emendava com a borda e lia como mesa mais grossa) e sockets rentes à fac
 | Attitude Indicator 3×3 | **v1 em 2026-12-07** (modelo próprio, não o 2×2 esticado: cunha de 5 cubos 14×12×15 + viseira, mesma pintura do 2×2 v3 redesenhada; tela 14×12 com lente 12×10; placa de 2 cubos 14×3×14 com 2 px de moldura acima e abaixo da lente; atlas 64×64, 100% na paleta). O ícone é o medidor de bolso quadrado com horizonte (2026-12-17). Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/attitude-indicator-3x3-module/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
 | Gauge 2×1 | **v1 mínima em 2026-12-06** (carcaça 10×4×2 de metal escuro com aro de latão em volta de uma lente escura 8×2; a barra é display aceso desenhado pelo renderer em latão/âmbar/vermelho; 1 cubo, atlas 16×16). Provisória: será redesenhada. Falta validação no jogo: [README](../blockbench/gauge-module-2x1/README.md) **Variantes beta 6 (2026-12-08):** acabamentos latão/andesito/ferro + forma `needle` ([variantes](module-variants.md)); QA só em render, sem jogo ([folhas](gallery/beta6-qa/)). |
 | Aural Warning Module 1×1 | **v1 em 2026-12-11** (proposta A "Cabin Grille"; modelo por montagem como o Attitude Indicator: caixa de latão 4×3×3 em pé sobre base de metal escuro 4×4×1 na mesa de chão, grade de duas fendas voltada para o piloto, 4×4×4; na parede e no teto, a mesma caixa deitada, placa 4×2×3 com a grade para fora, 4×4×3; LED de 2 px na faixa da frente da base, aceso em latão claro só por troca de textura; 2 cubos cada, atlas 16×16 compartilhado, 100% paleta). A caixa fica nas 3 fileiras de trás, fora do centro, para mostrar o LED. Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/aural-warning-module-1x1/README.md) |
+| EICAS Screen Tile | **v1 em 2026-12-17** (direção A "aro de latão contínuo" do [estudo](../blockbench/eicas-screen-tile/proposals/README.md)): tile sozinho de 1 cubo 4×4×2 com a lente 4×4 no topo e faixa de latão sobre a base nas laterais; telas de 2+ células com a carcaça 9-slice gerada pelo renderer (§9.7) sobre o mesmo atlas `eicas_frame` 32×32; item deitado com tela pintada (duas barras, CAS vermelho e âmbar); acabamentos latão/andesito. Display `EicasDisplayLayout` em 12 `DP` por unidade. Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/eicas-screen-tile/README.md) |
 | Altimeter Module 1×1 e Vertical Speed Indicator 1×1 | **v1 em 2026-12-15** (proposta A "Vidro do Attitude"; um modelo para todas as montagens: base de metal escuro 4×4×1 + bloco de vidro 4×4×1 com aro de latão e lente 4×4 no topo, 4×4×2; 2 cubos, atlas 16×16 por módulo, 100% paleta; o altímetro acende o LED de 2 px da face sul por troca de textura, o VSI tem a face lisa; tela desenhada pelo renderer). Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/altimeter-module-1x1/README.md) **Cunha na mesa de chão (2026-12-16):** base + caixa 4×3×3 + bloco de tela 4×4×1 de pé, 4×5×4, 3 cubos, mesmo atlas; gerada pelo script, só render. |
 | Altimeter Module 2×2 e Vertical Speed Indicator 2×2 | **v1 em 2026-12-16** (cunha 10×12×10 e placa 10×3×10 do Attitude Indicator v3, lente 8×8 de mostrador apagado com índice de latão, LED de 2 px na frente do plinto/caixa aceso por troca de textura; atlas 32×32 por módulo; acabamentos latão/andesito com lente e LED preservados). Gerado pelo script, sem refino no Blockbench; falta validação no jogo: [README](../blockbench/altimeter-module-2x2/README.md) |
 
@@ -580,6 +581,22 @@ Regras das formas (QA beta 6):
   topo de latão, o guarda da `guarded` virou três marcas de latão por chave e escondia a alavanca na mesa.
 - **Vidro de forma usa os alfas do nixie** (`0x48`/`0x80`/`0xB0`), nunca mais denso: a cor vem do vidro e do
   filamento, não da opacidade.
+
+### 9.7 Módulo de tamanho variável
+
+Decisão de 2026-12-17 (EICAS, divergência 2 do [plano](eicas-plan.md)). Um módulo que o jogador monta juntando tiles
+1×1 num retângulo de tamanho livre (a tela fundida do EICAS, como as *Display Boards* do Create) não pode ser uma soma
+de modelos: N células medem `16N/3`, que não é inteiro, e a folga de 1 unidade entre módulos deixaria frestas entre
+os tiles. Regras:
+
+- **A peça fundida é uma carcaça só**, de tamanho inteiro e par por eixo (maior par `≤ 16N/3 − 0,5`: 4, 10, 14, 20,
+  26, 30), centrada no retângulo de células. Só o tile mestre a desenha; os outros não desenham nada.
+- **Montada pelo renderer em 9-slice** a partir de um atlas do Blockbench: cantos, bordas, miolo e laterais como
+  ladrilhos de até 8 unidades, repetidos, cada face com **1 texel por unidade** (nunca esticar). A função que monta as
+  faces existe duas vezes, idêntica: no script do Blockbench (para os renders de revisão) e no Java (testada).
+- **O tile sozinho é um modelo comum** do Blockbench, no mesmo atlas, para que a variante troque uma textura só.
+- **A carcaça não gira** com o Wrench: o retângulo é o que o jogador montou. Só o conteúdo gira.
+- Os acabamentos repintam o atlas pela regra da §9.6, preservando a lente.
 
 ## 10. Fluxo de entrega
 

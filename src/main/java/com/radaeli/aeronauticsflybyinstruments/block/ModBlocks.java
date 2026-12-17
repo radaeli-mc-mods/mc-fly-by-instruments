@@ -154,6 +154,9 @@ public final class ModBlocks {
     public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.GaugeModuleItem> GAUGE_MODULE =
             ITEMS.register("gauge_module", () -> new com.radaeli.aeronauticsflybyinstruments.item.GaugeModuleItem(
                     new Item.Properties()));
+    public static final DeferredItem<com.radaeli.aeronauticsflybyinstruments.item.EicasTileModuleItem>
+            EICAS_SCREEN_TILE_MODULE = ITEMS.register("eicas_screen_tile",
+            () -> new com.radaeli.aeronauticsflybyinstruments.item.EicasTileModuleItem(new Item.Properties()));
     public static final DeferredBlock<com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlock> SYSTEM_PROBE =
             BLOCKS.register("system_probe", () -> new com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlock(
                     BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK).strength(1.5f).noOcclusion()));
@@ -189,6 +192,14 @@ public final class ModBlocks {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WireRouteInProgress>> WIRE_ROUTE =
             DATA_COMPONENTS.registerComponentType("wire_route", builder -> builder
                     .persistent(WireRouteInProgress.CODEC).networkSynchronized(WireRouteInProgress.STREAM_CODEC));
+    /**
+     * The layout of an EICAS screen carried by the tile item that was its master when it was picked up (a tile
+     * placed as the anchor of a screen without data applies it). Absent on plain tiles.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> EICAS_LAYOUT =
+            DATA_COMPONENTS.registerComponentType("eicas_layout", builder -> builder
+                    .persistent(net.minecraft.nbt.CompoundTag.CODEC)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.COMPOUND_TAG));
     /**
      * Visual variant of a module item (see ModuleVariants). Absent on the default look, so plain stacks keep
      * stacking; removed modules carry it back to the player and installing reads it.

@@ -43,6 +43,15 @@ public final class ModConfig {
     public static final ModConfigSpec.IntValue TABLE_TILT_MAX_DEGREES = BUILDER
             .comment("Steepest tilt a Table Holder ball joint may give a panel, in degrees (floored to 5-degree steps).")
             .defineInRange("tableTiltMaxDegrees", 45, 0, 75);
+    public static final ModConfigSpec.IntValue EICAS_MAX_SCREEN_CELLS = BUILDER
+            .comment("Most cells along each side of one fused EICAS screen; larger runs of tiles split into several screens.")
+            .defineInRange("eicasMaxScreenCells", 6, 1, 6);
+    public static final ModConfigSpec.IntValue EICAS_MAX_PAGES = BUILDER
+            .comment("Most pages one EICAS screen may hold.")
+            .defineInRange("eicasMaxPages", 6, 1, 6);
+    public static final ModConfigSpec.IntValue EICAS_MAX_WIDGETS_PER_PAGE = BUILDER
+            .comment("Most widgets one EICAS page may hold.")
+            .defineInRange("eicasMaxWidgetsPerPage", 32, 1, 64);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModConfig() {}

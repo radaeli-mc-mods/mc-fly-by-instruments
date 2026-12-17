@@ -1,6 +1,6 @@
 # EICAS Modular — plano técnico (v0.6.0-beta.6)
 
-**Estado:** levantamento (2026-12-17). Nada implementado. Base: fase `beta.6` do
+**Estado:** implementado (2026-12-17); documentação de uso em [eicas.md](eicas.md). Validação em jogo pendente. Base: fase `beta.6` do
 [plano da v0.6](v0.6-implementation-plan.md#fase-v060-beta6--eicas-modular), o `Gauge Module`
 (`systems/GaugeModuleLogic`, amostragem em `ModularTableBlockEntity.sampleGauges`) e o `Navigation Display`
 (payload próprio, layout puro e testável).

@@ -107,46 +107,10 @@ public final class GaugeModuleLogic {
             if (options.isEmpty()) return Display.NO_SOURCE;
             return display(options.getFirst().key(), sources);
         }
-        if (key.startsWith(PROBE)) return probe(key.substring(PROBE.length()), sources);
-        boolean stress = key.startsWith(STRESS);
-        int[] position = position(key.substring((stress ? STRESS : SPEED).length()));
-        if (position == null) return Display.NO_SOURCE;
-        String type = stress ? KineticGaugeEndpoint.STRESSOMETER : KineticGaugeEndpoint.SPEEDOMETER;
-        for (SystemSource source : sources) {
-            if (!source.type().equals(type) || source.x() != position[0] || source.y() != position[1]
-                    || source.z() != position[2]) continue;
-            if (!source.ok()) return new Display("no_data", stress ? SystemSource.STRESS : SystemSource.SPEED, "", 0, 0);
-            return new Display("ok", source.kind(), "", (float) source.ratio(), source.severity());
-        }
-        return Display.NO_SOURCE;
+        return SystemReadings.resolve(key, sources).toDisplay();
     }
 
-    private static Display probe(String label, List<SystemSource> sources) {
-        double amount = 0, capacity = 0;
-        int severity = 0;
-        boolean found = false, read = false;
-        String kind = SystemSource.NONE;
-        String spelled = label;
-        for (SystemSource source : sources) {
-            if (!source.probe() || !source.label().equalsIgnoreCase(label)) continue;
-            if (!found) spelled = source.label();
-            found = true;
-            if (!source.ok()) continue;
-            read = true;
-            if (kind.equals(SystemSource.NONE)) kind = source.kind();
-            // Fluid and energy probes sharing a label are summed apart from each other: the first kind counts.
-            if (!source.kind().equals(kind)) continue;
-            amount += source.value();
-            capacity += source.capacity();
-            severity = Math.max(severity, source.severity());
-        }
-        if (!found) return Display.NO_SOURCE;
-        if (!read) return new Display("no_data", SystemSource.NONE, spelled, 0, 0);
-        float ratio = capacity > 0 ? (float) (amount / capacity) : 0f;
-        return new Display("ok", kind, spelled, ratio, severity);
-    }
-
-    static int[] position(String text) {
+    public static int[] position(String text) {
         String[] parts = text.split(",", -1);
         if (parts.length != 3) return null;
         int[] result = new int[3];

@@ -129,6 +129,16 @@ final class ModuleVariantPreview {
                         TurnCoordinatorDisplayRenderer.Lens.of(PanelCoordinates.isTurnCoordinator2x2(type), state.wedge),
                         ModuleVariantPreviewSpec.turnDemo(seconds), 0);
             }
+            case PanelCoordinates.EICAS_TILE -> {
+                // The renderer lays the tile on its cell: undo that to stand it at the origin of the model frame.
+                poses.pushPose();
+                poses.translate(1 / 3.0, -PanelCoordinates.SURFACE, 1 / 3.0);
+                EicasScreenRenderer.render(minecraft.level, poses, buffers, LIGHT, OVERLAY, 0, 0, 1, 1, variant, 0,
+                        ModuleVariantModels.stack(ModBlocks.EICAS_SCREEN_TILE_MODULE.get(), variant, 1),
+                        ModuleVariantPreviewSpec.eicasDemo(seconds),
+                        com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData.DisplayMode.AUTO, 0);
+                poses.popPose();
+            }
             case PanelInputData.SWITCH -> {
                 standalone(variant, state.on ? ModuleVariantModels.SWITCH_ON : ModuleVariantModels.SWITCH_OFF, poses,
                         buffers);
@@ -187,6 +197,7 @@ final class ModuleVariantPreview {
             case PanelInputData.BUTTON -> ModBlocks.BUTTON_MODULE.get();
             case PanelInputData.DIAL -> ModBlocks.DIAL_MODULE.get();
             case "gauge" -> ModBlocks.GAUGE_MODULE.get();
+            case PanelCoordinates.EICAS_TILE -> ModBlocks.EICAS_SCREEN_TILE_MODULE.get();
             default -> null;
         };
         return item == null ? ItemStack.EMPTY : ModuleVariantModels.stack(item, variant, 0);

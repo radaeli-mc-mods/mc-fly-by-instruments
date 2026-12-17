@@ -47,6 +47,20 @@ class PanelGridTest {
     }
 
     @Test
+    void pointsAModuleAtAViewAndResetsItsTurns() {
+        var grid = new PanelGrid();
+        assertTrue(grid.place(new PanelGrid.Module("eicas_tile", 0, 0, 1, 1, "test", 0.5, "test", "gpws.any", 2, 100,
+                net.minecraft.core.Direction.NORTH, 3)));
+        assertTrue(grid.setViewAt(0, 0, net.minecraft.core.Direction.WEST, 0));
+        var module = grid.at(0, 0).orElseThrow();
+        assertEquals(net.minecraft.core.Direction.WEST, module.view());
+        assertEquals(0, module.rotation());
+        assertEquals("eicas_tile", module.type());
+        assertFalse(grid.setViewAt(0, 0, net.minecraft.core.Direction.UP, 0));
+        assertFalse(grid.setViewAt(2, 2, net.minecraft.core.Direction.WEST, 0));
+    }
+
+    @Test
     void configuresModuleWithoutChangingItsFootprint() {
         var grid = new PanelGrid();
         assertTrue(grid.place(new PanelGrid.Module("lamp_2x1", 1, 0, 1, 2)));

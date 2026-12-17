@@ -182,6 +182,17 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         }
+        // An EICAS tile: Sneak + R-Click opens the editor of its screen; a plain click picks a page on the header.
+        if (hitModule != null && PanelCoordinates.isEicasTile(hitModule.module().type())) {
+            if (player.isShiftKeyDown()) {
+                if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+                    com.radaeli.aeronauticsflybyinstruments.network.EicasNetwork.open(serverPlayer, table, hitModule);
+                }
+            } else if (level.isClientSide) {
+                com.radaeli.aeronauticsflybyinstruments.network.EicasNetwork.clientClick(table, hitModule, hit);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean alerting = hitModule != null && (ModularTableBlockEntity.isLampModule(hitModule.module())
                 || hitModule.module().type().equals("buzzer"))
                 && hitModule.owner().isModuleActive(hitModule.module());
@@ -190,7 +201,10 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
         // A lit lamp or sounding buzzer works like a master warning: pressing it acknowledges (silences the buzzers).
         if (alerting && !player.isShiftKeyDown()) {
             if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-                TablePanel.of(table).setMuted(true);
+                if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    com.radaeli.aeronauticsflybyinstruments.panel.PanelInputActions.acknowledge(serverLevel,
+                            TablePanel.of(table));
+                }
                 serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.translatable(
                         "message.aeronautics_fly_by_instruments.panel.acknowledged"), true);
             }
@@ -324,6 +338,8 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
             case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());
             case "gauge" -> new ItemStack(ModBlocks.GAUGE_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.EICAS_TILE ->
+                    new ItemStack(ModBlocks.EICAS_SCREEN_TILE_MODULE.get());
             default -> ItemStack.EMPTY;
         };
     }
@@ -388,15 +404,32 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             case EAST -> EAST;
         };
         if (level.getBlockEntity(pos) instanceof ModularTableBlockEntity table) {
-            // Each table outlines its share of the modules over it, clipped at its own edges.
+            // Each table outlines its share of the modules over it, clipped at its own edges. The tiles of a fused
+            // EICAS screen outline the whole screen once, not tile by tile.
+            TablePanel panel = null;
+            java.util.Set<Object> screens = new java.util.HashSet<>();
             for (var placed : TablePanel.covering(table)) {
                 var module = placed.module();
-                double x = Math.max(0, placed.column() / 3.0 + 0.06);
-                double z = Math.max(0, placed.row() / 3.0 + 0.06);
+                int column = placed.column(), row = placed.row(), width = module.width(), height = module.height();
+                if (PanelCoordinates.isEicasTile(module.type())) {
+                    if (panel == null) panel = TablePanel.of(table);
+                    int ox = panel.originColumn(table), oy = panel.originRow(table);
+                    var screen = com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel
+                            .screenAt(panel, ox + column, oy + row).map(s -> s.fusion()).orElse(null);
+                    if (screen != null && screen.area() > 1) {
+                        if (!screens.add(screen)) continue;
+                        column = screen.column() - ox;
+                        row = screen.row() - oy;
+                        width = screen.width();
+                        height = screen.height();
+                    }
+                }
+                double x = Math.max(0, column / 3.0 + 0.06);
+                double z = Math.max(0, row / 3.0 + 0.06);
                 var start = PanelCoordinates.fromPanel(facing, new Vec3(x, PanelCoordinates.SURFACE, z));
                 var end = PanelCoordinates.fromPanel(facing, new Vec3(
-                        Math.min(1, (placed.column() + module.width()) / 3.0 - 0.06), PanelCoordinates.moduleTop(module.type(), facing),
-                        Math.min(1, (placed.row() + module.height()) / 3.0 - 0.06)));
+                        Math.min(1, (column + width) / 3.0 - 0.06), PanelCoordinates.moduleTop(module.type(), facing),
+                        Math.min(1, (row + height) / 3.0 - 0.06)));
                 shape = Shapes.or(shape, Shapes.box(Math.min(start.x, end.x), Math.min(start.y, end.y), Math.min(start.z, end.z),
                         Math.max(start.x, end.x), Math.max(start.y, end.y), Math.max(start.z, end.z)));
             }

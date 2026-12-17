@@ -27,6 +27,7 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     public static final String SWITCH_EVENT = "modular_table_switch_toggled";
     public static final String BUTTON_EVENT = "modular_table_button_pressed";
     public static final String DIAL_EVENT = "modular_table_dial_changed";
+    public static final String EICAS_PAGE_EVENT = "modular_table_eicas_page_changed";
     private final ModularTableBlockEntity table;
     private final Set<IComputerAccess> computers = ConcurrentHashMap.newKeySet();
 
@@ -350,7 +351,116 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     public boolean testPanel() { TablePanel.of(table).testPanel(); return true; }
 
     @LuaFunction(mainThread = true)
-    public boolean setMuted(boolean muted) { TablePanel.of(table).setMuted(muted); return true; }
+    public boolean setMuted(boolean muted) {
+        // Silencing is the master-warning press: it acknowledges the systems alerts of the CAS as well.
+        if (muted && table.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.radaeli.aeronauticsflybyinstruments.panel.PanelInputActions.acknowledge(serverLevel,
+                    TablePanel.of(table));
+        } else {
+            TablePanel.of(table).setMuted(muted);
+        }
+        return true;
+    }
+
+    // --- EICAS screens. x, y: any cell of the screen, counted like the other cells but from this table's corner, so
+    // a screen that reaches over joined tables has cells outside 1..3. Pages and slots count from 1.
+
+    private com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel.Screen requireEicasScreen(int x, int y)
+            throws LuaException {
+        var panel = TablePanel.of(table);
+        return com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel
+                .screenAt(panel, x - 1 + panel.originColumn(table), y - 1 + panel.originRow(table))
+                .orElseThrow(() -> new LuaException("There is no EICAS screen at that cell"));
+    }
+
+    private static com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData eicasData(
+            com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel.Screen screen) {
+        var data = screen.owner().eicasData(screen.cell());
+        return data == null ? com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasScreenData.EMPTY : data;
+    }
+
+    /**
+     * Every EICAS screen of the panel: {@code column}, {@code row} (top-left cell), {@code width}, {@code height} in
+     * cells, {@code page} (the one showing), {@code pages} (how many) and {@code autoPage}.
+     */
+    @LuaFunction(mainThread = true)
+    public List<Map<String, Object>> getEicasScreens() {
+        var panel = TablePanel.of(table);
+        List<Map<String, Object>> result = new java.util.ArrayList<>();
+        for (var screen : com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel.of(panel)) {
+            var data = eicasData(screen);
+            Map<String, Object> entry = new java.util.LinkedHashMap<>();
+            entry.put("column", screen.column() - panel.originColumn(table) + 1);
+            entry.put("row", screen.row() - panel.originRow(table) + 1);
+            entry.put("width", screen.width());
+            entry.put("height", screen.height());
+            entry.put("page", data.activePage() + 1);
+            entry.put("pages", data.pages().size());
+            entry.put("autoPage", data.autoPage());
+            result.add(entry);
+        }
+        return result;
+    }
+
+    /** The layout of the screen at this cell: {@code activePage}, {@code autoPage}, {@code mode} and {@code pages}. */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getEicasLayout(int x, int y) throws LuaException {
+        return com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasLua.layout(eicasData(requireEicasScreen(x, y)));
+    }
+
+    /** Replaces the layout of the screen at this cell: {@code true}, or {@code false} and the reason. */
+    @LuaFunction(mainThread = true)
+    public dan200.computercraft.api.lua.MethodResult setEicasLayout(int x, int y, Map<?, ?> layout)
+            throws LuaException {
+        var screen = requireEicasScreen(x, y);
+        var parsed = com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasLua.parse(layout, eicasData(screen));
+        if (!parsed.ok()) return dan200.computercraft.api.lua.MethodResult.of(false, parsed.error());
+        var verdict = parsed.data().validate(com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel.limits());
+        if (!verdict.ok()) return dan200.computercraft.api.lua.MethodResult.of(false, verdict.reason());
+        screen.owner().applyEicasEdit(screen.master().column(), screen.master().row(), parsed.data());
+        return dan200.computercraft.api.lua.MethodResult.of(true);
+    }
+
+    /** Shows page {@code page} (from 1) of the screen at this cell. Returns whether the page changed. */
+    @LuaFunction(mainThread = true)
+    public boolean setEicasPage(int x, int y, int page) throws LuaException {
+        var screen = requireEicasScreen(x, y);
+        var data = eicasData(screen);
+        if (page < 1 || page > data.pages().size()) {
+            throw new LuaException("Page must be between 1 and " + data.pages().size());
+        }
+        if (data.activePage() == page - 1) return false;
+        return screen.owner().setEicasPage(screen.master().column(), screen.master().row(), page - 1,
+                com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasPageCause.LUA);
+    }
+
+    /**
+     * What the visible widgets of the active page read: a list of {@code {index, type, readings}}, {@code index}
+     * counting the widgets of the page from 1 and {@code readings} one table per source ({@code status},
+     * {@code kind}, {@code label}, {@code ratio}, {@code value}, {@code capacity}, {@code unit}, {@code severity}).
+     */
+    @LuaFunction(mainThread = true)
+    public List<Map<String, Object>> getEicasReadings(int x, int y) throws LuaException {
+        var screen = requireEicasScreen(x, y);
+        List<Map<String, Object>> result = new java.util.ArrayList<>();
+        if (!(table.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return result;
+        var data = eicasData(screen);
+        var slots = screen.slots();
+        var sample = com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasSampling.build(data, slots.width(),
+                slots.height(), screen.owner().systemSources(serverLevel, serverLevel.getGameTime()),
+                com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasSampling.Cas.NO_COMPUTER);
+        for (int index = 0; index < sample.readings().size(); index++) {
+            var readings = sample.readings().get(index);
+            if (readings.isEmpty()) continue;
+            Map<String, Object> entry = new java.util.LinkedHashMap<>();
+            entry.put("index", index + 1);
+            entry.put("type", data.page().widgets().get(index).type());
+            entry.put("readings", readings.stream()
+                    .map(com.radaeli.aeronauticsflybyinstruments.systems.eicas.EicasLua::reading).toList());
+            result.add(entry);
+        }
+        return result;
+    }
 
     @LuaFunction(mainThread = true)
     public List<Map<String, Object>> getFmsWaypoints(int column, int row) throws LuaException {
@@ -903,6 +1013,13 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     public void dialChanged(int column, int row, int value, int maxSteps) {
         for (var computer : computers) {
             computer.queueEvent(DIAL_EVENT, computer.getAttachmentName(), column, row, value, maxSteps);
+        }
+    }
+
+    @Override
+    public void eicasPageChanged(int column, int row, int page, String cause) {
+        for (var computer : computers) {
+            computer.queueEvent(EICAS_PAGE_EVENT, computer.getAttachmentName(), column, row, page, cause);
         }
     }
 }

@@ -41,7 +41,7 @@ public final class CreativeTabSections {
             new Section("warnings", List.of(ModBlocks.LAMP_MODULE, ModBlocks.LAMP_MODULE_2X1, ModBlocks.BUZZER_MODULE,
                     ModBlocks.AURAL_WARNING_MODULE)),
             new Section("controls", List.of(ModBlocks.SWITCH_MODULE, ModBlocks.BUTTON_MODULE, ModBlocks.DIAL_MODULE,
-                    ModBlocks.GAUGE_MODULE)));
+                    ModBlocks.GAUGE_MODULE, ModBlocks.EICAS_SCREEN_TILE_MODULE)));
 
     private CreativeTabSections() {}
 }

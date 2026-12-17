@@ -35,6 +35,13 @@ public final class LampModuleItem extends Item {
                     context.getHorizontalDirection(),
                     com.radaeli.aeronauticsflybyinstruments.panel.ModuleVariantStacks.read(context.getItemInHand(), type));
             if (!placed) return InteractionResult.FAIL;
+            if (com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.isEicasTile(type)) {
+                table.adoptEicasLayout(column, row,
+                        context.getItemInHand().get(com.radaeli.aeronauticsflybyinstruments.block.ModBlocks.EICAS_LAYOUT.get()));
+                // A fused screen faces the player who placed its last tile.
+                com.radaeli.aeronauticsflybyinstruments.panel.EicasPanel.faceScreenOf(table, column, row,
+                        context.getHorizontalDirection());
+            }
             context.getItemInHand().consume(1, context.getPlayer());
             context.getPlayer().getInventory().setChanged();
             context.getPlayer().containerMenu.broadcastChanges();
