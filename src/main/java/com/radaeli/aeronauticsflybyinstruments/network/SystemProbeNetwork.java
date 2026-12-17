@@ -36,7 +36,20 @@ public final class SystemProbeNetwork {
         var reading = probe.reading();
         return new SystemProbeScreenPayload(probe.getBlockPos(), config.label(), probe.label(), config.mode().id(),
                 config.cautionPercent(), config.warningPercent(), config.inverted(), reading.status().id(),
-                reading.kind().id(), reading.amount(), reading.capacity(), probe.severity(), probe.outputPower());
+                reading.kind().id(), reading.amount(), reading.capacity(), probe.severity(), probe.outputPower(),
+                config.filter().stream().map(Object::toString).collect(java.util.stream.Collectors.joining(",")));
+    }
+
+    /** Known item ids only (no air), at most nine: whatever a client sends, the filter stays valid. */
+    static java.util.List<net.minecraft.resources.ResourceLocation> parseFilter(String text) {
+        java.util.List<net.minecraft.resources.ResourceLocation> result = new java.util.ArrayList<>();
+        for (String part : text.split(",")) {
+            var id = net.minecraft.resources.ResourceLocation.tryParse(part.trim());
+            if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)
+                    || net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id) == net.minecraft.world.item.Items.AIR) continue;
+            result.add(id);
+        }
+        return SystemProbeConfig.normalizeFilter(result);
     }
 
     private static void handle(SystemProbeActionPayload payload, Player player) {
@@ -47,6 +60,7 @@ public final class SystemProbeNetwork {
         switch (payload.action()) {
             case "label" -> probe.applyConfig(config.withLabel(payload.text()));
             case "mode" -> probe.applyConfig(config.withMode(SystemProbeConfig.Mode.byId(payload.text())));
+            case "filter" -> probe.applyConfig(config.withFilter(parseFilter(payload.text())));
             case "thresholds" -> probe.applyConfig(config.withThresholds(payload.first(), payload.second()));
             case "inverted" -> probe.applyConfig(config.withInverted(payload.first() != 0));
             case "refresh" -> { }

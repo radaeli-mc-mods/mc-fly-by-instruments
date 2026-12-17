@@ -136,4 +136,48 @@ class SystemProbeLogicTest {
         assertEquals("Aux", missing.label());
         assertEquals(SystemSource.NO_TARGET, missing.status());
     }
+
+    @Test
+    void itemsFillIsTheShareOfSlotsTheWantedStacksTake() {
+        // 4 slots: a full 64-stack, half of a 16-stack item, one empty slot, one skipped by the filter (count 0).
+        var totals = SystemProbeReading.Totals.ofItems(4, new long[] {64, 8, 0, 0}, new int[] {64, 16, 1, 1});
+        assertEquals(150, totals.amount());
+        assertEquals(400, totals.capacity());
+        var reading = SystemProbeReading.resolve(SystemProbeConfig.Mode.ITEMS, null, null, totals, 5);
+        assertEquals(SystemProbeReading.Kind.ITEMS, reading.kind());
+        assertEquals(0.375, reading.ratio(), 1e-9);
+        assertEquals(1.5, reading.displayAmount(), 1e-9);
+        assertEquals(4.0, reading.displayCapacity(), 1e-9);
+    }
+
+    @Test
+    void autoModeNeverReadsItemsAndAnInventoryWithoutSlotsIsNoTarget() {
+        var totals = SystemProbeReading.Totals.ofItems(4, new long[] {64, 0, 0, 0}, new int[] {64, 1, 1, 1});
+        assertFalse(SystemProbeReading.resolve(SystemProbeConfig.Mode.AUTO, null, null, totals, 0).ok());
+        var none = SystemProbeReading.Totals.ofItems(0, new long[0], new int[0]);
+        assertFalse(SystemProbeReading.resolve(SystemProbeConfig.Mode.ITEMS, null, null, none, 0).ok());
+    }
+
+    @Test
+    void theFilterKeepsNineDistinctItemsAndSurvivesSaving() {
+        var ids = new java.util.ArrayList<net.minecraft.resources.ResourceLocation>();
+        for (int index = 0; index < 12; index++) ids.add(net.minecraft.resources.ResourceLocation.parse("minecraft:item_" + (index % 10)));
+        var config = SystemProbeConfig.DEFAULT.withMode(SystemProbeConfig.Mode.ITEMS).withFilter(ids);
+        assertEquals(9, config.filter().size());
+        assertEquals(config, SystemProbeConfig.load(config.save()));
+        assertEquals("Cargo", config.effectiveLabel(SystemProbeReading.Kind.NONE));
+        assertEquals(config.filter(), config.withLabel("Hold").filter(), "other edits keep the filter");
+        assertTrue(SystemProbeConfig.load(SystemProbeConfig.DEFAULT.save()).filter().isEmpty());
+    }
+
+    @Test
+    void itemProbesFeedTheGaugesInSlotsButNoFluidAlert() {
+        var reading = SystemProbeReading.resolve(SystemProbeConfig.Mode.ITEMS, null, null,
+                SystemProbeReading.Totals.ofItems(2, new long[] {32, 0}, new int[] {64, 1}), 0);
+        var source = SystemSource.probe(0, 0, 0, reading, SystemProbeConfig.DEFAULT.withMode(SystemProbeConfig.Mode.ITEMS));
+        assertEquals(SystemSource.ITEMS, source.kind());
+        assertEquals("slots", source.unit());
+        assertEquals(0.5, source.value(), 1e-9);
+        assertNull(source.channel());
+    }
 }

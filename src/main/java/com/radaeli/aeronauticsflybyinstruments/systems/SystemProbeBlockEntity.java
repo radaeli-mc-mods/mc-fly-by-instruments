@@ -15,6 +15,10 @@ import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
@@ -47,6 +51,9 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
     public static final String ENERGY_RATIO = "system.energy_ratio";
     public static final String ENERGY_STORED = "system.energy_stored";
     public static final String ENERGY_CAPACITY = "system.energy_capacity";
+    public static final String ITEMS_RATIO = "system.items_ratio";
+    public static final String ITEMS_AMOUNT = "system.items_amount";
+    public static final String ITEMS_CAPACITY = "system.items_capacity";
     public static final String SEVERITY = "system.probe_severity";
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -110,8 +117,8 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
         SystemProbeReading updated;
         try {
             updated = level instanceof ServerLevel server
-                    ? caches(server).read(level, config.mode(), now)
-                    : read(level, targetPos(), facing(), config.mode(), now);
+                    ? caches(server).read(level, config, now)
+                    : read(level, targetPos(), facing(), config, now);
             loggedFailure = false;
         } catch (RuntimeException exception) {
             if (!loggedFailure) {
@@ -153,33 +160,71 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
                 || Math.round(previous.ratio() * 100) != Math.round(updated.ratio() * 100);
     }
 
-    /** Sums every tank (or energy store) of the block at {@code target}, seen from {@code side}. */
-    public static SystemProbeReading read(Level level, BlockPos target, Direction side, SystemProbeConfig.Mode mode,
+    /** Sums every tank (or energy store, or item slot) of the block at {@code target}, seen from {@code side}. */
+    public static SystemProbeReading read(Level level, BlockPos target, Direction side, SystemProbeConfig config,
                                           long now) {
-        return read(level.hasChunkAt(target), mode, now,
+        boolean items = config.mode() == SystemProbeConfig.Mode.ITEMS;
+        return read(level.hasChunkAt(target), config.mode(), now,
                 () -> either(level.getCapability(Capabilities.FluidHandler.BLOCK, target, side),
                         () -> level.getCapability(Capabilities.FluidHandler.BLOCK, target, null)),
                 () -> either(level.getCapability(Capabilities.EnergyStorage.BLOCK, target, side),
-                        () -> level.getCapability(Capabilities.EnergyStorage.BLOCK, target, null)));
+                        () -> level.getCapability(Capabilities.EnergyStorage.BLOCK, target, null)),
+                items ? () -> either(level.getCapability(Capabilities.ItemHandler.BLOCK, target, side),
+                        () -> level.getCapability(Capabilities.ItemHandler.BLOCK, target, null)) : () -> null,
+                config.filter());
+    }
+
+    static SystemProbeReading read(boolean loaded, SystemProbeConfig.Mode mode, long now,
+                                   Supplier<IFluidHandler> fluidHandler, Supplier<IEnergyStorage> energyStorage) {
+        return read(loaded, mode, now, fluidHandler, energyStorage, () -> null, List.of());
     }
 
     /** The reading from the capabilities found: the face toward the probe first, then the block's unsided one. */
     static SystemProbeReading read(boolean loaded, SystemProbeConfig.Mode mode, long now,
-                                   Supplier<IFluidHandler> fluidHandler, Supplier<IEnergyStorage> energyStorage) {
+                                   Supplier<IFluidHandler> fluidHandler, Supplier<IEnergyStorage> energyStorage,
+                                   Supplier<IItemHandler> itemHandler,
+                                   List<net.minecraft.resources.ResourceLocation> filter) {
         if (!loaded) return new SystemProbeReading(SystemProbeReading.Status.UNAVAILABLE,
                 SystemProbeReading.Kind.NONE, 0, 0, now);
         SystemProbeReading.Totals fluid = null;
         SystemProbeReading.Totals energy = null;
-        if (mode != SystemProbeConfig.Mode.ENERGY) {
-            IFluidHandler handler = fluidHandler.get();
-            if (handler != null) fluid = fluidTotals(handler);
+        SystemProbeReading.Totals items = null;
+        if (mode == SystemProbeConfig.Mode.ITEMS) {
+            IItemHandler handler = itemHandler.get();
+            if (handler != null) items = itemTotals(handler, wantedItems(filter));
+        } else {
+            if (mode != SystemProbeConfig.Mode.ENERGY) {
+                IFluidHandler handler = fluidHandler.get();
+                if (handler != null) fluid = fluidTotals(handler);
+            }
+            if (mode != SystemProbeConfig.Mode.FLUID) {
+                IEnergyStorage storage = energyStorage.get();
+                if (storage != null) energy = new SystemProbeReading.Totals(Math.max(0, storage.getEnergyStored()),
+                        Math.max(0, storage.getMaxEnergyStored()));
+            }
         }
-        if (mode != SystemProbeConfig.Mode.FLUID) {
-            IEnergyStorage storage = energyStorage.get();
-            if (storage != null) energy = new SystemProbeReading.Totals(Math.max(0, storage.getEnergyStored()),
-                    Math.max(0, storage.getMaxEnergyStored()));
+        return SystemProbeReading.resolve(mode, fluid, energy, items, now);
+    }
+
+    /** The items the filter names (unknown ids are skipped); empty means every item counts. */
+    static java.util.Set<Item> wantedItems(List<net.minecraft.resources.ResourceLocation> filter) {
+        java.util.Set<Item> wanted = new java.util.HashSet<>();
+        for (var id : filter) BuiltInRegistries.ITEM.getOptional(id).ifPresent(wanted::add);
+        return wanted;
+    }
+
+    /** Every slot of the inventory, so a Create Vault asked through any of its blocks counts the whole vault. */
+    static SystemProbeReading.Totals itemTotals(IItemHandler handler, java.util.Set<Item> wanted) {
+        int slots = Math.max(0, handler.getSlots());
+        long[] counts = new long[slots];
+        int[] limits = new int[slots];
+        for (int slot = 0; slot < slots; slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.isEmpty() || !wanted.isEmpty() && !wanted.contains(stack.getItem())) continue;
+            counts[slot] = stack.getCount();
+            limits[slot] = Math.max(1, Math.min(stack.getMaxStackSize(), handler.getSlotLimit(slot)));
         }
-        return SystemProbeReading.resolve(mode, fluid, energy, now);
+        return SystemProbeReading.Totals.ofItems(slots, counts, limits);
     }
 
     private static <T> T either(T first, Supplier<T> fallback) {
@@ -194,7 +239,9 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
                     BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, server, target, side),
                     BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, server, target, null),
                     BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, target, side),
-                    BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, target, null));
+                    BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, target, null),
+                    BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, server, target, side),
+                    BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, server, target, null));
         }
         return caches;
     }
@@ -204,11 +251,14 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
                                 BlockCapabilityCache<IFluidHandler, Direction> fluidSided,
                                 BlockCapabilityCache<IFluidHandler, Direction> fluidAny,
                                 BlockCapabilityCache<IEnergyStorage, Direction> energySided,
-                                BlockCapabilityCache<IEnergyStorage, Direction> energyAny) {
-        SystemProbeReading read(Level level, SystemProbeConfig.Mode mode, long now) {
-            return SystemProbeBlockEntity.read(level.hasChunkAt(target), mode, now,
+                                BlockCapabilityCache<IEnergyStorage, Direction> energyAny,
+                                BlockCapabilityCache<IItemHandler, Direction> itemSided,
+                                BlockCapabilityCache<IItemHandler, Direction> itemAny) {
+        SystemProbeReading read(Level level, SystemProbeConfig config, long now) {
+            return SystemProbeBlockEntity.read(level.hasChunkAt(target), config.mode(), now,
                     () -> either(fluidSided.getCapability(), fluidAny::getCapability),
-                    () -> either(energySided.getCapability(), energyAny::getCapability));
+                    () -> either(energySided.getCapability(), energyAny::getCapability),
+                    () -> either(itemSided.getCapability(), itemAny::getCapability), config.filter());
         }
     }
 
@@ -236,6 +286,10 @@ public final class SystemProbeBlockEntity extends WireNodeBlockEntity implements
         result.add(channel(ENERGY_RATIO, energy, reading.ratio(), "ratio", time, metadata));
         result.add(channel(ENERGY_STORED, energy, reading.amount(), "FE", time, metadata));
         result.add(channel(ENERGY_CAPACITY, energy, reading.capacity(), "FE", time, metadata));
+        boolean items = reading.ok() && reading.kind() == SystemProbeReading.Kind.ITEMS;
+        result.add(channel(ITEMS_RATIO, items, reading.ratio(), "ratio", time, metadata));
+        result.add(channel(ITEMS_AMOUNT, items, reading.displayAmount(), "slots", time, metadata));
+        result.add(channel(ITEMS_CAPACITY, items, reading.displayCapacity(), "slots", time, metadata));
         result.add(new AvionicsDataChannel<>(SEVERITY, reading.ok()
                 ? SensorReading.valid(severity(), "severity", time)
                 : SensorReading.<Integer>unavailable("severity", time), metadata));

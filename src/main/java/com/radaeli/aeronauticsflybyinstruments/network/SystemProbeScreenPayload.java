@@ -14,12 +14,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param label          the player's label ({@code ""} for the default)
  * @param effectiveLabel what the alert is called now
  * @param status         {@code ok}, {@code no_target} or {@code unavailable}
- * @param kind           {@code fluid}, {@code energy} or {@code none}
+ * @param kind           {@code fluid}, {@code energy}, {@code items} or {@code none}
  * @param severity       0, 2 or 3 by the probe's own thresholds
+ * @param filter         the item ids the items mode counts, joined by commas (empty: every item)
  */
 public record SystemProbeScreenPayload(BlockPos position, String label, String effectiveLabel, String mode,
                                        int caution, int warning, boolean inverted, String status, String kind,
-                                       long amount, long capacity, int severity, int redstone)
+                                       long amount, long capacity, int severity, int redstone,
+                                       String filter)
         implements CustomPacketPayload {
     public static final Type<SystemProbeScreenPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             AeronauticsFlyByInstruments.MOD_ID, "system_probe_screen"));
@@ -38,16 +40,22 @@ public record SystemProbeScreenPayload(BlockPos position, String label, String e
                 ByteBufCodecs.VAR_LONG.encode(buf, p.capacity);
                 ByteBufCodecs.VAR_INT.encode(buf, p.severity);
                 ByteBufCodecs.VAR_INT.encode(buf, p.redstone);
+                ByteBufCodecs.STRING_UTF8.encode(buf, p.filter);
             },
             buf -> new SystemProbeScreenPayload(BlockPos.STREAM_CODEC.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.VAR_LONG.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf)));
 
     public SystemProbeScreenPayload {
         position = position.immutable();
+    }
+
+    public java.util.List<String> filterIds() {
+        return filter.isEmpty() ? java.util.List.of() : java.util.List.of(filter.split(","));
     }
 
     public double ratio() {
