@@ -23,10 +23,14 @@ import java.util.List;
  * @param status    {@link NavDisplayFeed.Status} ordinal
  * @param mode      {@link NavDisplayData.Mode} ordinal
  * @param waypoints the selected one first, then the nearest (at most {@link NavDisplayFeed#MAX_WAYPOINTS})
+ * @param terrain   the terrain map packed in one number: bit 0 on, bits 1-2 the {@link NavDisplayFeed.TerrainSource}
+ *                  ordinal, bits 3-4 the {@link NavDisplayFeed.TerrainAlert} ordinal ({@link #terrain(boolean,
+ *                  NavDisplayFeed.TerrainSource, NavDisplayFeed.TerrainAlert)})
  */
 public record NavDisplayPayload(BlockPos position, int column, int row, int status, int mode, boolean northUp,
                                 int range, int cdiScale, float heading, List<Waypoint> waypoints, float course,
-                                float crossTrack, float groundSpeed, float eta) implements CustomPacketPayload {
+                                float crossTrack, float groundSpeed, float eta, int terrain)
+        implements CustomPacketPayload {
     public static final Type<NavDisplayPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             AeronauticsFlyByInstruments.MOD_ID, "nav_display"));
 
@@ -58,6 +62,7 @@ public record NavDisplayPayload(BlockPos position, int column, int row, int stat
                 ByteBufCodecs.FLOAT.encode(buf, payload.crossTrack);
                 ByteBufCodecs.FLOAT.encode(buf, payload.groundSpeed);
                 ByteBufCodecs.FLOAT.encode(buf, payload.eta);
+                ByteBufCodecs.VAR_INT.encode(buf, payload.terrain);
             },
             buf -> {
                 BlockPos position = BlockPos.STREAM_CODEC.decode(buf);
@@ -78,7 +83,8 @@ public record NavDisplayPayload(BlockPos position, int column, int row, int stat
                 }
                 return new NavDisplayPayload(position, column, row, status, mode, northUp, range, cdiScale, heading,
                         waypoints, ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
-                        ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf));
+                        ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
+                        ByteBufCodecs.VAR_INT.decode(buf));
             });
 
     public NavDisplayPayload {
@@ -95,8 +101,19 @@ public record NavDisplayPayload(BlockPos position, int column, int row, int stat
         return new NavDisplayPayload(position, column, row, sample.status().ordinal(), sample.mode().ordinal(),
                 sample.northUp(), sample.range(), sample.cdiScale(), (float) sample.heading(), waypoints,
                 (float) sample.course(), (float) sample.crossTrack(), (float) sample.groundSpeed(),
-                (float) sample.eta());
+                (float) sample.eta(), terrain(sample.terrain(), sample.terrainSource(), sample.terrainAlert()));
     }
+
+    /** Packs the terrain map's state into {@link #terrain}. */
+    public static int terrain(boolean on, NavDisplayFeed.TerrainSource source, NavDisplayFeed.TerrainAlert alert) {
+        return (on ? 1 : 0) | source.ordinal() << 1 | alert.ordinal() << 3;
+    }
+
+    public boolean terrainOn() { return (terrain & 1) != 0; }
+
+    public NavDisplayFeed.TerrainSource terrainSource() { return NavDisplayFeed.TerrainSource.of(terrain >> 1 & 3); }
+
+    public NavDisplayFeed.TerrainAlert terrainAlert() { return NavDisplayFeed.TerrainAlert.of(terrain >> 3 & 3); }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

@@ -1225,6 +1225,15 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         });
     }
 
+    /** Turns the terrain map (TAWS) of the display at this origin cell on or off. */
+    public boolean setNavTerrain(int column, int row, boolean terrain) {
+        return changeNavModule(column, row, data -> {
+            if (data.terrain() == terrain) return false;
+            data.setTerrain(terrain);
+            return true;
+        });
+    }
+
     /** Applies a setting to the module at this origin cell; {@code change} says whether anything changed. */
     private boolean changeNavModule(int column, int row, java.util.function.Predicate<NavDisplayData> change) {
         var module = grid.at(column, row).filter(found -> PanelCoordinates.isNavDisplay(found.type()));

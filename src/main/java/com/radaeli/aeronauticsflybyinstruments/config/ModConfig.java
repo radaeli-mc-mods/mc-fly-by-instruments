@@ -16,6 +16,14 @@ public final class ModConfig {
     public static final ModConfigSpec.IntValue TERRAIN_SCANNER_MAX_RANGE = BUILDER
             .comment("Maximum Terrain Scanner range in blocks.")
             .defineInRange("terrainScannerMaxRange", 128, 1, 4096);
+    public static final ModConfigSpec.IntValue TERRAIN_SCANNER_MEMORY_TICKS = BUILDER
+            .comment("How long a Terrain Scanner remembers a contact its rotating rays saw, in ticks; 0 keeps only the",
+                    "latest scan.")
+            .defineInRange("terrainScannerMemoryTicks", 20, 0, 100);
+    public static final ModConfigSpec.IntValue TERRAIN_LOOKAHEAD_MAX_DISTANCE = BUILDER
+            .comment("Farthest the Avionics Computer looks along the flight path in the terrain heightmap, in blocks,",
+                    "when a front Terrain Scanner is on the network; 0 turns the look-ahead off.")
+            .defineInRange("terrainLookaheadMaxDistance", 256, 0, 1024);
     public static final ModConfigSpec.IntValue LAMP_LIGHT_LEVEL = BUILDER
             .comment("Block light emitted by a modular table with a fully lit lamp; 0 disables it.")
             .defineInRange("lampLightLevel", 5, 0, 15);

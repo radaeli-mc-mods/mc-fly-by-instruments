@@ -250,4 +250,54 @@ class NavDisplayFeedTest {
         assertEquals(1, sample.waypoints().size());
         assertThrows(UnsupportedOperationException.class, () -> sample.waypoints().clear());
     }
+
+    @Test
+    void terrainAlertsMapToTheMapsCautionAndWarning() {
+        assertEquals(NavDisplayFeed.TerrainAlert.NONE, NavDisplayFeed.terrainAlert(null, null));
+        assertEquals(NavDisplayFeed.TerrainAlert.CAUTION, NavDisplayFeed.terrainAlert(
+                reading(com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel.TERRAIN, true,
+                        com.radaeli.aeronauticsflybyinstruments.avionics.AlertSeverity.CAUTION), null));
+        assertEquals(NavDisplayFeed.TerrainAlert.WARNING, NavDisplayFeed.terrainAlert(
+                reading(com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel.TERRAIN, true,
+                        com.radaeli.aeronauticsflybyinstruments.avionics.AlertSeverity.WARNING), null));
+        assertEquals(NavDisplayFeed.TerrainAlert.WARNING, NavDisplayFeed.terrainAlert(null,
+                reading(com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel.PULL_UP, true,
+                        com.radaeli.aeronauticsflybyinstruments.avionics.AlertSeverity.WARNING)));
+        assertEquals(NavDisplayFeed.TerrainAlert.NONE, NavDisplayFeed.terrainAlert(
+                reading(com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel.TERRAIN, false,
+                        com.radaeli.aeronauticsflybyinstruments.avionics.AlertSeverity.WARNING), null));
+        assertEquals(NavDisplayFeed.TerrainAlert.WARNING,
+                NavDisplayFeed.TerrainAlert.CAUTION.or(NavDisplayFeed.TerrainAlert.WARNING));
+        assertEquals(NavDisplayFeed.TerrainSource.ADVANCED,
+                NavDisplayFeed.TerrainSource.ADVANCED.or(NavDisplayFeed.TerrainSource.BASIC));
+    }
+
+    @Test
+    void aTerrainChangeIsWorthAPacket() {
+        var base = NavDisplayFeed.resolve(true, List.of(unit(1, true, true, 0)), List.of(), null, false, SETTINGS);
+        assertFalse(base.terrain());
+        assertFalse(base.differsFrom(base.withTerrain(NavDisplayFeed.TerrainSource.NONE,
+                NavDisplayFeed.TerrainAlert.NONE)));
+        assertTrue(base.differsFrom(base.withTerrain(NavDisplayFeed.TerrainSource.BASIC,
+                NavDisplayFeed.TerrainAlert.NONE)));
+        assertTrue(base.differsFrom(base.withTerrain(NavDisplayFeed.TerrainSource.NONE,
+                NavDisplayFeed.TerrainAlert.CAUTION)));
+        var on = new NavDisplayData();
+        on.setTerrain(true);
+        assertTrue(base.differsFrom(base.withSettings(on)));
+        // The settings echo keeps the source and alert the network gave.
+        var withSource = base.withTerrain(NavDisplayFeed.TerrainSource.ADVANCED, NavDisplayFeed.TerrainAlert.WARNING)
+                .withSettings(on);
+        assertTrue(withSource.terrain());
+        assertEquals(NavDisplayFeed.TerrainSource.ADVANCED, withSource.terrainSource());
+        assertEquals(NavDisplayFeed.TerrainAlert.WARNING, withSource.terrainAlert());
+    }
+
+    private static com.radaeli.aeronauticsflybyinstruments.avionics.AlertReading reading(
+            com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel channel, boolean active,
+            com.radaeli.aeronauticsflybyinstruments.avionics.AlertSeverity severity) {
+        return new com.radaeli.aeronauticsflybyinstruments.avionics.AlertReading(channel,
+                active ? com.radaeli.aeronauticsflybyinstruments.avionics.AlertState.ACTIVE
+                        : com.radaeli.aeronauticsflybyinstruments.avionics.AlertState.INACTIVE, severity, 0);
+    }
 }

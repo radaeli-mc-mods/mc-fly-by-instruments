@@ -496,6 +496,35 @@ com os padrões):
 - Áudio: um `SoundEvent` por callout, hoje com sons vanilla provisórios; como
   gravar e instalar as vozes em [callout-audio.md](callout-audio.md).
 
+## Navigation Display: terreno (TAWS)
+
+A página `ARC` do Navigation Display (Heading Up ou North Up) pode mostrar o terreno
+sob o mapa, como o TAWS de um avião real, que usa uma base de dados de terreno em
+vez de radar. Aqui a base é o mapa de alturas (`MOTION_BLOCKING`) dos chunks que o
+cliente já tem carregados: nada é calculado no servidor nem enviado pela rede além
+de três bits por display.
+
+- **Requisito:** um Terrain Scanner na rede de cabos da aeronave da mesa. Sem
+  scanner, a opção fica desabilitada com uma dica; com o simples, o mapa sai com
+  metade da resolução (24 células por lado; 48 com o Advanced).
+- **Cores** pela folga em relação à altura da mesa: **vermelho** no nível ou acima,
+  **âmbar** a menos de 20 blocos abaixo, **verde** a menos de 50 abaixo (pontilhado
+  mais esparso); mais baixo que isso ou sem chunk carregado, sem cor. Cada célula
+  usa a coluna mais alta das amostras dentro dela (no máximo a cada 2 blocos), para
+  um pico estreito não sumir entre amostras.
+- O cliente refaz a grade 4 vezes por segundo só para displays com o terreno ligado
+  (ou em alerta), com um teto de 24 000 leituras por grade; entre uma grade e outra
+  o mapa só gira e desliza com a aeronave. Chunks não são carregados: o mapa cobre
+  o que está ao alcance de renderização.
+- **Escala 125** blocos (nova, a menor): escalas 125 / 250 / 500 / 1000 / 2000.
+- **Alerta:** com `TERRAIN` ou `PULL UP` ativos no Avionics Computer da rede e um
+  scanner presente, o display mostra o mapa mesmo desligado, vai para `ARC` na
+  escala 125 e pisca o bezel em vermelho. Isso é só visual: a página e a escala
+  salvas voltam quando o alerta acaba.
+- **Controles:** `Terreno (TAWS)` na tela do display; a ação `ND terrain (TAWS)` do
+  Pushbutton, que liga o terreno de todos os NDs do painel (ou desliga, se todos já
+  estão ligados); e `setNavTerrain` no CC:Tweaked.
+
 ## Create Display Link
 
 Um **Display Link** encostado na mesa escreve a navegação do **FMS** do painel
@@ -545,9 +574,10 @@ consistente com o grid e a orientação da base.
 | `getOutputs()` | Lista módulos, sinal recebido e estado ativo |
 | `getAttitudeDisplayMode(column, row)` | `auto`, `day` ou `night` do Attitude Indicator (2×2 ou 3×3) que cobre a célula; erro se não houver |
 | `setAttitudeDisplayMode(column, row, mode)` | Escolhe `auto`, `day` ou `night` (sem diferenciar maiúsculas); retorna `false` se já estava assim |
-| `getNavDisplay(column, row)` | Navigation Display (2×2 ou 3×3) que cobre a célula: `mode` (`rose`/`arc`), `range`, `orientation`, `cdiScale`, `display`, `status`, `fms` e, quando conhecidos, `heading`, `waypoint`, `distance`, `bearing`, `eta` (s), `crossTrack` (blocos, positivo à direita do `course`) e `groundSpeed`; leituras desconhecidas ficam fora da tabela; erro se não houver display |
+| `getNavDisplay(column, row)` | Navigation Display (2×2 ou 3×3) que cobre a célula: `mode` (`rose`/`arc`), `range`, `orientation`, `cdiScale`, `display`, `status`, `fms` e, quando conhecidos, `heading`, `waypoint`, `distance`, `bearing`, `eta` (s), `crossTrack` (blocos, positivo à direita do `course`) e `groundSpeed`; também `terrain` (boolean), `terrainSource` (`none`/`basic`/`advanced`) e `terrainAlert` (`none`/`caution`/`warning`); leituras desconhecidas ficam fora da tabela; erro se não houver display |
 | `setNavMode(column, row, mode)` | Escolhe `rose` ou `arc`; retorna `false` se já estava assim |
-| `setNavRange(column, row, blocks)` | Escolhe a escala do mapa: 250, 500, 1000 ou 2000 blocos; retorna `false` se já estava assim |
+| `setNavRange(column, row, blocks)` | Escolhe a escala do mapa: 125, 250, 500, 1000 ou 2000 blocos; retorna `false` se já estava assim |
+| `setNavTerrain(column, row, on)` | Liga ou desliga o mapa de terreno (TAWS); retorna `false` se já estava assim. Ligar sem scanner é aceito, mas nada aparece até haver um |
 | `setLampTestIntensity(column, row, level)` | Sobreposição visual temporária 0–15 para uma lâmpada 1×1 ou 2×1 |
 | `clearLampTestIntensity(column, row)` | Remove a sobreposição e restaura o estado do sinal/threshold |
 | `getFmsWaypoints(column, row)` | Lista waypoints com UUID, nome, dimensão, coordenadas e seleção |

@@ -117,5 +117,34 @@ class NavDisplayPayloadTest {
         assertEquals(fms, decoded.fmsLink().orElseThrow());
         assertEquals(2, decoded.choices().size());
         assertEquals("brass", decoded.variant());
+        assertFalse(decoded.terrainOn());
+        assertEquals(NavDisplayFeed.TerrainSource.NONE, decoded.terrainSource());
+    }
+
+    @Test
+    void theTerrainMapTravelsInTheFeedAndTheScreen() {
+        var sample = sample().withTerrain(NavDisplayFeed.TerrainSource.ADVANCED, NavDisplayFeed.TerrainAlert.WARNING);
+        var data = new NavDisplayData();
+        data.setTerrain(true);
+        sample = sample.withSettings(data);
+        var decoded = roundTrip(NavDisplayPayload.STREAM_CODEC, NavDisplayPayload.of(BlockPos.ZERO, 0, 0, sample));
+        assertTrue(decoded.terrainOn());
+        assertEquals(NavDisplayFeed.TerrainSource.ADVANCED, decoded.terrainSource());
+        assertEquals(NavDisplayFeed.TerrainAlert.WARNING, decoded.terrainAlert());
+        for (var source : NavDisplayFeed.TerrainSource.values()) {
+            for (var alert : NavDisplayFeed.TerrainAlert.values()) {
+                for (boolean on : new boolean[]{false, true}) {
+                    var packed = new NavDisplayPayload(BlockPos.ZERO, 0, 0, 0, 0, false, 500, 25, 0, List.of(), 0, 0,
+                            0, 0, NavDisplayPayload.terrain(on, source, alert));
+                    assertEquals(on, packed.terrainOn());
+                    assertEquals(source, packed.terrainSource());
+                    assertEquals(alert, packed.terrainAlert());
+                }
+            }
+        }
+        var screen = roundTrip(NavDisplayScreenPayload.STREAM_CODEC, NavDisplayNetwork.screen(BlockPos.ZERO, 0, 0, data,
+                UUID.randomUUID(), "andesite", sample, List.of()));
+        assertTrue(screen.terrainOn());
+        assertEquals(NavDisplayFeed.TerrainSource.ADVANCED, screen.terrainSource());
     }
 }

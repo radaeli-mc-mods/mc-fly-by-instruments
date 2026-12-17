@@ -465,7 +465,9 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
      * {@code orientation}, {@code cdiScale}, {@code display}) and what it reads now ({@code status}, {@code heading},
      * and with a selected FMS waypoint its {@code waypoint} name, {@code distance}, {@code eta} in seconds,
      * {@code crossTrack} in blocks, positive when right of the {@code course}, and {@code groundSpeed}). Readings
-     * that are unknown are left out of the table.
+     * that are unknown are left out of the table. The terrain map: {@code terrain} (on or off),
+     * {@code terrainSource} ({@code none}, {@code basic} or {@code advanced}) and {@code terrainAlert} ({@code none},
+     * {@code caution} or {@code warning}).
      */
     @LuaFunction(mainThread = true)
     public Map<String, Object> getNavDisplay(int column, int row) throws LuaException {
@@ -483,6 +485,9 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         result.put("orientation", data.orientation().id());
         result.put("cdiScale", data.cdiScale());
         result.put("display", data.displayMode().id());
+        result.put("terrain", data.terrain());
+        result.put("terrainSource", sample.terrainSource().name().toLowerCase(Locale.ROOT));
+        result.put("terrainAlert", sample.terrainAlert().name().toLowerCase(Locale.ROOT));
         result.put("status", sample.status().id());
         result.put("fms", sample.fms().id());
         if (sample.status() == com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayFeed.Status.OK) {
@@ -518,17 +523,30 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
         return table.setNavMode(column - 1, row - 1, resolved);
     }
 
-    /** Sets the map range of the Navigation Display covering this cell: 250, 500, 1000 or 2000 blocks. Returns whether it changed. */
+    /** Sets the map range of the Navigation Display covering this cell: 125, 250, 500, 1000 or 2000 blocks. Returns whether it changed. */
     @LuaFunction(mainThread = true)
     public boolean setNavRange(int column, int row, int blocks) throws LuaException {
         validateCell(column, row);
         if (!com.radaeli.aeronauticsflybyinstruments.panel.NavDisplayData.RANGES.contains(blocks)) {
-            throw new LuaException("Navigation range must be 250, 500, 1000, or 2000 blocks");
+            throw new LuaException("Navigation range must be 125, 250, 500, 1000, or 2000 blocks");
         }
         var current = table.navDisplayAt(column - 1, row - 1)
                 .orElseThrow(() -> new LuaException("There is no navigation display at that cell"));
         if (current.range() == blocks) return false;
         return table.setNavRange(column - 1, row - 1, blocks);
+    }
+
+    /**
+     * Turns the terrain map (TAWS) of the Navigation Display covering this cell on or off. It draws only with a
+     * Terrain Scanner on the aircraft's network. Returns whether it changed.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean setNavTerrain(int column, int row, boolean terrain) throws LuaException {
+        validateCell(column, row);
+        var current = table.navDisplayAt(column - 1, row - 1)
+                .orElseThrow(() -> new LuaException("There is no navigation display at that cell"));
+        if (current.terrain() == terrain) return false;
+        return table.setNavTerrain(column - 1, row - 1, terrain);
     }
 
     /**

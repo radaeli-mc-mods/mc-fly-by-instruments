@@ -34,6 +34,28 @@ final class NavDisplayMock {
                 crossTrack, 25, GROUND_SPEED, active.distance() / closing);
     }
 
+    /** The aircraft's altitude over the mock terrain. */
+    static final double ALTITUDE = 100;
+
+    /**
+     * Mock terrain around the sample flight: low ground (40) with a ridge across the course about 80 blocks ahead
+     * that rises above the aircraft, a lower hill off the right wing and a valley behind.
+     */
+    static int terrain(int x, int z) {
+        double ridge = Math.exp(-Math.pow((z - (Z - 85 + 0.15 * (x - X))) / 14.0, 2));
+        double peak = Math.exp(-Math.pow(Math.hypot(x - (X + 30), z - (Z - 95)) / 22.0, 2));
+        double hill = Math.exp(-Math.pow(Math.hypot(x - (X + 70), z - (Z - 20)) / 30.0, 2));
+        return (int) Math.round(40 + 48 * ridge + 30 * peak + 42 * hill);
+    }
+
+    /** {@link #sample} with the mock terrain under the map, and the alert frame when {@code alert}. */
+    static NavDisplayState withTerrain(NavDisplayState state, boolean alert) {
+        int reach = (int) Math.ceil(state.rangeBlocks() * 1.1) + 8;
+        var grid = com.radaeli.aeronauticsflybyinstruments.sensor.terrain.TerrainGrid.sample(NavDisplayMock::terrain,
+                X, Z, reach, NavTerrainClient.ADVANCED_CELLS, NavTerrainClient.MAX_READS);
+        return state.withTerrain(new NavTerrainView(grid, X, Z, ALTITUDE, alert, true));
+    }
+
     static NavDisplayState rose() {
         return sample(NavDisplayState.Mode.ROSE, false, 1000);
     }

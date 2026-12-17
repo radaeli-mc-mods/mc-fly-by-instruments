@@ -157,6 +157,8 @@ Haverá duas versões funcionais, orientadas para a frente segundo a orientaçã
 - **Scanner simples:** nove raycasts em cone frontal de abertura total fixa de 90°;
 - **Scanner avançado:** distribuição aproximadamente uniforme de 9 a 81 raycasts, com abertura total configurável de 30° a 180° (padrão 90°). A densidade cresce automaticamente com a área angular; o jogador não configura a contagem.
 
+**Atualização (2026-12-17, v0.6.0-beta.5):** os raios passam a girar entre scans (espiral intercalada no avançado, anel alternado no simples) e o scanner guarda os hits por um tempo curto (`terrainScannerMemoryTicks`, padrão 1 s), reprojetados com a pose atual. Em quatro scans o vão angular cai pela metade com o mesmo número de raycasts por scan. Um scanner frontal também liga o look-ahead do GPWS pelo heightmap dos chunks carregados, e qualquer scanner libera o mapa de terreno (TAWS) do Navigation Display. Ver [docs/terrain-scanner.md](docs/terrain-scanner.md).
+
 O scanner detectará como possíveis obstáculos:
 
 - terreno;

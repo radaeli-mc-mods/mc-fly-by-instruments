@@ -91,6 +91,20 @@ public final class PanelInputActions {
                                     nav.mode().toggled()));
                 }
             }
+            case ND_TERRAIN -> {
+                // Turns the terrain map of every Navigation Display of the panel on or off together: on unless all
+                // of them already show it.
+                boolean allOn = true;
+                for (var placed : panel.modules()) {
+                    if (!PanelCoordinates.isNavDisplay(placed.module().type())) continue;
+                    allOn &= placed.owner().navDisplayAt(placed.module().column(), placed.module().row())
+                            .map(NavDisplayData::terrain).orElse(true);
+                }
+                for (var placed : panel.modules()) {
+                    if (!PanelCoordinates.isNavDisplay(placed.module().type())) continue;
+                    placed.owner().setNavTerrain(placed.module().column(), placed.module().row(), !allOn);
+                }
+            }
             case REDSTONE_LINK_PULSE, LUA_INPUT -> { }
         }
     }
@@ -106,7 +120,7 @@ public final class PanelInputActions {
                 };
                 computer.setSensitivity(sensitivity);
             });
-            // Position 0 to 3 is the range 250, 500, 1000 or 2000 blocks on every Navigation Display of the panel.
+            // Position 0 to 4 is the range 125, 250, 500, 1000 or 2000 blocks on every Navigation Display of the panel.
             case ND_RANGE -> {
                 int range = NavDisplayData.RANGES.get(Math.clamp(data.dialValue(), 0, NavDisplayData.RANGES.size() - 1));
                 for (var placed : TablePanel.of(table).modules()) {

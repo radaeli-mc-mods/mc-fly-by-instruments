@@ -25,10 +25,11 @@ import java.util.List;
  * @param blocksPerDot   CDI sensitivity: blocks of cross-track per dot (10 / 25 / 50), five dots each side
  * @param groundSpeed    horizontal speed in blocks per second; NaN without a Velocity Sensor
  * @param etaSeconds     time to the active waypoint at the current ground speed; NaN when unknown or not closing
+ * @param terrain        the terrain map to draw under the arc, or null without one
  */
 record NavDisplayState(Status status, Mode mode, boolean northUp, int rangeBlocks, double heading,
                        List<Waypoint> waypoints, double course, double crossTrack, double blocksPerDot,
-                       double groundSpeed, double etaSeconds) {
+                       double groundSpeed, double etaSeconds, NavTerrainView terrain) {
     enum Status {
         /** Valid heading. */
         OK,
@@ -50,6 +51,29 @@ record NavDisplayState(Status status, Mode mode, boolean northUp, int rangeBlock
 
     NavDisplayState {
         waypoints = List.copyOf(waypoints);
+    }
+
+    /** A state without a terrain map. */
+    NavDisplayState(Status status, Mode mode, boolean northUp, int rangeBlocks, double heading,
+                    List<Waypoint> waypoints, double course, double crossTrack, double blocksPerDot,
+                    double groundSpeed, double etaSeconds) {
+        this(status, mode, northUp, rangeBlocks, heading, waypoints, course, crossTrack, blocksPerDot, groundSpeed,
+                etaSeconds, null);
+    }
+
+    /** This state drawing {@code view} under the map (null for none). */
+    NavDisplayState withTerrain(NavTerrainView view) {
+        return new NavDisplayState(status, mode, northUp, rangeBlocks, heading, waypoints, course, crossTrack,
+                blocksPerDot, groundSpeed, etaSeconds, view);
+    }
+
+    /**
+     * The terrain pop-up: with a terrain alert the display shows the heading-up map at {@code rangeBlocks}, whatever
+     * page the player left it on; the settings on the server stay as they were.
+     */
+    NavDisplayState poppedUp(int popUpRange) {
+        return new NavDisplayState(status, Mode.ARC, false, popUpRange, heading, waypoints, course, crossTrack,
+                blocksPerDot, groundSpeed, etaSeconds, terrain);
     }
 
     /** The selected waypoint, or null. */

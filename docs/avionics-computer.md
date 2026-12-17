@@ -91,6 +91,26 @@ elevado à frente continuam podendo alertar. Sem movimento horizontal, a
 comparação usa a altura do sensor; em descida vertical, mantém os contatos de
 solo como possíveis ameaças.
 
+### Look-ahead de terreno
+
+Os raios do scanner veem só 128 blocos à frente e ainda podem deixar passar algo
+fino entre eles. Com um scanner **frontal** válido na rede, o computador também
+caminha pelo mapa de alturas (`MOTION_BLOCKING`) dos chunks carregados ao longo da
+trajetória projetada, a partir da face desse scanner: até 24 s no ritmo atual,
+limitado a `terrainLookaheadMaxDistance` (padrão 256 blocos), um bloco por passo,
+num corredor de meia largura `2 + 0,1 × distância` blocos. A primeira coluna que
+chega à trajetória (com a mesma margem de um bloco de *Terreno e trajetória*) vira
+um contato à frente, que ameaça a trajetória e se aproxima na velocidade da
+aeronave; daí em diante valem os mesmos limites de tempo de `TERRAIN` e `PULL UP`.
+
+- Não carrega chunk: a busca para na primeira faixa do corredor com chunk não
+  carregado. Isso não marca a cobertura como parcial (o horizonte quase sempre
+  passa dos chunks carregados); o scanner continua sendo quem decide a cobertura.
+- Abaixo de 0,5 bloco/s não há trajetória e o look-ahead não roda.
+- O mapa de alturas não vê contraptions, tetos nem vãos sob arcos; para isso
+  continuam os raios do scanner, cujos contatos somam com o do look-ahead.
+- `terrainLookaheadMaxDistance = 0` desliga.
+
 As leituras brutas do scanner e suas saídas de redstone continuam incluindo o
 chão observado. `TOO LOW`, `SINK RATE` e o tempo até o solo usam suas próprias
 regras; esta filtragem não desativa a proteção de baixa altura ou descida.

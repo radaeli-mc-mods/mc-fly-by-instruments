@@ -99,6 +99,7 @@ public class TerrainScannerPeripheral implements IPeripheral, PeripheralEvents.T
             item.put("directionX", contact.directionX());
             item.put("directionY", contact.directionY());
             item.put("directionZ", contact.directionZ());
+            item.put("ageTicks", contact.ageTicks());
             contacts.add(Map.copyOf(item));
         }
         Map<String, Object> result = new HashMap<>();
