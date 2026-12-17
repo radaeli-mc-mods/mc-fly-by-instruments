@@ -108,7 +108,7 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
     @LuaFunction(mainThread = true)
     public Map<String, Object> getSystems() { return describeSystems(computer); }
 
-    /** Switches a systems alert group ({@code overstress}, {@code low_fluid}, {@code low_energy} or {@code all}). */
+    /** Switches a systems alert group ({@code overstress}, {@code low_fluid}, {@code low_energy}, {@code low_items} or {@code all}). */
     @LuaFunction(mainThread = true)
     public boolean setSystemInhibited(String alert, boolean inhibited) throws LuaException {
         if (alert != null && "all".equalsIgnoreCase(alert)) {

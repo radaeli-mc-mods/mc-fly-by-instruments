@@ -61,9 +61,10 @@ que podem ser inibidos de forma independente:
 | `overstress` | Stressometers | carga ≥ 90% | sobrecarga |
 | `low_fluid` | System Probes de fluido | limite caution do probe | limite warning do probe |
 | `low_energy` | System Probes de energia | limite caution do probe | limite warning do probe |
+| `low_items` | System Probes de inventário (modo Items) | limite caution do probe | limite warning do probe |
 
 Cada **nome** de probe vira um alerta próprio (`probe:<nome>`), agrupado em
-`low_fluid` ou `low_energy`; o grupo assume a pior severidade dos seus probes.
+`low_fluid`, `low_energy` ou `low_items`; o grupo assume a pior severidade dos seus probes.
 Um grupo sem fonte na rede fica `unavailable`; inibido, fica `inhibited` e não
 dispara nada.
 
@@ -76,7 +77,7 @@ ciclo da Wrench):
 | --- | --- | --- |
 | Systems warning (`system_warning`) | Algum alerta Systems em warning | Vermelho |
 | Systems caution (`system_caution`) | Algum alerta Systems em caution ou acima | Âmbar |
-| Grupo (`system:overstress`, `system:low_fluid`, `system:low_energy`) | O grupo ativo | Âmbar; vermelho em warning |
+| Grupo (`system:overstress`, `system:low_fluid`, `system:low_energy`, `system:low_items`) | O grupo ativo | Âmbar; vermelho em warning |
 | Probe (`probe:<nome>`) | O alerta daquele nome ativo | Âmbar; vermelho em warning |
 | GPWS e Systems (`all_warning`, `all_caution`) | Qualquer alerta GPWS ou Systems | Vermelho / Âmbar |
 
@@ -130,7 +131,7 @@ anexo e o mesmo snapshot dos getters.
 | --- | --- |
 | `getSystems()` | `{state, groups = {overstress = {state, severity}, ...}, alerts = {{id, label, group, severity}, ...}, sources = {...}}` |
 | `setSystemInhibited(grupo \| "all", bool)` | `true` se mudou |
-| `getSystemInhibited()` | `{overstress, low_fluid, low_energy}` |
+| `getSystemInhibited()` | `{overstress, low_fluid, low_energy, low_items}` |
 
 `state` é `none` (nenhuma fonte), `normal`, `caution` ou `warning`. O evento
 `system_alert_changed` traz `(anexo, id, severidadeAnterior, severidadeAtual)` a

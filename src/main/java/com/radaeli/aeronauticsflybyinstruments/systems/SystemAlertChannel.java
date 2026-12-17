@@ -14,7 +14,9 @@ public enum SystemAlertChannel {
     /** A System Probe reading a fluid crossed its thresholds. */
     LOW_FLUID("low_fluid"),
     /** A System Probe reading stored energy crossed its thresholds. */
-    LOW_ENERGY("low_energy");
+    LOW_ENERGY("low_energy"),
+    /** A System Probe reading an inventory (items mode) crossed its thresholds. */
+    LOW_ITEMS("low_items");
 
     public static final String PREFIX = "system.";
     /** Highest severity of every system alert. */
