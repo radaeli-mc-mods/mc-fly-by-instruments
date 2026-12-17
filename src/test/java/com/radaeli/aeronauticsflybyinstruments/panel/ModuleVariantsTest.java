@@ -43,6 +43,8 @@ class ModuleVariantsTest {
         assertEquals(List.of("default"), ids("vertical_speed_indicator"));
         assertEquals(List.of("default", "brass", "andesite"), ids("altimeter_2x2"));
         assertEquals(List.of("default", "brass", "andesite"), ids("vertical_speed_indicator_2x2"));
+        assertEquals(List.of("default"), ids("turn_coordinator"));
+        assertEquals(List.of("default", "brass", "andesite"), ids("turn_coordinator_2x2"));
     }
 
     @Test

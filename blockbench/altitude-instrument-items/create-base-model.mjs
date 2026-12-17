@@ -1,17 +1,21 @@
-// Bootstrap of the ITEM models of the Altimeter Module and the Vertical Speed Indicator (1x1 and 2x2): what the
+// Bootstrap of the ITEM models of the Altimeter Module, the Vertical Speed Indicator and the Turn Coordinator (1x1 and
+// 2x2): what the
 // player carries in the inventory, the hand and on the ground. The table models (flat housing, plate, desk wedge in
 // ../altimeter-module-1x1, ../altimeter-module-2x2 and the VSI folders) stay what the Modular Table renders; their
 // lens is blank because the screen is drawn in game, so as items they read as two identical dark squares.
 // These are pocket gauges in the language of the Attitude Indicator item (../attitude-indicator-item): industrial
 // iron case, brass bezel, dark lens, but with the dial PAINTED, so each instrument reads at 16 px:
 //   - altimeter: tick ring, a long brass hand at 12 and a short one at ~8, parchment counter drum at ~4:30;
-//   - VSI: one brass needle near the zero at 9 o'clock, parchment climb / descent arrows in the scale gap at 3.
+//   - VSI: one brass needle near the zero at 9 o'clock, parchment climb / descent arrows in the scale gap at 3;
+//   - Turn Coordinator: level miniature aircraft from behind over the inclinometer tube with its dark ball.
 // Size reads by silhouette: the 1x1 is ROUND (octagonal iron case and bezel), the 2x2 SQUARE with rivets.
 // Lies flat: rests on Y 0, centred on X/Z 8, face up (north = low Z = top of the inventory icon).
-// Writes altimeter_item, altimeter_2x2_item, vertical_speed_indicator_item, vertical_speed_indicator_2x2_item
-// (.bbmodel). Refine in Blockbench afterwards; do NOT rerun over a refined source.
-//   node blockbench/altitude-instrument-items/create-base-model.mjs
+// Writes altimeter_item, altimeter_2x2_item, vertical_speed_indicator_item, vertical_speed_indicator_2x2_item,
+// turn_coordinator_item, turn_coordinator_2x2_item (.bbmodel). Refine in Blockbench afterwards; do NOT rerun over a refined source.
+//   node blockbench/altitude-instrument-items/create-base-model.mjs [model ...]   (names given: only those)
 import { texture, face, cube, group, writeProject, canvas, blit, checkMap, PALETTE } from '../_tools/bbtools.mjs';
+
+const ONLY = process.argv.slice(2);
 
 // --- Dials (10 x 10 lens). '.' = lens corner: bezel ring on the round gauge, rivet on the square one. ----------
 // Lens ramp L..Q with the light from the north-west and one blue glint (guide §8.3); marks in parchment (I J K)
@@ -40,6 +44,21 @@ export const DIALS = {
     'XMMMMMMJML',
     'NMMMMMMMML',
     '.NMXJJXLL.',
+  ],
+  // Turn Coordinator (2026-12-17): the miniature aircraft seen from behind, level (parchment wings, brass hub and
+  // fin), grey level marks at 9 and 3 and standard-rate marks under them, and the inclinometer tube below with its
+  // two grey reference wires and the dark ball centred.
+  turn_coordinator: [
+    '.QONNNNNN.',
+    'OYNNNNNNNN',
+    'NNMMMMMMMN',
+    'NMMM87MMMM',
+    'XMKK65KKMX',
+    'NMMMMMMMMM',
+    'XMMMMMMMMX',
+    'NVVXLLXVVL',
+    'NMMMMMMMML',
+    '.NMMNNMLL.',
   ],
 };
 
@@ -127,6 +146,7 @@ function slabs(rowsOf, z0) {
 }
 
 function model(name, shapeName, dialKey) {
+  if (ONLY.length && !ONLY.includes(name)) return;
   const { case: caseRows, caseZ, bezel, bezelZ } = SHAPES[shapeName];
   const [cu, cv] = UV[`${shapeName}Case`], [bu, bv] = UV[`${shapeName}Bezel`];
   const caseCubes = slabs(caseRows, caseZ).map((s, i) => cube(`case_${i}`, [s.x0, 0, s.z0], [s.x1, 2, s.z1], {
@@ -160,4 +180,6 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('altitude-instrument-items/c
   model('altimeter_2x2_item', 'square', 'altimeter');
   model('vertical_speed_indicator_item', 'round', 'vertical_speed_indicator');
   model('vertical_speed_indicator_2x2_item', 'square', 'vertical_speed_indicator');
+  model('turn_coordinator_item', 'round', 'turn_coordinator');
+  model('turn_coordinator_2x2_item', 'square', 'turn_coordinator');
 }

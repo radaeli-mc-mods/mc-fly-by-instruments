@@ -81,6 +81,54 @@ class TablePeripheralTest {
     }
 
     @Test
+    void theTurnCoordinatorIsReadAndItsStandardRateSetFromLua() throws Exception {
+        var table = table();
+        var peripheral = ComputerCraftIntegration.peripheral(table);
+        assertThrows(LuaException.class, () -> peripheral.getTurnCoordinator(1, 1), "Nothing there yet");
+        assertTrue(table.placeSpanning(
+                com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.TURN_COORDINATOR_2X2, 0, 0, 2, 2, null));
+        var info = peripheral.getTurnCoordinator(2, 2);
+        assertEquals(3.0, info.get("standardRate"));
+        assertEquals("auto", info.get("display"));
+        assertEquals("no_data", info.get("status"));
+        assertFalse(info.containsKey("turnRate"));
+        assertFalse(info.containsKey("wingAngle"));
+        assertTrue(peripheral.setStandardRate(2, 1, 4.5), "Any covered cell");
+        assertFalse(peripheral.setStandardRate(1, 1, 4.5), "Already 4.5");
+        assertTrue(peripheral.setStandardRate(1, 1, 2.6), "Snapped to 2.5");
+        assertEquals(2.5, peripheral.getTurnCoordinator(1, 1).get("standardRate"));
+        assertThrows(LuaException.class, () -> peripheral.setStandardRate(1, 1, 9));
+        assertThrows(LuaException.class, () -> peripheral.setStandardRate(1, 1, Double.NaN));
+        assertThrows(LuaException.class, () -> peripheral.setStandardRate(3, 3, 3), "Outside the 2x2");
+        assertNotNull(TablePeripheral.class.getMethod("getTurnCoordinator", int.class, int.class)
+                .getAnnotation(dan200.computercraft.api.lua.LuaFunction.class));
+        assertNotNull(TablePeripheral.class.getMethod("setStandardRate", int.class, int.class, double.class)
+                .getAnnotation(dan200.computercraft.api.lua.LuaFunction.class));
+    }
+
+    @Test
+    void theTurnCoordinatorDescriptionDerivesTheDialFromTheReadings() {
+        var data = new com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorData();
+        var link = com.radaeli.aeronauticsflybyinstruments.panel.AttitudeIndicatorFeed.Link.OK;
+        var status = com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorFeed.Status.values();
+        var ok = TablePeripheral.describeTurnCoordinator(data,
+                new com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorFeed.Sample(
+                        status[0], link, 3.0, 7.5, 3.0));
+        assertEquals("ok", ok.get("status"));
+        assertEquals(3.0, ok.get("turnRate"));
+        assertEquals(7.5, ok.get("slip"));
+        assertEquals(20.0, ok.get("wingAngle"));
+        assertEquals(-0.5, ok.get("ball"));
+        var degraded = TablePeripheral.describeTurnCoordinator(data,
+                new com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorFeed.Sample(
+                        status[1], link, Double.NaN, -15, 3.0));
+        assertEquals("degraded", degraded.get("status"));
+        assertFalse(degraded.containsKey("turnRate"));
+        assertFalse(degraded.containsKey("wingAngle"));
+        assertEquals(1.0, degraded.get("ball"));
+    }
+
+    @Test
     void navDisplayIsReadAndSetFromLua() throws Exception {
         var table = table();
         var peripheral = ComputerCraftIntegration.peripheral(table);

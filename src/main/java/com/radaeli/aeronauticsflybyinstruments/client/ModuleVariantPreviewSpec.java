@@ -69,7 +69,8 @@ final class ModuleVariantPreviewSpec {
     static List<Toggle> toggles(String type) {
         if (isLamp(type)) return List.of(Toggle.POWER, Toggle.LAMP_COLOR);
         if (PanelInputData.SWITCH.equals(type) || PanelInputData.BUTTON.equals(type)) return List.of(Toggle.POWER);
-        if (PanelCoordinates.isDisplayInstrument(type) || PanelCoordinates.isAltitudeModule(type)) {
+        if (PanelCoordinates.isDisplayInstrument(type) || PanelCoordinates.isAltitudeModule(type)
+                || PanelCoordinates.isTurnCoordinator(type)) {
             return List.of(Toggle.ATTITUDE_SHAPE);
         }
         return List.of();
@@ -98,9 +99,11 @@ final class ModuleVariantPreviewSpec {
                     : new Bounds(1, 0, 1, 15, 3, 15);
             case PanelCoordinates.ATTITUDE_INDICATOR_3X3 -> wedge ? new Bounds(1, 0, 1, 15, 12, 16)
                     : new Bounds(1, 0, 1, 15, 3, 15);
-            case PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2 -> wedge
+            case PanelCoordinates.ALTIMETER_2X2, PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2,
+                    PanelCoordinates.TURN_COORDINATOR_2X2 -> wedge
                     ? new Bounds(3, 0, 3, 13, 12, 14) : new Bounds(3, 0, 3, 13, 3, 13);
-            case PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR -> wedge
+            case PanelCoordinates.ALTIMETER, PanelCoordinates.VERTICAL_SPEED_INDICATOR,
+                    PanelCoordinates.TURN_COORDINATOR -> wedge
                     ? new Bounds(6, 0, 6, 10, 5, 10) : new Bounds(6, 0, 6, 10, 2, 10);
             default -> new Bounds(4, 0, 4, 12, 4, 12);
         };
@@ -112,6 +115,15 @@ final class ModuleVariantPreviewSpec {
         return new AltitudeDisplayState(AltitudeDisplayState.Status.OK, 140 + 10 * Math.sin(seconds * 0.4), vs,
                 AltitudeDisplayState.Reference.SEA, 300, AltitudeDisplayState.Alert.OFF,
                 AltitudeDisplayState.Unit.BLOCKS_PER_SECOND);
+    }
+
+    /** Demo reading of the Turn Coordinator: a slow turn to the right and back, the ball swinging a little. */
+    static TurnCoordinatorDisplayState turnDemo(double seconds) {
+        double turn = 3.5 * Math.sin(seconds * 0.5);
+        double slip = 4 * Math.sin(seconds * 0.5 + 0.8);
+        return new TurnCoordinatorDisplayState(TurnCoordinatorDisplayState.Status.OK,
+                com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath.wingAngle(turn, 3),
+                com.radaeli.aeronauticsflybyinstruments.panel.TurnCoordinatorMath.ballOffset(slip), turn);
     }
 
     // --- Demo values -----------------------------------------------------------------------

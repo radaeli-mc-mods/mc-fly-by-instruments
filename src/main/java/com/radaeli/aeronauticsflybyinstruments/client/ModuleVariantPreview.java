@@ -122,6 +122,13 @@ final class ModuleVariantPreview {
                         AltitudeDisplayRenderer.Lens.of(type, state.wedge), ModuleVariantPreviewSpec.altitudeDemo(seconds),
                         0, false);
             }
+            case PanelCoordinates.TURN_COORDINATOR, PanelCoordinates.TURN_COORDINATOR_2X2 -> {
+                item(ModularTableRenderer.turnStack(type, state.wedge, variant), poses,
+                        buffers.getBuffer(Sheets.solidBlockSheet()));
+                TurnCoordinatorDisplayRenderer.render(poses, buffers,
+                        TurnCoordinatorDisplayRenderer.Lens.of(PanelCoordinates.isTurnCoordinator2x2(type), state.wedge),
+                        ModuleVariantPreviewSpec.turnDemo(seconds), 0);
+            }
             case PanelInputData.SWITCH -> {
                 standalone(variant, state.on ? ModuleVariantModels.SWITCH_ON : ModuleVariantModels.SWITCH_OFF, poses,
                         buffers);

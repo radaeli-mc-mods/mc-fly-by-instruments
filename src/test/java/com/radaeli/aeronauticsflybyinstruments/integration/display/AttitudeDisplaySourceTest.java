@@ -89,6 +89,44 @@ class AttitudeDisplaySourceTest {
     }
 
     @Test
+    void theTurnRateAndTheSlipShowTheirSide() {
+        var turning = new AttitudeReading(AttitudeReading.Status.VALID, 0, 0, 90, 2.54, 0, 3.2, 70, NOW);
+        var other = new AttitudeReading(AttitudeReading.Status.VALID, 0, 0, 90, -1.0, 0, -4.6, 70, NOW);
+        var level = new AttitudeReading(AttitudeReading.Status.VALID, 0, 0, 90, 0.01, 0, 0.2, 70, NOW);
+        assertEquals(List.of("TURN R2.5"), EN.lines(AttitudeDisplaySource.format(turning, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.TURN_RATE, false, 1)));
+        assertEquals(List.of("TURN L1.0"), EN.lines(AttitudeDisplaySource.format(other, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.TURN_RATE, false, 1)));
+        assertEquals(List.of("TURN 0.0"), EN.lines(AttitudeDisplaySource.format(level, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.TURN_RATE, false, 1)));
+        // A positive slip (force to the right) puts the ball on the left.
+        assertEquals(List.of("SLIP L3"), EN.lines(AttitudeDisplaySource.format(turning, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.SLIP, false, 1)));
+        assertEquals(List.of("SLIP R5"), EN.lines(AttitudeDisplaySource.format(other, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.SLIP, false, 1)));
+        assertEquals(List.of("SLIP 0"), EN.lines(AttitudeDisplaySource.format(level, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.SLIP, false, 1)));
+        assertEquals(List.of("R2.5"), EN.lines(AttitudeDisplaySource.format(turning, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.TURN_RATE, true, 1)));
+        assertEquals(List.of("L3"), EN.lines(AttitudeDisplaySource.format(turning, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.SLIP, true, 1)));
+    }
+
+    @Test
+    void aDegradedUnitBlanksTheTurnRateButKeepsTheSlip() {
+        var degraded = new AttitudeReading(AttitudeReading.Status.DEGRADED, 85, 0, 90, 0, 0, 6.0, 70, NOW);
+        assertEquals(List.of("TURN ---"), EN.lines(AttitudeDisplaySource.format(degraded, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.TURN_RATE, false, 1)));
+        assertEquals(List.of("SLIP L6"), EN.lines(AttitudeDisplaySource.format(degraded, OPERATING, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.SLIP, false, 1)));
+        var lost = new SensorAvailability(false, NOW);
+        assertEquals(List.of("TURN INOP"), EN.lines(AttitudeDisplaySource.format(degraded, lost, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.TURN_RATE, false, 1)));
+        assertEquals(List.of("SLIP INOP"), EN.lines(AttitudeDisplaySource.format(degraded, lost, NOW, MAX_AGE,
+                AttitudeDisplaySource.Content.SLIP, false, 1)));
+    }
+
+    @Test
     void aReadingWithoutAnAltitudeShowsDashesAndALostSensorShowsInop() {
         var old = reading(AttitudeReading.Status.VALID, 1, 2, 3);
         assertEquals(List.of("ALT ---"), EN.lines(AttitudeDisplaySource.format(old, OPERATING, NOW, MAX_AGE,

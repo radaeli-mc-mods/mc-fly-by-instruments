@@ -82,6 +82,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     private final Map<Integer, AltitudeAlert> altitudeAlerts = new HashMap<>();
     /** The phase each Altimeter Module's alert has reached at its last sample. Server only, not saved. */
     private final Map<Integer, AltitudeAlert.Phase> altitudePhases = new HashMap<>();
+    /** Settings of each Turn Coordinator, by origin cell; created on first use. */
+    private final Map<Integer, TurnCoordinatorData> turnModules = new HashMap<>();
+    /** What each Turn Coordinator's clients were last told, and when (game time). Server only, not saved. */
+    private final Map<Integer, SentTurn> turnSent = new HashMap<>();
     /** What each Attitude Indicator's clients were last told, and when (game time). Server only, not saved. */
     private final Map<Integer, SentAttitude> attitudeSent = new HashMap<>();
     private final Map<java.util.UUID, FmsSignalSnapshot> fmsSignals = new HashMap<>();
@@ -375,6 +379,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         altitudeSent.clear();
         altitudeAlerts.clear();
         altitudePhases.clear();
+        turnModules.clear();
+        turnSent.clear();
         attitudeSent.clear();
         navSent.clear();
         fmsSignals.clear();
@@ -1286,6 +1292,87 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 .noneMatch(module -> cellKey(module.column(), module.row()) == key));
     }
 
+    // --- Turn Coordinator -------------------------------------------------------------------------
+
+    private record SentTurn(TurnCoordinatorFeed.Sample sample, long gameTime) {}
+
+    /** Settings of the Turn Coordinator at this origin cell (a copy), or empty. */
+    public java.util.Optional<TurnCoordinatorData> turnCoordinatorAt(int column, int row) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isTurnCoordinator(found.type()));
+        if (module.isEmpty()) return java.util.Optional.empty();
+        var found = module.orElseThrow();
+        return java.util.Optional.of(turnModules.computeIfAbsent(cellKey(found.column(), found.row()),
+                ignored -> new TurnCoordinatorData()).copy());
+    }
+
+    /** Sets the standard rate (degrees per second, snapped to its step); false for a rate out of range. */
+    public boolean setTurnStandardRate(int column, int row, double rate) {
+        if (!TurnCoordinatorData.validStandardRate(rate)) return false;
+        return changeTurnCoordinator(column, row, data -> data.setStandardRate(rate));
+    }
+
+    public boolean setTurnDisplayMode(int column, int row, AttitudeIndicatorData.DisplayMode mode) {
+        return changeTurnCoordinator(column, row, data -> {
+            if (data.displayMode() == mode) return false;
+            data.setDisplayMode(mode);
+            return true;
+        });
+    }
+
+    /** Applies a setting to the module at this origin cell; false when there is no Turn Coordinator there. */
+    private boolean changeTurnCoordinator(int column, int row, java.util.function.Predicate<TurnCoordinatorData> change) {
+        var module = grid.at(column, row).filter(found -> PanelCoordinates.isTurnCoordinator(found.type()));
+        if (module.isEmpty()) return false;
+        var found = module.orElseThrow();
+        var data = turnModules.computeIfAbsent(cellKey(found.column(), found.row()),
+                ignored -> new TurnCoordinatorData());
+        var before = data.copy();
+        change.test(data);
+        if (data.equals(before)) return true;
+        setChanged();
+        syncClient();
+        turnSent.remove(cellKey(found.column(), found.row()));
+        return true;
+    }
+
+    /** The feed of the Turn Coordinator at this origin cell as of now; server only. */
+    public TurnCoordinatorFeed.Sample turnCoordinatorSample(int column, int row) {
+        var data = turnCoordinatorAt(column, row);
+        if (data.isEmpty() || !(level instanceof ServerLevel serverLevel)) {
+            return TurnCoordinatorFeed.Sample.DISCONNECTED;
+        }
+        var source = connectedSource(serverLevel, TablePanel.of(this));
+        return TurnCoordinatorSampler.sample(serverLevel, this, source, data.get(), serverLevel.getGameTime());
+    }
+
+    /** Samples every Turn Coordinator of this table and tells the players watching it what changed. */
+    private void sampleTurnCoordinators(ServerLevel serverLevel, long now) {
+        var instruments = grid.modules().stream()
+                .filter(module -> PanelCoordinates.isTurnCoordinator(module.type())).toList();
+        if (instruments.isEmpty()) {
+            turnSent.clear();
+            return;
+        }
+        if (Math.floorMod(now + worldPosition.asLong(), (long) ATTITUDE_SAMPLE_TICKS) != 0) return;
+        var source = connectedSource(serverLevel, TablePanel.of(this));
+        for (var module : instruments) {
+            int key = cellKey(module.column(), module.row());
+            var settings = turnModules.computeIfAbsent(key, ignored -> new TurnCoordinatorData());
+            var sample = TurnCoordinatorSampler.sample(serverLevel, this, source, settings, now);
+            var last = turnSent.get(key);
+            if (last != null && !sample.differsFrom(last.sample()) && now - last.gameTime() < ATTITUDE_HEARTBEAT_TICKS) {
+                continue;
+            }
+            turnSent.put(key, new SentTurn(sample, now));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(serverLevel,
+                    new net.minecraft.world.level.ChunkPos(worldPosition),
+                    com.radaeli.aeronauticsflybyinstruments.network.TurnCoordinatorDisplayPayload.of(worldPosition,
+                            module.column(), module.row(), sample));
+        }
+        turnSent.keySet().removeIf(key -> instruments.stream()
+                .noneMatch(module -> cellKey(module.column(), module.row()) == key));
+    }
+
     // --- Altimeter Module and Vertical Speed Indicator ------------------------------------------
 
     private record SentAltitude(AltitudeModuleFeed.Sample sample, long gameTime) {}
@@ -1629,6 +1716,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         table.sampleAttitudeIndicators(level, now);
         table.sampleNavDisplays(level, now);
         table.sampleAltitudeModules(level, now);
+        table.sampleTurnCoordinators(level, now);
         table.sampleGauges(level, now, false);
         table.tickInputModules(now);
         var panel = TablePanel.of(table);
@@ -1905,6 +1993,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 altitudeAlerts.remove(cellKey(module.column(), module.row()));
                 altitudePhases.remove(cellKey(module.column(), module.row()));
             }
+            if (PanelCoordinates.isTurnCoordinator(module.type())) {
+                turnModules.remove(cellKey(module.column(), module.row()));
+                turnSent.remove(cellKey(module.column(), module.row()));
+            }
             if (module.type().equals(GAUGE)) {
                 gaugeSources.remove(cellKey(module.column(), module.row()));
                 gaugeDisplays.remove(cellKey(module.column(), module.row()));
@@ -1983,6 +2075,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 var data = altitudeModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("AltitudeData", data.save());
             }
+            if (PanelCoordinates.isTurnCoordinator(module.type())) {
+                var data = turnModules.get(cellKey(module.column(), module.row()));
+                if (data != null) entry.put("TurnData", data.save());
+            }
             if (module.type().equals(GAUGE)) {
                 String source = gaugeSources.get(cellKey(module.column(), module.row()));
                 if (source != null) entry.putString("GaugeSource", source);
@@ -2021,6 +2117,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         navModules.clear();
         auralModules.clear();
         altitudeModules.clear();
+        turnModules.clear();
         gaugeSources.clear();
         lampLinkData.clear();
         lampLinkPowers.clear();
@@ -2053,8 +2150,12 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             boolean validAltitude = PanelCoordinates.isAltitudeModule(type)
                     && (width == altitudeSize.width() && height == altitudeSize.height()
                     || width == altitudeSize.height() && height == altitudeSize.width());
+            var turnSize = ModuleRotation.baseSize(type);
+            boolean validTurn = PanelCoordinates.isTurnCoordinator(type)
+                    && (width == turnSize.width() && height == turnSize.height()
+                    || width == turnSize.height() && height == turnSize.width());
             if (validLamp || validLamp2x1 || validBuzzer || validFms || validAttitude || validNav || validInput
-                    || validGauge || validAural || validAltitude) {
+                    || validGauge || validAural || validAltitude || validTurn) {
                 String channel = entry.contains("Channel", Tag.TAG_STRING) ? entry.getString("Channel") : "test";
                 double threshold = entry.contains("Threshold", Tag.TAG_DOUBLE) ? entry.getDouble("Threshold") : 0.5;
                 String outputSource = entry.contains("OutputSource", Tag.TAG_STRING)
@@ -2108,6 +2209,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     } else if (restored && validAltitude && entry.contains("AltitudeData", Tag.TAG_COMPOUND)) {
                         altitudeModules.put(cellKey(column, row), AltitudeModuleData.load(
                                 entry.getCompound("AltitudeData"), AltitudeModuleData.Kind.ofType(type)));
+                    } else if (restored && validTurn && entry.contains("TurnData", Tag.TAG_COMPOUND)) {
+                        turnModules.put(cellKey(column, row), TurnCoordinatorData.load(entry.getCompound("TurnData")));
                     } else if (restored && validGauge) {
                         String source = entry.getString("GaugeSource");
                         if (!source.isEmpty() && GaugeModuleLogic.validKey(source)) {

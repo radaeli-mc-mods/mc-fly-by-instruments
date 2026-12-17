@@ -1,4 +1,5 @@
-// Finish variants (brass, andesite) of the Altimeter Module 2x2 and the Vertical Speed Indicator 2x2 (desk wedge, wall
+// Finish variants (brass, andesite) of the Altimeter Module 2x2, the Vertical Speed Indicator 2x2 and the Turn
+// Coordinator 2x2 (desk wedge, wall
 // plate) and their 2x2 pocket-gauge items (../../altitude-instrument-items). Same rule as the Attitude Indicator / Navigation Display 2x2: painted iron onto the
 // finish ramp, brass accents onto the finish rim, wood planks in the lid, screen back and housing back. The dark lens
 // (with its brass index) and the alert LED (off and lit) are functional and stay. No industrial finish: the default is
@@ -14,6 +15,7 @@ const MODULES = [
   { texture: 'altimeter_2x2_module_alert', models: ['altimeter_2x2_desk_alert', 'altimeter_2x2_wall_alert'] },
   { texture: 'vertical_speed_indicator_2x2_module',
     models: ['vertical_speed_indicator_2x2_desk', 'vertical_speed_indicator_2x2_wall'] },
+  { texture: 'turn_coordinator_2x2_module', models: ['turn_coordinator_2x2_desk', 'turn_coordinator_2x2_wall'] },
 ];
 for (const finish of FINISH_IDS) {
   for (const { texture, models } of MODULES) {
@@ -29,7 +31,8 @@ for (const finish of FINISH_IDS) {
   // Items: the iron case and brass bezel onto the finish; the painted dial (lens) stays. Only the square 2x2 item has
   // finishes; the round 1x1 item shares the atlas but has no variants.
   for (const [texture, model] of [['altimeter_item', 'altimeter_2x2_item'],
-    ['vertical_speed_indicator_item', 'vertical_speed_indicator_2x2_item']]) {
+    ['vertical_speed_indicator_item', 'vertical_speed_indicator_2x2_item'],
+    ['turn_coordinator_item', 'turn_coordinator_2x2_item']]) {
     const img = readTexture(texture);
     iron(img, finish, [LENS.round, LENS.square]);
     checkPalette(`${finish}/${texture}`, img);

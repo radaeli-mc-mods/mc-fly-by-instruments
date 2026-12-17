@@ -56,6 +56,13 @@ class ModuleRotationTest {
         assertEquals(new ModuleRotation.Size(1, 1), ModuleRotation.baseSize(PanelCoordinates.VERTICAL_SPEED_INDICATOR));
     }
 
+    @Test void theTurnCoordinatorIsOneByOneAndItsTwoByTwoTwoByTwo() {
+        assertTrue(ModuleRotation.TYPES.contains(PanelCoordinates.TURN_COORDINATOR));
+        assertTrue(ModuleRotation.TYPES.contains(PanelCoordinates.TURN_COORDINATOR_2X2));
+        assertEquals(new ModuleRotation.Size(1, 1), ModuleRotation.baseSize(PanelCoordinates.TURN_COORDINATOR));
+        assertEquals(new ModuleRotation.Size(2, 2), ModuleRotation.baseSize(PanelCoordinates.TURN_COORDINATOR_2X2));
+    }
+
     @Test void configuringAModuleKeepsItsRotation() {
         var table = table();
         assertTrue(place(table, "buzzer", 3));

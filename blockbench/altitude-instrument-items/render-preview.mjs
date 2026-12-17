@@ -8,7 +8,8 @@ const save = (name, model, view) => {
   writeFileSync(new URL(name, import.meta.url), toPng(render(modelQuads({ model }), view)));
   console.log(`Wrote blockbench/altitude-instrument-items/${name}.`);
 };
-const MODELS = ['altimeter_item', 'vertical_speed_indicator_item', 'altimeter_2x2_item', 'vertical_speed_indicator_2x2_item'];
+const MODELS = ['altimeter_item', 'vertical_speed_indicator_item', 'altimeter_2x2_item', 'vertical_speed_indicator_2x2_item',
+  'turn_coordinator_item', 'turn_coordinator_2x2_item'];
 for (const model of MODELS) {
   save(`${model}-top.png`, model, { yaw: 180, pitch: 90, scale: 256 });
   save(`${model}-3q.png`, model, { yaw: 180, pitch: 55, scale: 256 });

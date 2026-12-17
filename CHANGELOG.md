@@ -5,6 +5,12 @@ All notable changes to Aeronautics: Fly by Instruments are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Added the craftable **Turn Coordinator** in 1×1 and 2×2, a table instrument that reads the nearest Attitude Reference Unit: a miniature aircraft banks with the turn rate and meets its L / R mark at a standard rate you set (3°/s by default), a ball shows the slip, and the 2×2 adds a digital rate readout, with Day / Night / Auto and CC:Tweaked access. The Attitude Reference Unit now smooths its turn rate and slip, so Display Links, CC:Tweaked and the wire channels read them steadier (and a little later), and Display Links can show the turn rate and the slip.
+
 ## [0.6.0-beta.3] - 2026-12-16
 
 ### Added

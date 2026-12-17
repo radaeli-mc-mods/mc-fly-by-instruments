@@ -175,6 +175,13 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (hitModule != null && PanelCoordinates.isTurnCoordinator(hitModule.module().type())) {
+            if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+                com.radaeli.aeronauticsflybyinstruments.network.TurnCoordinatorNetwork.open(serverPlayer,
+                        hitModule.owner(), hitModule.module().column(), hitModule.module().row());
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean alerting = hitModule != null && (ModularTableBlockEntity.isLampModule(hitModule.module())
                 || hitModule.module().type().equals("buzzer"))
                 && hitModule.owner().isModuleActive(hitModule.module());
@@ -309,6 +316,10 @@ public class ModularTableBaseBlock extends Block implements EntityBlock, Avionic
                     new ItemStack(ModBlocks.ALTIMETER_2X2_MODULE.get());
             case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.VERTICAL_SPEED_INDICATOR_2X2 ->
                     new ItemStack(ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.TURN_COORDINATOR ->
+                    new ItemStack(ModBlocks.TURN_COORDINATOR_MODULE.get());
+            case com.radaeli.aeronauticsflybyinstruments.panel.PanelCoordinates.TURN_COORDINATOR_2X2 ->
+                    new ItemStack(ModBlocks.TURN_COORDINATOR_2X2_MODULE.get());
             case PanelInputData.SWITCH -> new ItemStack(ModBlocks.SWITCH_MODULE.get());
             case PanelInputData.BUTTON -> new ItemStack(ModBlocks.BUTTON_MODULE.get());
             case PanelInputData.DIAL -> new ItemStack(ModBlocks.DIAL_MODULE.get());

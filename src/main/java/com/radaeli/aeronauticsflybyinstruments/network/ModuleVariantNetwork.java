@@ -55,6 +55,8 @@ public final class ModuleVariantNetwork {
             NavDisplayNetwork.open(player, owner, column, row);
         } else if (PanelCoordinates.isAltitudeModule(type)) {
             AltitudeModuleNetwork.open(player, owner, column, row);
+        } else if (PanelCoordinates.isTurnCoordinator(type)) {
+            TurnCoordinatorNetwork.open(player, owner, column, row);
         } else if (type.equals(ModularTableBlockEntity.GAUGE)) {
             GaugeNetwork.open(player, owner, column, row);
         } else {
