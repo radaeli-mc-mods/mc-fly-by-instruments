@@ -22,6 +22,7 @@ import com.radaeli.ruilib.ui.UiTheme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -121,6 +122,7 @@ final class HudView {
             case HudPanel.Buttons buttons -> "b" + buttons.labels().size();
             case HudPanel.Note ignored -> "n";
             case HudPanel.Link link -> "k" + link.label();
+            case HudPanel.Slots slots -> "o" + slots.label() + slots.count();
             case HudPanel.Field field -> "f" + field.placeholder();
             case HudPanel.Scrolled scrolled -> {
                 StringBuilder rows = new StringBuilder("l").append(scrolled.shown())
@@ -193,6 +195,11 @@ final class HudView {
                 var frequency = new LinkLine(link);
                 updaters.add((next, f) -> frequency.set((HudPanel.Link) next));
                 yield frequency;
+            }
+            case HudPanel.Slots slots -> {
+                var row = new SlotsLine(slots);
+                updaters.add((next, f) -> row.set((HudPanel.Slots) next));
+                yield row;
             }
             case HudPanel.Scrolled scrolled -> scrollList(scrolled, font, kept);
         };
@@ -276,6 +283,10 @@ final class HudView {
                     && section.box.bounds().contains(mouseX, mouseY)) {
                 return ((HudPanel.Section) line).info();
             }
+            if (component instanceof SlotsLine slots) {
+                String hint = slots.hintAt(mouseX, mouseY);
+                if (hint != null) return hint.isEmpty() ? null : hint;
+            }
             if (component instanceof LinkLine link) {
                 // Over a slot the line says nothing of its own: the item names itself.
                 String hint = link.hintAt(mouseX, mouseY);
@@ -306,6 +317,7 @@ final class HudView {
             case HudPanel.Row row -> b.x() + font.width(fit(font, row.label(), b.width() / 2)) + 2;
             case HudPanel.Field field -> b.x() + font.width(fit(font, field.label(), b.width() / 3)) + 2;
             case HudPanel.Link link -> b.x() + font.width(fit(font, link.label(), b.width() / 3)) + 2;
+            case HudPanel.Slots slots -> b.x() + font.width(fit(font, slots.label(), b.width() / 3)) + 2;
             default -> b.right() + 2;
         };
     }
@@ -509,6 +521,19 @@ final class HudView {
             UiPaint.radio(context, new Bounds(left, y, Radio.INDICATOR, Radio.INDICATOR), spec.selected(), hover,
                     spec.enabled(), focus);
             int labelLeft = left + Radio.INDICATOR + 4;
+            if (spec.button() != null) {
+                Bounds button = buttonBounds(font);
+                boolean over = spec.enabled() && button.contains(context.mouseX(), context.mouseY());
+                int edge = spec.buttonActive() ? FbiTheme.BRASS_BRIGHT : over ? palette.text() : palette.divider();
+                int fill = spec.buttonActive() ? withAlpha(FbiTheme.BRASS, over ? 0xB0 : 0x80)
+                        : over ? withAlpha(palette.buttonHover(), 0xC0) : withAlpha(palette.buttonHover(), 0x50);
+                g.fill(button.x(), button.y(), button.right(), button.bottom(), edge);
+                g.fill(button.x() + 1, button.y() + 1, button.right() - 1, button.bottom() - 1, fill);
+                g.drawString(font, spec.button(), button.x() + 4, button.y() + 2,
+                        spec.buttonActive() ? palette.text() : palette.mutedText(), false);
+                g.drawString(font, fit(font, spec.label(), button.x() - labelLeft - 6), labelLeft, y, color, false);
+                return;
+            }
             // The note never takes more than half the row, and the label gets what the note leaves.
             String note = fit(font, spec.note(), (right - labelLeft) / 2);
             int noteWidth = font.width(note);
@@ -522,6 +547,12 @@ final class HudView {
                     && y < bounds().y() + ROW - 1;
         }
 
+        /** The button at the right end of the row: its text and 4 px of air on each side. */
+        private Bounds buttonBounds(Font font) {
+            int width = font.width(spec.button()) + 8;
+            return new Bounds(bounds().right() - width, bounds().y() - 1, width, ROW);
+        }
+
         private boolean run(Runnable action) {
             if (!spec.enabled() || action == null) return false;
             activated.run();
@@ -532,6 +563,9 @@ final class HudView {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (!over(mouseX, mouseY)) return false;
+            if (spec.button() != null && buttonBounds(net.minecraft.client.Minecraft.getInstance().font).contains(mouseX, mouseY)) {
+                return button == 0 && run(spec.buttonAction());
+            }
             return button == 0 ? run(spec.action()) : button == 1 && run(spec.secondary());
         }
 
@@ -591,6 +625,79 @@ final class HudView {
                 Bounds box = input.bounds();
                 context.graphics().drawString(font, fit(font, spec.placeholder(), box.width() - 8), box.x() + 4, y,
                         palette().disabled(), false);
+            }
+        }
+    }
+
+    /** A row of ghost slots (see {@link HudPanel.Slots}), after the label; shift-click on the inventory fills them. */
+    private final class SlotsLine extends UiContainer implements com.radaeli.ruilib.ui.QuickFillTarget {
+        HudPanel.Slots spec;
+        private final List<ItemSlot> slots = new ArrayList<>();
+        /** True while the screen's own values are being shown, which is not the player editing. */
+        private boolean syncing;
+
+        SlotsLine(HudPanel.Slots spec) {
+            this.spec = spec;
+            for (int index = 0; index < spec.count(); index++) {
+                ItemSlot slot = new ItemSlot(index < spec.stacks().size() ? spec.stacks().get(index) : ItemStack.EMPTY);
+                slot.setOnItemChanged(ignored -> changed());
+                slots.add(slot);
+                add(slot);
+            }
+        }
+
+        private void changed() {
+            if (syncing) return;
+            activated.run();
+            List<ItemStack> stacks = new ArrayList<>();
+            for (ItemSlot slot : slots) if (!slot.itemStack().isEmpty()) stacks.add(slot.itemStack());
+            spec.change().accept(stacks);
+        }
+
+        void set(HudPanel.Slots next) {
+            spec = next;
+            syncing = true;
+            for (int index = 0; index < slots.size(); index++) {
+                slots.get(index).setItemStack(index < next.stacks().size() ? next.stacks().get(index) : ItemStack.EMPTY);
+            }
+            syncing = false;
+        }
+
+        String hintAt(double x, double y) {
+            for (ItemSlot slot : slots) {
+                if (slot.bounds().contains(x, y)) return slot.itemStack().isEmpty() ? spec.hint() : "";
+            }
+            return null;
+        }
+
+        @Override public List<ItemSlot> quickFillSlots() { return slots; }
+
+        /** Fills the first empty slot with an item the row does not hold yet. */
+        @Override
+        public boolean quickFill(ItemStack stack) {
+            if (!isEnabled() || stack.isEmpty()) return false;
+            for (ItemSlot slot : slots) if (ItemStack.isSameItem(slot.itemStack(), stack)) return false;
+            for (ItemSlot slot : slots) {
+                if (slot.itemStack().isEmpty()) {
+                    slot.setItemStack(stack);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        protected UiSize measureIntrinsic(Font font, UiTheme theme, int maxWidth, int maxHeight) {
+            return new UiSize(maxWidth, SLOTS_LINE);
+        }
+
+        @Override
+        protected void layoutChildren(Font font, UiTheme theme) {
+            int gap = 1;
+            int left = bounds().x() + (bounds().width() - (slots.size() * SLOT + (slots.size() - 1) * gap)) / 2;
+            for (int index = 0; index < slots.size(); index++) {
+                slots.get(index).layout(font, theme,
+                        new Bounds(left + index * (SLOT + gap), bounds().y(), SLOT, SLOT));
             }
         }
     }

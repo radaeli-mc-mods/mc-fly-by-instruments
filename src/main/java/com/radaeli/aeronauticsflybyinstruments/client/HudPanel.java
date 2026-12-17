@@ -24,6 +24,8 @@ public final class HudPanel {
     public static final int ROW = 11;
     /** Item slot: a 16 px icon with one pixel of frame on each side. */
     public static final int SLOT = 18;
+    /** A row of ghost slots and the air under it, before the line that follows. */
+    static final int SLOTS_LINE = SLOT + 5;
     /** Create's red and blue, behind the two slots of a Redstone Link frequency. */
     static final int FIRST_FREQUENCY_COLOR = 0xFF9E3434, SECOND_FREQUENCY_COLOR = 0xFF344D9E;
     /** Between the two frequency slots. */
@@ -46,13 +48,24 @@ public final class HudPanel {
 
     public static UiPalette palette() { return FbiTheme.PALETTE; }
 
-    sealed interface Line permits Header, Highlight, Section, Row, Choice, Stepper, Buttons, Note, Link, Field, Scrolled {}
+    sealed interface Line permits Header, Highlight, Section, Row, Choice, Stepper, Buttons, Note, Link, Slots, Field, Scrolled {}
     record Header(String title, String meta) implements Line {}
     record Highlight(String text, int color) implements Line {}
     record Section(String title, String info) implements Line {}
     record Row(String label, String value, int color, Runnable action) implements Line {}
+    /**
+     * {@code button}, when set, is a small button at the right of the row (a filter to open, say) that runs
+     * {@code buttonAction}; {@code buttonActive} draws it lit, so the player sees something is set behind it.
+     */
     record Choice(String label, String note, boolean selected, boolean enabled, Runnable action,
-                  Runnable secondary) implements Line {}
+                  Runnable secondary, String button, boolean buttonActive, Runnable buttonAction) implements Line {
+        Choice(String label, String note, boolean selected, boolean enabled, Runnable action, Runnable secondary) {
+            this(label, note, selected, enabled, action, secondary, null, false, null);
+        }
+    }
+    /** A row of ghost item slots, {@code count} of them; {@code change} hears the whole row after each edit. */
+    record Slots(String label, List<ItemStack> stacks, int count, String hint,
+                 Consumer<List<ItemStack>> change) implements Line {}
     record Stepper(String label, String value, Runnable minus, Runnable plus) implements Line {}
     record Buttons(List<String> labels, List<Runnable> actions) implements Line {}
     record Note(String text) implements Line {}
@@ -116,6 +129,18 @@ public final class HudPanel {
         lines.add(new Choice(label, note, selected, enabled, action, secondary));
         return this;
     }
+    /** A choice with a button beside it, lit when {@code buttonActive}. */
+    public HudPanel choice(String label, boolean selected, Runnable action, String button, boolean buttonActive,
+                           Runnable buttonAction) {
+        lines.add(new Choice(label, "", selected, true, action, null, button, buttonActive, buttonAction));
+        return this;
+    }
+    /** {@code count} ghost slots in a row; the player's inventory shows beside the panel to fill them from. */
+    public HudPanel slots(String label, List<ItemStack> stacks, int count, String hint,
+                          Consumer<List<ItemStack>> change) {
+        lines.add(new Slots(label, List.copyOf(stacks), count, hint, change));
+        return this;
+    }
     /** Labelled text box; {@code invalid} draws it in the error colour. */
     public HudPanel field(String label, String value, String placeholder, boolean focused, boolean invalid,
                           Runnable focus, Consumer<String> edit) {
@@ -162,7 +187,7 @@ public final class HudPanel {
     int accent() { return accent; }
 
     /** True when the panel has frequency slots, and so needs the inventory beside it. */
-    boolean hasLink() { return lines.stream().anyMatch(Link.class::isInstance); }
+    boolean hasLink() { return lines.stream().anyMatch(line -> line instanceof Link || line instanceof Slots); }
 
     int lineHeight(Line line) {
         return switch (line) {
@@ -172,6 +197,7 @@ public final class HudPanel {
             case Field ignored -> FIELD;
             case Scrolled scrolled -> scrolled.shown() * ROW;
             case Link ignored -> SLOT + 1;
+            case Slots ignored -> SLOTS_LINE;
             default -> ROW;
         };
     }

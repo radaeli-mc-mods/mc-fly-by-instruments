@@ -51,7 +51,27 @@ public final class SystemProbePeripheral implements IPeripheral, PeripheralEvent
         for (SystemProbeConfig.Mode value : SystemProbeConfig.Mode.values()) {
             if (value.id().equalsIgnoreCase(mode)) return probe.applyConfig(probe.config().withMode(value));
         }
-        throw new LuaException("Mode must be auto, fluid or energy");
+        throw new LuaException("Mode must be auto, fluid, energy or items");
+    }
+
+    /** Which item types the items mode counts: a list of up to 9 item ids, empty for every item. */
+    @LuaFunction(mainThread = true)
+    public boolean setItemFilter(Map<?, ?> items) throws LuaException {
+        java.util.List<net.minecraft.resources.ResourceLocation> filter = new java.util.ArrayList<>();
+        for (int index = 1; index <= items.size(); index++) {
+            Object value = items.get((double) index);
+            if (value == null) value = items.get(index);
+            net.minecraft.resources.ResourceLocation id = value instanceof String text
+                    ? net.minecraft.resources.ResourceLocation.tryParse(text) : null;
+            if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) {
+                throw new LuaException("Entry " + index + " is not an item id");
+            }
+            filter.add(id);
+        }
+        if (filter.size() > SystemProbeConfig.MAX_FILTER) {
+            throw new LuaException("At most " + SystemProbeConfig.MAX_FILTER + " items");
+        }
+        return probe.applyConfig(probe.config().withFilter(filter));
     }
 
     @LuaFunction(mainThread = true)
@@ -89,8 +109,8 @@ public final class SystemProbePeripheral implements IPeripheral, PeripheralEvent
         result.put("unit", reading.kind().unit());
         result.put("gameTime", reading.gameTime());
         if (reading.ok()) {
-            result.put("amount", reading.amount());
-            result.put("capacity", reading.capacity());
+            result.put("amount", reading.displayAmount());
+            result.put("capacity", reading.displayCapacity());
             result.put("ratio", reading.ratio());
             result.put("percent", reading.ratio() * 100.0);
         }
@@ -101,6 +121,7 @@ public final class SystemProbePeripheral implements IPeripheral, PeripheralEvent
 
     public static Map<String, Object> describeConfiguration(SystemProbeConfig config) {
         return Map.of("label", config.label(), "mode", config.mode().id(), "caution", config.cautionPercent(),
-                "warning", config.warningPercent(), "inverted", config.inverted());
+                "warning", config.warningPercent(), "inverted", config.inverted(),
+                "filter", config.filter().stream().map(net.minecraft.resources.ResourceLocation::toString).toList());
     }
 }

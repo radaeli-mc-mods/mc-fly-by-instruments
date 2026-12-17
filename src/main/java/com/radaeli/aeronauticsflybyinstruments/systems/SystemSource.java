@@ -26,6 +26,7 @@ public record SystemSource(String type, String label, int x, int y, int z, Strin
     public static final String SPEED = "speed";
     public static final String FLUID = "fluid";
     public static final String ENERGY = "energy";
+    public static final String ITEMS = "items";
     public static final String NONE = "none";
 
     public SystemSource {
@@ -85,7 +86,10 @@ public record SystemSource(String type, String label, int x, int y, int z, Strin
         }
         double ratio = reading.ratio();
         return new SystemSource(SystemProbeBlockEntity.TYPE, label, x, y, z, OK,
-                reading.kind() == SystemProbeReading.Kind.ENERGY ? ENERGY : FLUID, ratio, reading.amount(),
-                reading.capacity(), reading.kind().unit(), config.severity(ratio));
+                switch (reading.kind()) {
+                    case ENERGY -> ENERGY;
+                    case ITEMS -> ITEMS;
+                    default -> FLUID;
+                }, ratio, reading.displayAmount(), reading.displayCapacity(), reading.kind().unit(), config.severity(ratio));
     }
 }

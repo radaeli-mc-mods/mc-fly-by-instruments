@@ -5,11 +5,15 @@ import com.radaeli.aeronauticsflybyinstruments.network.SystemProbeScreenPayload;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -31,6 +35,10 @@ public final class SystemProbeScreen extends HudScreen {
     private String name;
     private boolean editing;
     private int ticks;
+    /** The item filter's own page, with its nine slots. */
+    private boolean filtering;
+    /** The filter the player just set, shown until the server's answer carries it back. */
+    private List<String> pendingFilter;
 
     public SystemProbeScreen(SystemProbeScreenPayload payload) {
         this(payload, PacketDistributor::sendToServer);
@@ -62,6 +70,7 @@ public final class SystemProbeScreen extends HudScreen {
 
     void accept(SystemProbeScreenPayload updated) {
         payload = updated;
+        pendingFilter = null;
         if (!editing) name = updated.label();
     }
 
@@ -74,8 +83,45 @@ public final class SystemProbeScreen extends HudScreen {
         sender.accept(new SystemProbeActionPayload(payload.position(), action, text, first, second));
     }
 
+    boolean filtering() { return filtering; }
+
+    List<String> filter() { return pendingFilter != null ? pendingFilter : payload.filterIds(); }
+
+    /** The items page: nine ghost slots, filled from the inventory beside the panel. */
+    private HudPanel buildFilter() {
+        HudPanel panel = new HudPanel(WIDTH).header(tr(KEY + "filter"), payload.effectiveLabel());
+        panel.section(tr(KEY + "filter_items"), tr(KEY + "info_filter"));
+        List<ItemStack> stacks = new ArrayList<>();
+        for (String id : filter()) {
+            ResourceLocation location = ResourceLocation.tryParse(id);
+            if (location != null && BuiltInRegistries.ITEM.containsKey(location)) {
+                stacks.add(new ItemStack(BuiltInRegistries.ITEM.get(location)));
+            }
+        }
+        panel.slots(tr(KEY + "filter_items"), stacks, SystemProbeConfig.MAX_FILTER, tr(KEY + "filter_slot_hint"),
+                this::setFilter);
+        boolean empty = filter().isEmpty();
+        panel.note(tr(KEY + (empty ? "filter_empty_note" : "filter_note"), filter().size(), SystemProbeConfig.MAX_FILTER));
+        panel.note(tr(KEY + (empty ? "filter_empty_note_2" : "filter_note_2"), SystemProbeConfig.MAX_FILTER));
+        panel.buttons(List.of(tr(KEY + "filter_clear"), tr(KEY + "filter_done")),
+                List.of(() -> setFilter(List.of()), () -> filtering = false));
+        return panel;
+    }
+
+    void setFilter(List<ItemStack> stacks) {
+        List<String> ids = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            if (!ids.contains(id) && ids.size() < SystemProbeConfig.MAX_FILTER) ids.add(id);
+        }
+        if (ids.equals(filter())) return;
+        pendingFilter = ids;
+        send("filter", String.join(",", ids), 0, 0);
+    }
+
     @Override
     protected HudPanel build() {
+        if (filtering) return buildFilter();
         var palette = HudPanel.palette();
         int severityColor = payload.severity() >= 3 ? palette.warning()
                 : payload.severity() >= 2 ? CAUTION_COLOR : palette.success();
@@ -87,25 +133,36 @@ public final class SystemProbeScreen extends HudScreen {
             panel.row(tr(KEY + "status"), tr(KEY + "status." + payload.status()), palette.warning(), null);
             panel.note(tr(KEY + "no_target_note"));
         } else {
-            String unit = payload.kind().equals("energy") ? "FE" : "mB";
+            boolean items = payload.kind().equals("items");
+            String unit = items ? tr(KEY + "unit.slots") : payload.kind().equals("energy") ? "FE" : "mB";
             panel.row(tr(KEY + "kind"), tr(KEY + "kind." + payload.kind()));
             panel.row(tr(KEY + "level"), percent(payload.ratio()), severityColor, null);
-            panel.row(tr(KEY + "amount"), amount(payload.amount()) + " / " + amount(payload.capacity()) + " " + unit);
+            panel.row(tr(KEY + "amount"), items ? slots(payload.amount()) + " / " + slots(payload.capacity()) + " " + unit
+                    : amount(payload.amount()) + " / " + amount(payload.capacity()) + " " + unit);
             panel.row(tr(KEY + "alert"), tr(KEY + "severity." + severity(payload.severity())), severityColor, null);
         }
         panel.row(tr(KEY + "redstone"), Integer.toString(payload.redstone())).tooltip(tr(KEY + "redstone_note"));
 
         panel.section(tr(KEY + "name"), tr(KEY + "info_name"));
-        panel.field(tr(KEY + "name"), name, payload.kind().equals("energy") ? SystemProbeConfig.DEFAULT_ENERGY_LABEL
-                : SystemProbeConfig.DEFAULT_FLUID_LABEL, editing, false, () -> editing = true, this::edit);
+        panel.field(tr(KEY + "name"), name, payload.kind().equals("items") || payload.kind().equals("none") && payload.mode().equals("items")
+                ? SystemProbeConfig.DEFAULT_ITEMS_LABEL : payload.kind().equals("energy")
+                ? SystemProbeConfig.DEFAULT_ENERGY_LABEL : SystemProbeConfig.DEFAULT_FLUID_LABEL, editing, false, () -> editing = true, this::edit);
         panel.tooltip(tr(KEY + "name_note"));
         panel.buttons(List.of(tr(KEY + "apply_name"), tr(KEY + "default_name")),
                 List.of(this::commitName, this::resetName));
 
         panel.section(tr(KEY + "mode"), tr(KEY + "info_mode"));
         for (SystemProbeConfig.Mode mode : SystemProbeConfig.Mode.values()) {
-            panel.choice(tr(KEY + "mode." + mode.id()), "", payload.mode().equals(mode.id()), true,
-                    () -> { commitName(); send("mode", mode.id(), 0, 0); });
+            Runnable select = () -> { commitName(); send("mode", mode.id(), 0, 0); };
+            if (mode == SystemProbeConfig.Mode.ITEMS) {
+                int count = filter().size();
+                panel.choice(tr(KEY + "mode." + mode.id()), payload.mode().equals(mode.id()), select,
+                        tr(KEY + (count > 0 ? "filter_button_active" : "filter_button"), count), count > 0,
+                        () -> { commitName(); filtering = true; })
+                        .tooltip(tr(KEY + (count > 0 ? "filter_button_note_active" : "filter_button_note")));
+            } else {
+                panel.choice(tr(KEY + "mode." + mode.id()), "", payload.mode().equals(mode.id()), true, select);
+            }
         }
 
         panel.section(tr(KEY + "thresholds"), tr(KEY + "info_thresholds"));
@@ -192,6 +249,12 @@ public final class SystemProbeScreen extends HudScreen {
 
     static String percent(double ratio) {
         return Double.isNaN(ratio) ? "---" : String.format(Locale.ROOT, "%.0f%%", ratio * 100);
+    }
+
+    /** Slots from the hundredths the server counts in: whole numbers when they are, else one decimal. */
+    static String slots(long hundredths) {
+        return hundredths % 100 == 0 ? Long.toString(hundredths / 100)
+                : String.format(Locale.ROOT, "%.1f", hundredths / 100.0);
     }
 
     static String amount(long value) {
