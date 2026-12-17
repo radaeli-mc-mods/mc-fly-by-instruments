@@ -102,7 +102,7 @@ Proposta A "Vidro do Attitude" (2026-12-15), escolhida no
   Attitude Indicator / Navigation Display, com lente 8×8 de mostrador e, no altímetro, o LED de 2 px na frente do
   plinto (cunha) ou da caixa (placa). Atlas 32×32 por módulo.
 - **Itens** ([README](../blockbench/altitude-instrument-items/README.md), 2026-12-16): medidores de bolso próprios
-  com o mostrador pintado (altímetro: dois ponteiros e tambor; VSI: agulha no zero e setas de subida/descida),
+  com o mostrador pintado (altímetro: um ponteiro diagonal para 1–2 h sobre o tambor centrado; VSI: só as setas de subida/descida, centradas),
   redondos no 1×1 e quadrados no 2×2. Não herdam mais o modelo da mesa, cuja lente é lisa.
 - **`custom_model_data`** (`ModularTableRenderer.altitudeStack`, igual no 1×1 e no 2×2): 1 plano/placa, 2 cunha, e
   no altímetro 3 plano/placa aceso, 4 cunha acesa. O 0 é o ícone do item.

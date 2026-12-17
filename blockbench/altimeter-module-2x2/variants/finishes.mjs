@@ -32,7 +32,10 @@ for (const finish of FINISH_IDS) {
   // finishes; the round 1x1 item shares the atlas but has no variants.
   for (const [texture, model] of [['altimeter_item', 'altimeter_2x2_item'],
     ['vertical_speed_indicator_item', 'vertical_speed_indicator_2x2_item'],
-    ['turn_coordinator_item', 'turn_coordinator_2x2_item']]) {
+    ['turn_coordinator_item', 'turn_coordinator_2x2_item'],
+    // Same pocket-gauge atlas: the square Attitude Indicator 3x3 and the round Navigation Display icons (2026-12-17).
+    ['attitude_indicator_3x3_item', 'attitude_indicator_3x3_item'], ['navigation_display_item', 'navigation_display_item'],
+    ['navigation_display_item', 'navigation_display_3x3_item']]) {
     const img = readTexture(texture);
     iron(img, finish, [LENS.round, LENS.square]);
     checkPalette(`${finish}/${texture}`, img);

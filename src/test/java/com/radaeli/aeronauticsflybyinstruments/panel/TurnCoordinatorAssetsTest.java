@@ -127,6 +127,30 @@ class TurnCoordinatorAssetsTest {
         }
     }
 
+    @Test
+    void theAttitudeThreeByThreeAndTheNavigationDisplayUseThePocketGauges() throws Exception {
+        // 2026-12-17: the small Navigation Display is round like the other small instruments with a big version; the
+        // Attitude Indicator 3x3 is the square gauge with the Attitude Indicator's painted horizon.
+        assertEquals(block("altimeter_item").get("elements"), block("navigation_display_item").get("elements"), "round");
+        assertEquals(block("altimeter_2x2_item").get("elements"), block("attitude_indicator_3x3_item").get("elements"),
+                "square");
+        assertEquals(block("altimeter_2x2_item").get("elements"), block("navigation_display_3x3_item").get("elements"),
+                "square");
+        assertEquals(NS + "navigation_display_item", json("models/item/navigation_display_module.json").get("parent").getAsString());
+        assertEquals(NS + "attitude_indicator_3x3_item",
+                json("models/item/attitude_indicator_3x3_module.json").get("parent").getAsString());
+        // The horizon: sky over ground on the square lens (15,15, 10 x 10): the top row lens blue-grey, the bottom wood.
+        var horizon = atlas("attitude_indicator_3x3_item");
+        assertEquals(0x464C5F, horizon.getRGB(20, 17) & 0xFFFFFF, "sky");
+        assertEquals(0x4F3118, horizon.getRGB(20, 23) & 0xFFFFFF, "ground");
+        for (var finish : List.of("brass", "andesite")) {
+            for (var model : List.of("navigation_display_item", "navigation_display_3x3_item", "attitude_indicator_3x3_item")) {
+                assertNotNull(getClass().getResourceAsStream(ROOT + "models/block/variants/" + finish + "/" + model + ".json"),
+                        finish + "/" + model);
+            }
+        }
+    }
+
     /** custom_model_data -> block model name of the overrides without a variant predicate. */
     private static Map<Integer, String> byData(JsonObject item) {
         var map = new HashMap<Integer, String>();

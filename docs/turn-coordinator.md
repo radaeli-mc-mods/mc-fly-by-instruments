@@ -99,7 +99,7 @@ e dos [itens](../blockbench/altitude-instrument-items/README.md).
 - **`custom_model_data`** (`ModularTableRenderer.turnStack`, igual nos dois tamanhos): 1 plano/placa, 2 cunha; 0 é o
   ícone.
 - **Itens:** medidores de bolso no padrão do altímetro e do VSI (ferro industrial + aro de latão), redondo no 1×1 e
-  quadrado no 2×2, com o avião nivelado sobre o inclinômetro pintado no mostrador 10×10.
+  quadrado no 2×2, com o avião nivelado e centrado pintado no mostrador 10×10.
 - **Lentes** (`TurnCoordinatorDisplayRenderer.Lens`): as quatro do altímetro (`FLAT_1X1`, `DESK_1X1`, `PLATE_2X2`,
   `DESK_2X2`), escolhidas por `Lens.of(2×2, mesa de chão)`.
 - **Mostrador** (`TurnCoordinatorDisplayLayout`, grade de 48 `DP`, passe plano sem luz, cores dia/noite do Attitude):

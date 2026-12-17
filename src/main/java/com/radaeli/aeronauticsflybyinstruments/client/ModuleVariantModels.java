@@ -185,6 +185,7 @@ public final class ModuleVariantModels {
                 ModBlocks.SWITCH_MODULE.get(), ModBlocks.BUTTON_MODULE.get(), ModBlocks.DIAL_MODULE.get(),
                 ModBlocks.GAUGE_MODULE.get(), ModBlocks.FMS_MODULE.get(), ModBlocks.ATTITUDE_INDICATOR_MODULE.get(),
                 ModBlocks.ATTITUDE_INDICATOR_3X3_MODULE.get(), ModBlocks.NAVIGATION_DISPLAY_MODULE.get(),
-                ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get());
+                ModBlocks.NAVIGATION_DISPLAY_3X3_MODULE.get(), ModBlocks.ALTIMETER_2X2_MODULE.get(),
+                ModBlocks.VERTICAL_SPEED_INDICATOR_2X2_MODULE.get(), ModBlocks.TURN_COORDINATOR_2X2_MODULE.get());
     }
 }

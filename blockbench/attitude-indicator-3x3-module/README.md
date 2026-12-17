@@ -12,7 +12,8 @@ ocupa a mesa inteira (3×3 células), usa os mesmos dados (`AttitudeIndicatorDat
 - **Cunha** (mesa de chão): 12 de altura, como o 2×2, para o topo da tela encostar no topo do bloco. O espaço a mais
   vai para a largura: tela 14×12, **lente 12×10** (X 2..14, Y 1..11, centro Y 6), face em z 15.
 - **Placa** (parede e teto): 14×3×14, a mesma lente com 2 px de moldura acima e abaixo.
-- O item usa a placa como modelo (não há medidor de bolso próprio, como o do 2×2).
+- O item é o medidor de bolso **quadrado** com o horizonte pintado do item do Attitude (céu, solo de madeira, linha de
+  pergaminho e aeronave de latão), em [altitude-instrument-items](../altitude-instrument-items/README.md) (2026-12-17).
 
 ## Peças
 
