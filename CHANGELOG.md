@@ -7,9 +7,20 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0-beta.4] - 2026-12-17
+
 ### Added
 
 - Added the craftable **Turn Coordinator** in 1×1 and 2×2, a table instrument that reads the nearest Attitude Reference Unit: a miniature aircraft banks with the turn rate and meets its L / R mark at a standard rate you set (3°/s by default), a ball shows the slip, and the 2×2 adds a digital rate readout, with Day / Night / Auto and CC:Tweaked access. The Attitude Reference Unit now smooths its turn rate and slip, so Display Links, CC:Tweaked and the wire channels read them steadier (and a little later), and Display Links can show the turn rate and the slip.
+
+### Changed
+
+- Split the creative tab into Sensors, Table & Wiring, Flight Instruments, Warnings and Controls, each under an animated banner.
+- Redrew the inventory icons of the Altimeter, Vertical Speed Indicator, Attitude Indicator 3×3 and Navigation Display so each reads at a glance: one altimeter hand over a centred counter, centred climb and descent arrows, a sky-and-ground horizon, and Navigation Displays that match the other instruments.
+
+### Fixed
+
+- Fixed the brass and andesite finishes of the 2×2 Altimeter and Vertical Speed Indicator showing the standard look on the table.
 
 ## [0.6.0-beta.3] - 2026-12-16
 
