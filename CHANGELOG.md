@@ -7,6 +7,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0-beta.5] - 2026-12-17
+
 ### Added
 
 - Added the craftable **EICAS Screen Tile (Experimental)**, a table module whose tiles fuse into one systems screen of up to 6×6 cells: an editor lays out bars, arcs, readouts and the alert list over up to 6 pages, alerts blink until acknowledged and can bring their page up, pages switch from the screen, a Pushbutton, a Dial or CC:Tweaked, and text grows with each widget.
