@@ -57,6 +57,23 @@ class SystemAlertsEngineTest {
     }
 
     @Test
+    void inventoryProbesAlertInTheirOwnGroup() {
+        var evaluation = SystemAlerts.evaluate(List.of(
+                probe("Cargo", SystemProbeReading.Kind.ITEMS, 30, 1000, 0),
+                probe("Fuel", SystemProbeReading.Kind.FLUID, 900, 1000, 1)), Set.of());
+        assertEquals(3, evaluation.channel(SystemAlertChannel.LOW_ITEMS).severity());
+        assertEquals(SystemAlerts.State.ACTIVE, evaluation.channel(SystemAlertChannel.LOW_ITEMS).state());
+        assertEquals(SystemAlerts.State.INACTIVE, evaluation.channel(SystemAlertChannel.LOW_FLUID).state());
+        assertEquals(List.of("probe:Cargo"), evaluation.alerts().stream().map(SystemAlerts.Alert::id).toList());
+        assertEquals(SystemAlertChannel.LOW_ITEMS, evaluation.alerts().getFirst().channel());
+
+        var inhibited = SystemAlerts.evaluate(List.of(probe("Cargo", SystemProbeReading.Kind.ITEMS, 0, 1000, 0)),
+                Set.of(SystemAlertChannel.LOW_ITEMS));
+        assertEquals(SystemAlerts.State.INHIBITED, inhibited.channel(SystemAlertChannel.LOW_ITEMS).state());
+        assertTrue(inhibited.alerts().isEmpty());
+    }
+
+    @Test
     void severalNamedTanksAlertApartWarningsFirst() {
         var evaluation = SystemAlerts.evaluate(List.of(
                 probe("Left tank", SystemProbeReading.Kind.FLUID, 150, 1000, 0),

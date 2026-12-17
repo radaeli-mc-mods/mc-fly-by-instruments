@@ -23,7 +23,7 @@ import java.util.Optional;
  *   <li>{@code system_warning} / {@code system_caution}: any systems alert (Overstress, a System Probe) at WARNING,
  *       or at CAUTION or above.</li>
  *   <li>{@code all_warning} / {@code all_caution}: the same over GPWS and systems together.</li>
- *   <li>{@code system:<id>}: one systems group (overstress, low_fluid, low_energy); red at WARNING.</li>
+ *   <li>{@code system:<id>}: one systems group (overstress, low_fluid, low_energy, low_items); red at WARNING.</li>
  *   <li>{@code probe:<label>}: the System Probes with that label; red at WARNING.</li>
  *   <li>{@code alt_alert}: the altitude alert of the panel's Altimeter Modules (amber): blinks while approaching the
  *       selected altitude, steady after leaving it. A caution-level advisory, not GPWS; lamps only.</li>

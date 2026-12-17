@@ -60,6 +60,7 @@ public record SystemSource(String type, String label, int x, int y, int z, Strin
             case STRESS -> SystemAlertChannel.OVERSTRESS;
             case FLUID -> SystemAlertChannel.LOW_FLUID;
             case ENERGY -> SystemAlertChannel.LOW_ENERGY;
+            case ITEMS -> SystemAlertChannel.LOW_ITEMS;
             default -> null;
         };
     }

@@ -25,7 +25,7 @@ mantém a cor mesmo apagada.
 | Função específica | Uma função (Terrain ahead, Pull up, Sink rate, Don't sink, Too low, Bank angle) | Âmbar apagada e em atenção; vermelho em alerta |
 | Redstone Link | Par de frequências do Create Redstone Link com força ≥ limiar mínimo | Escolhida pelo jogador (vermelho ou âmbar) |
 | Systems warning / caution | Algum alerta Systems (Overstress, probes) em warning / caution ou acima | Vermelho / Âmbar |
-| Grupo ou probe Systems | `system:overstress`, `system:low_fluid`, `system:low_energy` ou o nome de um System Probe da rede | Âmbar; vermelho em warning |
+| Grupo ou probe Systems | `system:overstress`, `system:low_fluid`, `system:low_energy`, `system:low_items` ou o nome de um System Probe da rede | Âmbar; vermelho em warning |
 | GPWS e Systems | Qualquer alerta dos dois (`all_warning`, `all_caution`) | Vermelho / Âmbar |
 | Lua | Estado comandado por `setLampState` via CC:Tweaked (sólido, pisca lento ou rápido, brilho 0–15) | Definida via Lua (vermelho ou âmbar) |
 

@@ -171,13 +171,13 @@ class SystemProbeLogicTest {
     }
 
     @Test
-    void itemProbesFeedTheGaugesInSlotsButNoFluidAlert() {
+    void itemProbesFeedTheGaugesInSlotsAndAlertInTheirOwnGroup() {
         var reading = SystemProbeReading.resolve(SystemProbeConfig.Mode.ITEMS, null, null,
                 SystemProbeReading.Totals.ofItems(2, new long[] {32, 0}, new int[] {64, 1}), 0);
         var source = SystemSource.probe(0, 0, 0, reading, SystemProbeConfig.DEFAULT.withMode(SystemProbeConfig.Mode.ITEMS));
         assertEquals(SystemSource.ITEMS, source.kind());
         assertEquals("slots", source.unit());
         assertEquals(0.5, source.value(), 1e-9);
-        assertNull(source.channel());
+        assertEquals(SystemAlertChannel.LOW_ITEMS, source.channel());
     }
 }

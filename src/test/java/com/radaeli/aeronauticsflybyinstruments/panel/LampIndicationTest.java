@@ -52,7 +52,7 @@ class LampIndicationTest {
         assertEquals("probe:Fuel", LampIndication.of(module("lamp", "gpws", "system.probe:Fuel", 2)));
         assertEquals("system.probe:Left tank", LampIndication.fields("probe:Left tank").orElseThrow().alertChannel());
         assertTrue(LampIndication.choices("lamp").containsAll(java.util.List.of("system:overstress",
-                "system:low_fluid", "system:low_energy", "system_warning", "all_caution")));
+                "system:low_fluid", "system:low_energy", "system:low_items", "system_warning", "all_caution")));
     }
 
     @Test
