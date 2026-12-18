@@ -20,12 +20,6 @@ Everything is wired with physical **Avionics Wire**, works on moving ships and r
 - **Hooks up to:** a redstone signal that rises with altitude or as obstacles get closer (invertible), a **Redstone Link** frequency, **Display Links**, **CC:Tweaked** and the avionics network.
 - **Good to know:** scanners turn their rays a little on every scan and remember contacts for a second, so they miss less over time. The **Attitude Reference Unit** can be calibrated level and shows its status on **Engineer's Goggles**. The **System Probe** warns at levels you set under a name you choose (**Fuel**, **Battery** or your own), with an **Items** mode that can count only the items in a `9`-slot filter.
 
-<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-fly-by-instruments/main/docs/gallery/media-kit/network.png" alt="Avionics network: Avionics Computer, Modular Table, Table Holder, Wire Connector, Wire Support" width="1600"></p>
-
-- **What it does:** the **Avionics Computer** runs the **GPWS** (Terrain ahead, Pull up, Sink rate, Altitude loss, Too low, Bank angle) and the **Systems** alerts (Overstress from Create Stressometers, plus one alert per probe name). **Terrain** and **Pull up** go off by time to impact (`20 s` and `10 s`), so faster ships are warned earlier, and with a front scanner the computer also follows your flight path through the loaded terrain for up to `24 s`.
-- **Hooks up to:** **Modular Tables** (a `3×3` grid of cells; tables side by side form one panel), **Copycat Modular Tables** dressed in any block, **Table Holders** that hold whole panels over empty space and tilt them in `5°` steps (up to `45°`), and **Avionics Wire** hung between **Wire Connectors** and **Wire Supports** (`8` blocks of wire per item, spans up to `24` blocks). Create **Speedometers** and **Stressometers** join through a Wire Connector.
-- **Good to know:** a table placed on an Avionics Computer joins its network without any wire. Press **`V`** for the **Wiring View**, which shows every wire through blocks, and cut a single wire with a **Wrench** there. Sensitivity, per-function inhibit and a self-test live on the computer's screen.
-
 <p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-fly-by-instruments/main/docs/gallery/media-kit/instruments.png" alt="Flight instruments on Modular Tables, each with its item: Attitude Indicator, Altimeter, Vertical Speed Indicator, Turn Coordinator, Navigation Display, FMS" width="1600"></p>
 
 - **What it does:** **Attitude Indicator** (`2×2` or `3×3`) with speed and altitude tapes · **Altimeter** and **Vertical Speed Indicator** (`1×1` or `2×2`) with a selected altitude and its own alert · **Turn Coordinator** (`1×1` or `2×2`) with a standard-rate mark you set (`3°/s` by default) and a slip ball · **Navigation Display** (`2×2` or `3×3`) as a compass rose or a moving map at `125`–`2000` blocks · **FMS** (`2×3`) with waypoints, distance, bearing and ETA.
@@ -44,9 +38,17 @@ Everything is wired with physical **Avionics Wire**, works on moving ships and r
 - **Hooks up to:** Redstone Links, the panel's own instruments and CC:Tweaked.
 - **Good to know:** scroll while aiming at a Dial Knob to turn it either way.
 
+<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-fly-by-instruments/main/docs/gallery/media-kit/network.png" alt="Avionics network: Avionics Computer, Modular Table, Table Holder, Wire Connector, Wire Support" width="1600"></p>
+
+- **What it does:** the **Avionics Computer** runs the **GPWS** (Terrain ahead, Pull up, Sink rate, Altitude loss, Too low, Bank angle) and the **Systems** alerts (Overstress from Create Stressometers, plus one alert per probe name). **Terrain** and **Pull up** go off by time to impact (`20 s` and `10 s`), so faster ships are warned earlier, and with a front scanner the computer also follows your flight path through the loaded terrain for up to `24 s`.
+- **Hooks up to:** **Modular Tables** (a `3×3` grid of cells; tables side by side form one panel), **Copycat Modular Tables** dressed in any block, **Table Holders** that hold whole panels over empty space and tilt them in `5°` steps (up to `45°`), and **Avionics Wire** hung between **Wire Connectors** and **Wire Supports** (`8` blocks of wire per item, spans up to `24` blocks). Create **Speedometers** and **Stressometers** join through a Wire Connector.
+- **Good to know:** a table placed on an Avionics Computer joins its network without any wire. Press **`V`** for the **Wiring View**, which shows every wire through blocks, and cut a single wire with a **Wrench** there. Sensitivity, per-function inhibit and a self-test live on the computer's screen.
+
 ### Make it yours
 
 **Every table module has several finishes and most have more than one shape.**
+
+<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-fly-by-instruments/main/docs/gallery/change-model-gui.png" alt="Module model screen of a Toggle Switch: the models on the left, a turning 3D preview on the right" width="640"></p>
 
 - **Models:** pick a finish and a shape from the **Model** button on the module's screen, with a 3D preview. The item keeps it when you remove the module.
 - **Placement:** scroll while aiming at a table to turn a module before mounting it; the highlight turns green when it fits and red when it doesn't.

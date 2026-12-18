@@ -222,37 +222,6 @@
         }
       ]
     },
-    "network": {
-      "layout": "showcase",
-      "columns": 3,
-      "entries": [
-        {
-          "title": "Avionics Computer",
-          "image": "../assets/renders/avionics_computer.png",
-          "description": "The brain of the cockpit. It runs the ground proximity and systems alerts."
-        },
-        {
-          "title": "Modular Table",
-          "image": "../assets/renders/modular_table.png",
-          "description": "A desk for your instruments that joins into panels. Copycat version available!"
-        },
-        {
-          "title": "Table Holder",
-          "image": "../assets/renders/table_holder.png",
-          "description": "Holds a whole panel over thin air, tilted the way you like."
-        },
-        {
-          "title": "Wire Connector",
-          "image": "../assets/renders/wire_connector.png",
-          "description": "A brass terminal. Hang Avionics Wire between any two devices."
-        },
-        {
-          "title": "Wire Support",
-          "image": "../assets/renders/wire_support.png",
-          "description": "An iron post that carries a wire around corners and across gaps."
-        }
-      ]
-    },
     "instruments": {
       "layout": "showcase",
       "columns": 3,
@@ -345,6 +314,37 @@
           "title": "Dial Knob",
           "image": "../assets/renders/dial_knob.png",
           "description": "Turn it to set minimums, map scale and analog signals."
+        }
+      ]
+    },
+    "network": {
+      "layout": "showcase",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Avionics Computer",
+          "image": "../assets/renders/avionics_computer.png",
+          "description": "The brain of the cockpit. It runs the ground proximity and systems alerts."
+        },
+        {
+          "title": "Modular Table",
+          "image": "../assets/renders/modular_table.png",
+          "description": "A desk for your instruments that joins into panels. Copycat version available!"
+        },
+        {
+          "title": "Table Holder",
+          "image": "../assets/renders/table_holder.png",
+          "description": "Holds a whole panel over thin air, tilted the way you like."
+        },
+        {
+          "title": "Wire Connector",
+          "image": "../assets/renders/wire_connector.png",
+          "description": "A brass terminal. Hang Avionics Wire between any two devices."
+        },
+        {
+          "title": "Wire Support",
+          "image": "../assets/renders/wire_support.png",
+          "description": "An iron post that carries a wire around corners and across gaps."
         }
       ]
     }
