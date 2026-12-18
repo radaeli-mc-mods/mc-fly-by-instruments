@@ -4,6 +4,7 @@
 - [TODOs de longo prazo](TODO.md)
 - [Plano de ação da revisão dos sensores (redstone + CC)](plano-acao-sensores.md)
 - [Identidade visual: estilo, paleta, materiais e convenções de modelagem](visual-design-guide.md)
+- [Media kit: hero e vitrines da página do mod (tema padrão mod-branding)](MEDIA_KIT.md)
 - [Plano de implementação da v0.5 "Interactive Cockpit & Systems" (betas 1–6 e estabilização)](v0.5-implementation-plan.md)
 - [Mesa modular: montagem, grid, controles (chave, botão, dial), Copycat Modular Table, Table Holder e API CC:Tweaked](modular-table.md)
 - [Módulos: variantes visuais (acabamentos e formas) e seletor 3D](module-variants.md)

@@ -1,0 +1,352 @@
+{
+  "theme": "../theme",
+  "outputDir": "../../../docs/gallery/media-kit",
+  "provenanceFile": "../assets/renders/provenance.json",
+  "blockAssetDefaults": {
+    "source": {
+      "type": "resources",
+      "dir": "../.cache/resources"
+    },
+    "view": {
+      "rotation": [
+        30,
+        225,
+        0
+      ]
+    },
+    "size": 1024,
+    "margin": 0.06,
+    "antialias": false,
+    "shading": "gui"
+  },
+  "blockAssets": [
+    {
+      "id": "radar_altimeter",
+      "model": "aeronautics_fly_by_instruments:block/radar_altimeter",
+      "output": "../assets/renders/radar_altimeter.png",
+      "view": {
+        "rotation": [
+          -30,
+          225,
+          0
+        ]
+      }
+    },
+    {
+      "id": "terrain_scanner",
+      "model": "aeronautics_fly_by_instruments:block/terrain_scanner",
+      "output": "../assets/renders/terrain_scanner.png"
+    },
+    {
+      "id": "terrain_scanner_advanced",
+      "model": "aeronautics_fly_by_instruments:block/terrain_scanner_advanced",
+      "output": "../assets/renders/terrain_scanner_advanced.png"
+    },
+    {
+      "id": "attitude_reference_unit",
+      "model": "aeronautics_fly_by_instruments:block/attitude_reference_unit_item",
+      "output": "../assets/renders/attitude_reference_unit.png"
+    },
+    {
+      "id": "system_probe",
+      "model": "aeronautics_fly_by_instruments:block/system_probe",
+      "output": "../assets/renders/system_probe.png"
+    },
+    {
+      "id": "avionics_computer",
+      "model": "aeronautics_fly_by_instruments:block/avionics_computer",
+      "output": "../assets/renders/avionics_computer.png"
+    },
+    {
+      "id": "modular_table",
+      "model": "aeronautics_fly_by_instruments:block/modular_table_base",
+      "output": "../assets/renders/modular_table.png"
+    },
+    {
+      "id": "table_holder",
+      "model": "aeronautics_fly_by_instruments:block/table_holder",
+      "output": "../assets/renders/table_holder.png"
+    },
+    {
+      "id": "wire_connector",
+      "model": "aeronautics_fly_by_instruments:block/wire_connector",
+      "output": "../assets/renders/wire_connector.png"
+    },
+    {
+      "id": "wire_support",
+      "model": "aeronautics_fly_by_instruments:block/wire_support",
+      "output": "../assets/renders/wire_support.png"
+    },
+    {
+      "id": "lamp",
+      "model": "aeronautics_fly_by_instruments:block/lamp_module_1x1_on",
+      "output": "../assets/renders/lamp.png"
+    },
+    {
+      "id": "buzzer",
+      "model": "aeronautics_fly_by_instruments:block/buzzer_module_1x1",
+      "output": "../assets/renders/buzzer.png"
+    },
+    {
+      "id": "toggle_switch",
+      "model": "aeronautics_fly_by_instruments:block/switch_module_1x1_item",
+      "output": "../assets/renders/toggle_switch.png"
+    },
+    {
+      "id": "pushbutton",
+      "model": "aeronautics_fly_by_instruments:block/button_module_1x1_item",
+      "output": "../assets/renders/pushbutton.png"
+    },
+    {
+      "id": "dial_knob",
+      "model": "aeronautics_fly_by_instruments:block/dial_module_1x1_item",
+      "output": "../assets/renders/dial_knob.png"
+    },
+    {
+      "id": "attitude_indicator_item",
+      "model": "aeronautics_fly_by_instruments:item/attitude_indicator_3x3_module",
+      "output": "../assets/renders/attitude_indicator_item.png",
+      "view": {
+        "display": "gui"
+      }
+    },
+    {
+      "id": "navigation_display_item",
+      "model": "aeronautics_fly_by_instruments:item/navigation_display_3x3_module",
+      "output": "../assets/renders/navigation_display_item.png",
+      "view": {
+        "display": "gui"
+      }
+    },
+    {
+      "id": "altimeter_item",
+      "model": "aeronautics_fly_by_instruments:item/altimeter_2x2_module",
+      "output": "../assets/renders/altimeter_item.png",
+      "view": {
+        "display": "gui"
+      }
+    },
+    {
+      "id": "vertical_speed_indicator_item",
+      "model": "aeronautics_fly_by_instruments:item/vertical_speed_indicator_2x2_module",
+      "output": "../assets/renders/vertical_speed_indicator_item.png",
+      "view": {
+        "display": "gui"
+      }
+    },
+    {
+      "id": "turn_coordinator_item",
+      "model": "aeronautics_fly_by_instruments:item/turn_coordinator_2x2_module",
+      "output": "../assets/renders/turn_coordinator_item.png",
+      "view": {
+        "display": "gui"
+      }
+    },
+    {
+      "id": "fms_item",
+      "model": "aeronautics_fly_by_instruments:item/fms_module",
+      "output": "../assets/renders/fms_item.png",
+      "view": {
+        "display": "gui"
+      }
+    },
+    {
+      "id": "aural_warning",
+      "model": "aeronautics_fly_by_instruments:item/aural_warning_module",
+      "output": "../assets/renders/aural_warning.png",
+      "view": {
+        "display": "gui"
+      }
+    },
+    {
+      "id": "eicas_tilted",
+      "model": "aeronautics_fly_by_instruments:block/eicas_screen_tile_item",
+      "output": "../assets/renders/eicas_tilted.png",
+      "view": {
+        "rotation": [
+          55,
+          25,
+          0
+        ]
+      }
+    }
+  ],
+  "sections": {
+    "hero": {
+      "layout": "hero-group",
+      "title": "Aeronautics: Fly by Instruments",
+      "titleImage": "../assets/title.png",
+      "description": "Sensors, cockpit instruments and warnings for your airships.",
+      "aside": "PULL UP is not a suggestion.",
+      "lineup": [
+        {
+          "image": "../assets/renders/cockpit.png",
+          "alt": "A cockpit on three Modular Tables: Attitude Indicator, Navigation Display, switches, small instruments and warnings",
+          "x": 410,
+          "floor": 496,
+          "width": 700,
+          "row": 0,
+          "tint": "#DBEAF5"
+        }
+      ],
+      "scale": 2
+    },
+    "sensors": {
+      "layout": "showcase",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Radar Altimeter",
+          "image": "../assets/renders/radar_altimeter.png",
+          "description": "Looks straight down and tells you how far away the ground is."
+        },
+        {
+          "title": "Terrain Scanner",
+          "image": "../assets/renders/terrain_scanner.png",
+          "description": "Sweeps ahead for hills, towers and other airships in your way."
+        },
+        {
+          "title": "Advanced Terrain Scanner",
+          "image": "../assets/renders/terrain_scanner_advanced.png",
+          "description": "Watches front, left and right, each on its own channel."
+        },
+        {
+          "title": "Attitude Reference Unit",
+          "image": "../assets/renders/attitude_reference_unit.png",
+          "description": "Feels pitch, bank, heading and turn. Every flight instrument reads it."
+        },
+        {
+          "title": "System Probe",
+          "image": "../assets/renders/system_probe.png",
+          "description": "Sits on a tank, battery or chest and warns you before it runs dry."
+        }
+      ]
+    },
+    "network": {
+      "layout": "showcase",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Avionics Computer",
+          "image": "../assets/renders/avionics_computer.png",
+          "description": "The brain of the cockpit. It runs the ground proximity and systems alerts."
+        },
+        {
+          "title": "Modular Table",
+          "image": "../assets/renders/modular_table.png",
+          "description": "A desk for your instruments that joins into panels. Copycat version available!"
+        },
+        {
+          "title": "Table Holder",
+          "image": "../assets/renders/table_holder.png",
+          "description": "Holds a whole panel over thin air, tilted the way you like."
+        },
+        {
+          "title": "Wire Connector",
+          "image": "../assets/renders/wire_connector.png",
+          "description": "A brass terminal. Hang Avionics Wire between any two devices."
+        },
+        {
+          "title": "Wire Support",
+          "image": "../assets/renders/wire_support.png",
+          "description": "An iron post that carries a wire around corners and across gaps."
+        }
+      ]
+    },
+    "instruments": {
+      "layout": "showcase",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Attitude Indicator",
+          "image": "../assets/renders/attitude_on_table.png",
+          "description": "An artificial horizon, with speed and altitude tapes at its sides.",
+          "backdrop": "../assets/renders/attitude_indicator_item.png"
+        },
+        {
+          "title": "Altimeter",
+          "image": "../assets/renders/altimeter_on_table.png",
+          "description": "Your altitude on a dial, with a selected altitude that can warn you.",
+          "backdrop": "../assets/renders/altimeter_item.png"
+        },
+        {
+          "title": "Vertical Speed Indicator",
+          "image": "../assets/renders/vsi_on_table.png",
+          "description": "Shows how fast you are climbing or sinking.",
+          "backdrop": "../assets/renders/vertical_speed_indicator_item.png"
+        },
+        {
+          "title": "Turn Coordinator",
+          "image": "../assets/renders/turn_on_table.png",
+          "description": "A tiny aircraft banks with your turn while the ball shows the slip.",
+          "backdrop": "../assets/renders/turn_coordinator_item.png"
+        },
+        {
+          "title": "Navigation Display",
+          "image": "../assets/renders/nav_on_table.png",
+          "description": "A compass rose or a moving map, with your waypoint and the terrain.",
+          "backdrop": "../assets/renders/navigation_display_item.png"
+        },
+        {
+          "title": "FMS",
+          "image": "../assets/renders/fms_on_table.png",
+          "description": "Keeps your waypoints and points the way to the next one.",
+          "backdrop": "../assets/renders/fms_item.png"
+        }
+      ]
+    },
+    "warnings": {
+      "layout": "showcase",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Lamp Module",
+          "image": "../assets/renders/lamp.png",
+          "description": "Lights red or amber for an alert, a link signal or your own script."
+        },
+        {
+          "title": "Buzzer",
+          "image": "../assets/renders/buzzer.png",
+          "description": "Sounds the alarm until someone silences it."
+        },
+        {
+          "title": "Aural Warning Module",
+          "image": "../assets/renders/aural_warning.png",
+          "description": "Calls out PULL UP, TERRAIN and your altitude out loud."
+        },
+        {
+          "title": "Gauge Module",
+          "image": "../assets/renders/gauge_needle.png",
+          "description": "A needle or a lit bar for fuel, battery, stress or speed."
+        },
+        {
+          "title": "EICAS Screen Tile",
+          "image": "../assets/renders/eicas_tilted.png",
+          "description": "Tiles fuse into one systems screen that you lay out yourself.",
+          "alt": "EICAS Screen Tile (Experimental)"
+        }
+      ]
+    },
+    "controls": {
+      "layout": "showcase",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Toggle Switch",
+          "image": "../assets/renders/toggle_switch.png",
+          "description": "Flip it to send a link signal or inhibit a warning."
+        },
+        {
+          "title": "Pushbutton",
+          "image": "../assets/renders/pushbutton.png",
+          "description": "Silence the panel, test the warnings or step the FMS."
+        },
+        {
+          "title": "Dial Knob",
+          "image": "../assets/renders/dial_knob.png",
+          "description": "Turn it to set minimums, map scale and analog signals."
+        }
+      ]
+    }
+  }
+}
