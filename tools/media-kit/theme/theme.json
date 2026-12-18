@@ -1,0 +1,58 @@
+{
+  "width": 1600,
+  "preview": {
+    "background": "#1a1a1a",
+    "padding": "24px",
+    "gap": "24px"
+  },
+  "fonts": [
+    {
+      "family": "Montserrat",
+      "source": "fontsource",
+      "package": "montserrat",
+      "faces": [
+        {
+          "weight": 500,
+          "style": "normal"
+        },
+        {
+          "weight": 700,
+          "style": "normal"
+        },
+        {
+          "weight": 800,
+          "style": "normal"
+        },
+        {
+          "weight": 500,
+          "style": "italic"
+        }
+      ],
+      "subsets": [
+        "latin"
+      ]
+    }
+  ],
+  "tokens": {
+    "font-family": "Montserrat, sans-serif",
+    "cream": "#F7F1E8",
+    "cream-edge": "#EDE3D4",
+    "panel": "rgba(255, 252, 247, 0.45)",
+    "panel-edge": "rgba(230, 217, 198, 0.55)",
+    "section-edge": "#E3D5C1",
+    "ink": "#2B2735",
+    "ink-soft": "#575163",
+    "lede-size": "30px",
+    "body-size": "26px",
+    "card-title": "36px",
+    "gap": "20px",
+    "radius": "14px",
+    "card-radius": "18px",
+    "hero-height": "520px",
+    "hero-art-width": "820px",
+    "hero-aside": "25px",
+    "slot-height": "420px",
+    "hero-title-width": "560px",
+    "showcase-padding": "36px"
+  }
+}

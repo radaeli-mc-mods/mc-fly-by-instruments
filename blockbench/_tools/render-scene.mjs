@@ -59,7 +59,9 @@ export function texture(id) {
   const [ns, path] = id.includes(':') ? id.split(':') : ['minecraft', id];
   const name = path.split('/').pop();
   const candidates = ns === NS ? [new URL(`textures/${path}.png`, ASSETS)]
-    : [new URL(`${name}.png`, ns === 'create' ? REFERENCE : VANILLA)];
+    : [new URL(`${name}.png`, ns === 'create' ? REFERENCE : VANILLA),
+      // Resources staged by the media kit (tools/media-kit/stage-resources.mjs), with other mods' textures.
+      new URL(`tools/media-kit/.cache/resources/assets/${ns}/textures/${path}.png`, ROOT)];
   const file = candidates.find(url => existsSync(url));
   const result = file ? decode(readFileSync(file)) : null;
   if (!result) console.warn(`render-scene: texture ${id} not found, drawn grey`);
@@ -173,7 +175,8 @@ const shade = n => n[0] * n[0] * 0.6 + n[2] * n[2] * 0.8 + n[1] * n[1] * (n[1] >
  * Renders quads seen from (yaw, pitch) degrees: yaw 0 looks north (towards -Z), positive turns to the east.
  * scale = screen pixels per block. Returns a '#rrggbbaa' grid for bbtools.png(), cropped with a margin.
  */
-export function render(quads, { yaw = 225, pitch = 30, scale = 128, margin = 8 } = {}) {
+// `lighting` (optional): n -> light factor, to match another renderer's shading (the media kit's GUI shade).
+export function render(quads, { yaw = 225, pitch = 30, scale = 128, margin = 8, lighting } = {}) {
   const ry = yaw * Math.PI / 180, rp = pitch * Math.PI / 180;
   const view = p => {
     const x1 = p[0] * Math.cos(ry) + p[2] * Math.sin(ry), z1 = -p[0] * Math.sin(ry) + p[2] * Math.cos(ry);
@@ -238,7 +241,7 @@ export function render(quads, { yaw = 225, pitch = 30, scale = 128, margin = 8 }
 
   for (const q of projected) {
     const n = norm(cross(sub(q.corners[3], q.corners[0]), sub(q.corners[1], q.corners[0])));
-    q.light = 0.25 + 0.75 * shade(n);
+    q.light = lighting ? lighting(n) : 0.25 + 0.75 * shade(n);
     // Back faces are skipped: the tube and the models are closed solids.
     if (!q.twoSided && facing(n) <= 1e-9) continue;
     drawTriangle(q, 0, 1, 2, false); drawTriangle(q, 0, 2, 3, false);

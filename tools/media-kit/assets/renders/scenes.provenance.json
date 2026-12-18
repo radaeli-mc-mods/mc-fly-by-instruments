@@ -1,0 +1,45 @@
+{
+  "flight": "Snapshot.java",
+  "scenes": [
+    {
+      "id": "attitude_on_table",
+      "size": 1024,
+      "sha256": "97d6ab00812fdc17424f761693d4ed4520b149af264bddff84254ab49f965b05"
+    },
+    {
+      "id": "nav_on_table",
+      "size": 1024,
+      "sha256": "0715339750f165fbc1b894766183329bdbbb6fafbbcb62f3f12019540acffc04"
+    },
+    {
+      "id": "altimeter_on_table",
+      "size": 1024,
+      "sha256": "25012fe81f7f153b8d8fcd1f715e994c9836ec6542aaf73d46f3b6cb826081fd"
+    },
+    {
+      "id": "vsi_on_table",
+      "size": 1024,
+      "sha256": "247bc6a029a74d7f68db085f71fcb4e1ea6505ef5bdf474d6b333ae6b2a3c44e"
+    },
+    {
+      "id": "fms_on_table",
+      "size": 1024,
+      "sha256": "0937ee8a4adcdce0f544d936c2d785dc070b57b4dbe4e130102fac16395b0126"
+    },
+    {
+      "id": "turn_on_table",
+      "size": 1024,
+      "sha256": "dfb046dc1b0857bdefa201dc0197f5984e6ddce550f73611deaab190cecad009"
+    },
+    {
+      "id": "gauge_needle",
+      "size": 1024,
+      "sha256": "1bd097c74320fd7a4deb720b9a6f9f560911594b4fa30f9ac16d851d311d9266"
+    },
+    {
+      "id": "cockpit",
+      "size": 2048,
+      "sha256": "0a5cda0b3ef9ce50fd2afd00ed541c4d8fb87da36d6f623ae599e466c3f4b5f0"
+    }
+  ]
+}
