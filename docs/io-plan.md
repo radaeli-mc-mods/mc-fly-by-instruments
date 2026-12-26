@@ -1,7 +1,7 @@
 # I/O Port e I/O Manager: plano técnico (v0.6.0-beta.6 em diante)
 
-**Estado:** proposta (2026-12-26). Nada foi implementado. Base: o `System Probe`, a rede de cabos (com o relay entre faces
-do PR #24, limitado aos blocos do mod) e o [plano do autopilot](autopilot-plan.md). Nomes provisórios, ver §13.
+**Estado:** aprovado com ajustes (2026-12-26), em implementação na `v0.6.0-beta.6`. Base: o `System Probe`, a rede de cabos
+(com o relay entre faces do PR #24, limitado aos blocos do mod) e o [plano do autopilot](autopilot-plan.md).
 
 ## 1. Resumo
 
@@ -10,18 +10,15 @@ específicas daquele bloco (o ângulo do Steering Wheel, a posição do Throttle
 **escrever** um sinal nele. Cada informação ganha uma label. O **I/O Manager** é um bloco da rede que mostra todas as
 portas, suas labels e valores numa tela só.
 
-| Item | Proposta |
+| Item | Decisão |
 | :--- | :--- |
-| Peça | `I/O Port` (`io_port`), ela mesma é o conector do cabo, como o System Probe |
-| Central | `I/O Manager` (`io_manager`), endpoint com tela |
+| Peça | `I/O Port` (`io_port`, "Terminal I/O"), ela mesma é o conector do cabo, como o System Probe |
+| Central | `I/O Manager` (`io_manager`, "Gerenciador I/O"), endpoint com tela |
 | Leitura | catálogo feito à mão, bloco a bloco; nada de despejar NBT |
-| Saída (proposta minha) | redstone 0–15 no bloco encostado, comandado pela tela ou por CC:Tweaked |
+| `v0.6.0-beta.6` | porta, Manager, labels, catálogo de leitura inteiro, saída em **redstone**, CC, Gauge/EICAS, Display Link, Ponder |
+| `v0.6.0-beta.7` | saída por Redstone Link e **comando direto**: todas as interações do bloco, por qualquer face (§6.2 e §6.3) |
 | Encaixe | a peça afunda até a superfície do bloco, por uma tabela medida por face |
-| Autopilot | a porta substitui o `Control Servo` do plano atual (§10) |
-
-**Cabe na beta.6?** Inteiro, não. Cabe uma **fase 1** com a porta, o Manager, as labels, saída analógica e 14 blocos
-prioritários (§12). O código dela é trabalho de poucas horas para mim. O que segura o prazo é a validação dentro do jogo
-(encaixe visual, luz, sublevel), que só você faz, e a beta.6 já carrega mudanças ainda não testadas em jogo.
+| Autopilot | a porta substitui o `Control Servo` (§10) |
 
 ## 2. O que já existe e é reaproveitado
 
@@ -127,84 +124,84 @@ vêm do código descompilado. Nada foi conferido dentro do jogo: os números de 
 e a validação visual ajusta.
 
 **Legenda do encaixe** (px afundados): C cima, B baixo, F frente, T trás, L lados. ✕ não permite. ↓ com `shift` para a
-base. "Apoio" é a face onde o bloco já está preso. "Saída" diz se escrever faz sentido: `redstone` (o redstone no bloco
-muda algo) ou `direto` (dá para escrever no próprio controle, fase 2). **Fase** 1 é o corte da beta.6.
+base. "Apoio" é a face onde o bloco já está preso. Todas as linhas entram na beta.6, menos as marcadas "(fora)".
+O que se pode escrever em cada bloco está no §6.
 
 ### 5.1 Create Aeronautics: controles
 
-| Bloco | Informações | Fonte no código | Encaixe | Saída | Fase |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Steering Wheel | **ângulo** (°, ±limite), **limite** (1–360); extra: em uso | `getAngle()` 🟢, `angleInput.getValue()` 🟡, `held` 🟡 | chão: C 0, T 2, L 2, F ✕ (volante). Teto: B 0, T 2, L 2, F ✕ | direto: `targetAngleToUpdate` 🟡 | 1 |
-| Throttle Lever | posição (0–15), invertido | `getState()` 🟢, blockstate 🟢 | L 4 ↓, F/T 3 ↓, C ✕ (alavanca) | direto: `setSignal()` 🟢 | 1 |
-| Linked Typewriter | teclas pressionadas, em uso | `getPressedKeys()`, `isInUse()` 🟢 | T 0–3, L 0, C ✕ (teclas); irregular | não | 2 |
-| Physics Assembler | montado | a confirmar | F/T 2–5, L 2, C ✕ | não | 2 |
+| Bloco | Informações | Fonte no código | Encaixe |
+| :--- | :--- | :--- | :--- |
+| Steering Wheel | **ângulo** (°, ±limite), **limite** (1–360); extra: em uso | `getAngle()` 🟢, `angleInput.getValue()` 🟡, `held` 🟡 | chão: C 0, T 2, L 2, F ✕ (volante). Teto: B 0, T 2, L 2, F ✕ |
+| Throttle Lever | posição (0–15), invertido | `getState()` 🟢, blockstate 🟢 | L 4 ↓, F/T 3 ↓, C ✕ (alavanca) |
+| Linked Typewriter | teclas pressionadas, em uso | `getPressedKeys()`, `isInUse()` 🟢 | T 0–3, L 0, C ✕ (teclas); irregular |
+| Physics Assembler | montado | a confirmar | F/T 2–5, L 2, C ✕ |
 
 ### 5.2 Create Aeronautics: sensores
 
-| Bloco | Informações | Fonte no código | Encaixe | Saída | Fase |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Altitude Sensor | altura (blocos), pressão, sinal (0–15), faixa mín/máx | `getWorldHeight()`, `getAirPressure()`, `getSignal()` 🟢; `lowSignal`, `highSignal` 🟡 | C 0 (topo curvo), F 4, T 2, L 1 (variante radial no chão) | não | 1 |
-| Velocity Sensor | velocidade (m/s), máximo, sinal | `getAdjustedVelocity()`, `getMaxSpeed()`, `getRedstoneStrength()` 🟢 | grades 3, demais 0 (conferir a hélice interna) | não | 1 |
-| Gimbal Sensor | ângulo X e Z (°) | `getXAngle()`, `getZAngle()` 🟢 (radianos) | L 0, C ✕ (giroscópio) | não | 2 |
-| Navigation Table | ângulo relativo (0–360°), distância, item | `getRelativeAngle()`, `distanceToTarget()`, `getHeldItem()` 🟢 | L 1, C ✕ (ponteiro) | não | 2 |
-| Optical Sensor | detectou, distância, bloco, alcance | `hasHit()`, `getRayDistance()`, `getHitBlock()`, `getRange()` 🟢 | lente ✕, demais 0 (uma saliência de 2 px embaixo) | não | 2 |
-| Laser Sensor | potência recebida, distância | `currentPower`, `closestHitDistance` 🟡 | 0 em todas | não | 2 |
-| Laser Pointer | potência, comprimento do raio | `getPower()`, `getRaycastLength()` 🟢 | L 0, lente ✕ | redstone | 2 |
-| Receivers (directional, modulating) | sinal recebido | `getReceivedSignal()` 🟢 | só a base; **não recomendado** | não | fora |
+| Bloco | Informações | Fonte no código | Encaixe |
+| :--- | :--- | :--- | :--- |
+| Altitude Sensor | altura (blocos), pressão, sinal (0–15), faixa mín/máx | `getWorldHeight()`, `getAirPressure()`, `getSignal()` 🟢; `lowSignal`, `highSignal` 🟡 | C 0 (topo curvo), F 4, T 2, L 1 (variante radial no chão) |
+| Velocity Sensor | velocidade (m/s), máximo, sinal | `getAdjustedVelocity()`, `getMaxSpeed()`, `getRedstoneStrength()` 🟢 | grades 3, demais 0 (conferir a hélice interna) |
+| Gimbal Sensor | ângulo X e Z (°) | `getXAngle()`, `getZAngle()` 🟢 (radianos) | L 0, C ✕ (giroscópio) |
+| Navigation Table | ângulo relativo (0–360°), distância, item | `getRelativeAngle()`, `distanceToTarget()`, `getHeldItem()` 🟢 | L 1, C ✕ (ponteiro) |
+| Optical Sensor | detectou, distância, bloco, alcance | `hasHit()`, `getRayDistance()`, `getHitBlock()`, `getRange()` 🟢 | lente ✕, demais 0 (uma saliência de 2 px embaixo) |
+| Laser Sensor | potência recebida, distância | `currentPower`, `closestHitDistance` 🟡 | 0 em todas |
+| Laser Pointer | potência, comprimento do raio | `getPower()`, `getRaycastLength()` 🟢 | L 0, lente ✕ |
+| Receivers (directional, modulating) (fora) | sinal recebido | `getReceivedSignal()` 🟢 | só a base |
 
 ### 5.3 Create Aeronautics: mecanismos
 
-| Bloco | Informações | Fonte no código | Encaixe | Saída | Fase |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Swivel Bearing | ângulo **comandado** (°), montado, travado | `getTargetAngleDegrees()`, `isAssembled()` 🟢, blockstate | face do prato ✕, oposta 1, L 0 ↓ | redstone (trava) | 1 |
-| Portable Engine | combustão restante e total (s), superaquecido, infinito | `getCurrentBurnTime()`, `getTotalBurnTime()`, `isSuperHeated()`, `isCurrentFuelInfinite()` 🟢 | C 2, B 0, F/T 1, L 3 (saliência estreita) | não | 1 |
-| Torsion Spring | ângulo, limite | `getAngle()` 🟢, `angleInput` 🟡 | L 0 ↓, C ✕ | direto (limite) | 2 |
-| Analog Transmission | sinal, relação de transmissão | `getRotationModifier()` 🟢 | L 0, pontas 1 | redstone | 2 |
-| Directional Gearshift | sentido (-1, 0, +1) | blockstate 🟢 | C/B 0, F/T 1, eixos ✕ | redstone (o lado importa) | 2 |
-| Rope Winch | comprimento da corda, máximo, velocidade | `getCurrentValue()`, `getMaxValue()`, `getMovementSpeed()` 🟢 | B 0, F/T 1, tambor ✕ | redstone (a confirmar) | 2 |
-| Docking Connector | estado, acoplado | `getOtherConnector()` 🟢, `state` 🔴 | L 0, face de acoplamento ✕ | redstone | 2 |
-| Redstone Accumulator, Inductor | só genéricas | redstone | só a base; peça fina | redstone | fora |
-| Redstone Magnet | só genéricas | blockstate | 0 em todas | redstone | 2 (genérica) |
-| Spring | comprimento | `desiredLength` 🔴 | sem superfície lateral | não | fora |
-| Handles, Nameplates, Sails, Rope Connector, Envelopes, Levitite | nada útil para voo | | | | fora |
+| Bloco | Informações | Fonte no código | Encaixe |
+| :--- | :--- | :--- | :--- |
+| Swivel Bearing | ângulo **comandado** (°), montado, travado | `getTargetAngleDegrees()`, `isAssembled()` 🟢, blockstate | face do prato ✕, oposta 1, L 0 ↓ |
+| Portable Engine | combustão restante e total (s), superaquecido, infinito | `getCurrentBurnTime()`, `getTotalBurnTime()`, `isSuperHeated()`, `isCurrentFuelInfinite()` 🟢 | C 2, B 0, F/T 1, L 3 (saliência estreita) |
+| Torsion Spring | ângulo, limite | `getAngle()` 🟢, `angleInput` 🟡 | L 0 ↓, C ✕ |
+| Analog Transmission | sinal, relação de transmissão | `getRotationModifier()` 🟢 | L 0, pontas 1 |
+| Directional Gearshift | sentido (-1, 0, +1) | blockstate 🟢 | C/B 0, F/T 1, eixos ✕ |
+| Rope Winch | comprimento da corda, máximo, velocidade | `getCurrentValue()`, `getMaxValue()`, `getMovementSpeed()` 🟢 | B 0, F/T 1, tambor ✕ |
+| Docking Connector | estado, acoplado | `getOtherConnector()` 🟢, `state` 🔴 | L 0, face de acoplamento ✕ |
+| Redstone Accumulator, Inductor | só genéricas | redstone | L 4 ↓; peça fina, as outras faces não encaixam |
+| Redstone Magnet | só genéricas | blockstate | 0 em todas |
+| Spring (fora) | comprimento | `desiredLength` 🔴 | sem superfície lateral |
+| Handles, Nameplates, Sails, Rope Connector, Envelopes, Levitite (fora) | nada útil para voo |  |  |
 
 ### 5.4 Create Aeronautics: propulsão, sustentação e Offroad
 
-| Bloco | Informações | Fonte no código | Encaixe | Saída | Fase |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Propeller Bearing | empuxo, fluxo de ar, ativo, RPM, potência das velas | `getThrust()`, `getAirflow()`, `isActive()` 🟢, `totalSailPower` 🟡 | face do prato ✕, oposta 1, L 0 | não | 1 |
-| Hot Air Burner | força (0–15), gás (m³); do balão: capacidade, volume, empuxo | `getSignalStrength()`, `getGasOutput()`, `getBalloon()` 🟢 | L 0, C ✕ (chama) | redstone | 1 |
-| Steam Vent | força, gás; balão | `signalStrength` 🟡, `getGasOutput()` 🟢 | L 2, C ✕ (jato) | redstone | 2 |
-| Gyroscopic Propeller Bearing | como o Propeller Bearing; inclinação | idem; `tiltVector` 🔴 | face do prato ✕, oposta 2, L 0–3 (ajustar) | redstone | 2 |
-| Andesite e Wooden Propeller | empuxo, fluxo, ativo, RPM | `getThrust()`, `getAirflow()`, `isActive()` 🟢 | pás ✕, oposta 1, L ↓ (conferir as pás) | não | 2 |
-| Smart Propeller | idem, ângulo da dobradiça | `hingeAngle` 🟡 | 1–3 (conferir as pás) | redstone | 2 |
-| Mounted Potato Cannon | bloqueado (munição fica com o System Probe) | `isBlocked()` 🟢 | L 1, F/T 1, cano ✕ | redstone | 2 |
-| Wheel Mount (Offroad) | suspensão (-0,45 a 0,65), direção (±30°), pneu, RPM | `getLerpedExtension()`, `getHeldItem()`, `getSpeed()` 🟢; direção pelo redstone | C 0, L 0–1, B ✕ (molas), roda ✕ (confirmar a face) | redstone (esquerda/direita) | 2 |
-| Borehead Bearing (Offroad) | ativo, travado, velocidade da broca | `isActive()`, `isStalled()`, `getRotationSpeed()` 🟢 | face da broca ✕, demais 0–1 | não | 2 |
+| Bloco | Informações | Fonte no código | Encaixe |
+| :--- | :--- | :--- | :--- |
+| Propeller Bearing | empuxo, fluxo de ar, ativo, RPM, potência das velas | `getThrust()`, `getAirflow()`, `isActive()` 🟢, `totalSailPower` 🟡 | face do prato ✕, oposta 1, L 0 |
+| Hot Air Burner | força (0–15), gás (m³); do balão: capacidade, volume, empuxo | `getSignalStrength()`, `getGasOutput()`, `getBalloon()` 🟢 | L 0, C ✕ (chama) |
+| Steam Vent | força, gás; balão | `signalStrength` 🟡, `getGasOutput()` 🟢 | L 2, C ✕ (jato) |
+| Gyroscopic Propeller Bearing | como o Propeller Bearing; inclinação | idem; `tiltVector` 🔴 | face do prato ✕, oposta 2, L 0–3 (ajustar) |
+| Andesite e Wooden Propeller | empuxo, fluxo, ativo, RPM | `getThrust()`, `getAirflow()`, `isActive()` 🟢 | pás ✕, oposta 1, L ↓ (conferir as pás) |
+| Smart Propeller | idem, ângulo da dobradiça | `hingeAngle` 🟡 | 1–3 (conferir as pás) |
+| Mounted Potato Cannon | bloqueado (munição fica com o System Probe) | `isBlocked()` 🟢 | L 1, F/T 1, cano ✕ |
+| Wheel Mount (Offroad) | suspensão (-0,45 a 0,65), direção (±30°), pneu, RPM | `getLerpedExtension()`, `getHeldItem()`, `getSpeed()` 🟢; direção pelo redstone | C 0, L 0–1, B ✕ (molas), roda ✕ (confirmar a face) |
+| Borehead Bearing (Offroad) | ativo, travado, velocidade da broca | `isActive()`, `isStalled()`, `getRotationSpeed()` 🟢 | face da broca ✕, demais 0–1 |
 
 ### 5.5 Create
 
-| Bloco | Informações | Fonte no código | Encaixe | Saída | Fase |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Stressometer (no chão) | stress usado e capacidade (su), uso (%), sobrecarga, RPM | `getNetworkStress()`, `getNetworkCapacity()`, `isOverStressed()` 🟢 | C 2, lados de eixo 1, lados com mostrador 0 (cobre o mostrador) | não | 1 |
-| Stressometer (na parede) | idem | idem | F 0 (mostrador), C/B 1, L 2 | não | 1 |
-| Speedometer | RPM | `getSpeed()` 🟢 | como o Stressometer | não | 1 |
-| Mechanical e Windmill Bearing | **ângulo** (0–360°), girando | `getInterpolatedAngle(0)`, `isRunning()` 🟢 | face do prato ✕, oposta 1, L 0 | não | 1 |
-| Rotation Speed Controller | RPM de entrada e alvo (-256 a 256) | `targetSpeed` 🟡 | C 2, L 0 | direto | 1 |
-| Analog Lever | posição (0–15) | `getState()` 🟢 | L 5 ↓, F/T 4 ↓, C ✕ | direto | 1 |
-| Clockwork Bearing | ângulos dos ponteiros | a confirmar | como o Mechanical Bearing | não | 2 |
-| Mechanical Piston | extensão (blocos), movendo | `offset`, `running` 🟡 | C ✕, F/T 1, L 0 | não | 2 |
-| Rope e Elevator Pulley | comprimento, velocidade | `getCurrentValue()`, `getMovementSpeed()` 🟢 | lados 1; corda e faces abertas ✕ | não | 2 |
-| Gantry Carriage | só cinéticas | família | C 0, L 0–1 | não | 2 |
-| Sequenced Gearshift | parado, passo atual (0–5) | `isIdle()` 🟢, blockstate | 0; eixos 1 | direto (`run`) | 2 |
-| Gearshift, Clutch, Chain Gearshift | ligado, RPM | blockstate 🟢 | 0–1 | redstone | 2 |
-| Stockpile Switch | nível, mínimo, máximo | `getStockLevel()`, `getMinLevel()`, `getMaxLevel()` 🟢 | 0 em todas | não | 2 |
-| Nixie Tube | texto, força | `getDisplayedStrings()`, `getRedstoneStrength()` 🟢 | C 4, F/T 1, L 5 | redstone | 2 |
-| Redstone Link | só genéricas | redstone | lados ↓ 1–2 | redstone | 2 |
-| Blaze Burner | nível de calor, tempo restante (s) | `getHeatLevelFromBlock()`, `getRemainingBurnTime()` 🟢 | L 1, C ✕ | não | 2 |
-| Fluid Tank e Steam Engine (caldeira) | calor, água, motores | `BoilerData` 🟡 | tanque 0; motor C 1, F/T 3, L 1 | não | 2 |
-| Demais cinéticos (Fan, Pump, Press, Mixer, Millstone, Drill, Saw, Deployer, Gearbox, Water Wheel, Creative Motor, Flywheel, Hand Crank, Valve Handle) | RPM, sobrecarga | família cinética | por bloco, 0–4; Flywheel só nas pontas; manivelas quase sem superfície | conforme o bloco | 2 |
-| Sticker, Copper Backtank, Content Observer, Contraption Controls, Repeater e Latch | estendido, ar, observando; senão só genéricas | blockstate, `getAirLevel()` 🟢 | por bloco; os finos só na base | conforme o bloco | 2 |
+| Bloco | Informações | Fonte no código | Encaixe |
+| :--- | :--- | :--- | :--- |
+| Stressometer (no chão) | stress usado e capacidade (su), uso (%), sobrecarga, RPM | `getNetworkStress()`, `getNetworkCapacity()`, `isOverStressed()` 🟢 | C 2, lados de eixo 1, lados com mostrador 0 (cobre o mostrador) |
+| Stressometer (na parede) | idem | idem | F 0 (mostrador), C/B 1, L 2 |
+| Speedometer | RPM | `getSpeed()` 🟢 | como o Stressometer |
+| Mechanical e Windmill Bearing | **ângulo** (0–360°), girando | `getInterpolatedAngle(0)`, `isRunning()` 🟢 | face do prato ✕, oposta 1, L 0 |
+| Rotation Speed Controller | RPM de entrada e alvo (-256 a 256) | `targetSpeed` 🟡 | C 2, L 0 |
+| Analog Lever | posição (0–15) | `getState()` 🟢 | L 5 ↓, F/T 4 ↓, C ✕ |
+| Clockwork Bearing | ângulos dos ponteiros | a confirmar | como o Mechanical Bearing |
+| Mechanical Piston | extensão (blocos), movendo | `offset`, `running` 🟡 | C ✕, F/T 1, L 0 |
+| Rope e Elevator Pulley | comprimento, velocidade | `getCurrentValue()`, `getMovementSpeed()` 🟢 | lados 1; corda e faces abertas ✕ |
+| Gantry Carriage | só cinéticas | família | C 0, L 0–1 |
+| Sequenced Gearshift | parado, passo atual (0–5) | `isIdle()` 🟢, blockstate | 0; eixos 1 |
+| Gearshift, Clutch, Chain Gearshift | ligado, RPM | blockstate 🟢 | 0–1 |
+| Stockpile Switch | nível, mínimo, máximo | `getStockLevel()`, `getMinLevel()`, `getMaxLevel()` 🟢 | 0 em todas |
+| Nixie Tube | texto, força | `getDisplayedStrings()`, `getRedstoneStrength()` 🟢 | C 4, F/T 1, L 5 |
+| Redstone Link | só genéricas | redstone | lados ↓ 1–2 |
+| Blaze Burner | nível de calor, tempo restante (s) | `getHeatLevelFromBlock()`, `getRemainingBurnTime()` 🟢 | L 1, C ✕ |
+| Fluid Tank e Steam Engine (caldeira) | calor, água, motores | `BoilerData` 🟡 | tanque 0; motor C 1, F/T 3, L 1 |
+| Demais cinéticos (Fan, Pump, Press, Mixer, Millstone, Drill, Saw, Deployer, Gearbox, Water Wheel, Creative Motor, Flywheel, Hand Crank, Valve Handle) | RPM, sobrecarga | família cinética | por bloco, 0–4; Flywheel só nas pontas; manivelas quase sem superfície |
+| Sticker, Copper Backtank, Content Observer, Contraption Controls, Repeater e Latch | estendido, ar, observando; senão só genéricas | blockstate, `getAirLevel()` 🟢 | por bloco; os finos só na base |
 
 Vault, Basin, Depot, Drain, Spout, baús e barris guardam itens ou fluidos, que o System Probe já lê; a porta mostra só as
 genéricas. Os blocos do próprio mod já publicam na rede e não precisam de porta.
@@ -213,39 +210,89 @@ genéricas. Os blocos do próprio mod já publicam na rede e não precisam de po
 
 Tudo vem do blockstate ou do comparador, API estável (🟢).
 
-| Bloco | Informação | Encaixe | Saída | Fase |
-| :--- | :--- | :--- | :--- | :--- |
-| Lever, Button | ligado | lados ↓ | direto (acionar) | 2 |
-| Repeater, Comparator | ligado, atraso ou modo, sinal | lados ↓ | não | 2 |
-| Daylight Detector | luz (0–15), invertido | L 0 ↓, C ✕ | não | 2 |
-| Composter, Cauldron | nível | L 0 | não | 2 |
-| Beehive, Respawn Anchor, Note Block, Jukebox | mel, cargas, nota, tocando | 0 em todas | redstone em parte | 2 |
-| Furnace (e variantes) | aceso, comparador | 0 em todas | não | 2 |
-| Sculk Sensor | fase, força, frequência (comparador) | L 0–1, C ✕ | não | 2 |
-| Observer, Target, Lamp, Piston, Door, Trapdoor, Hopper | ligado, aberto, estendido | face cheia: 0 | redstone | 2 (genérica) |
-| Pó de redstone, placas de pressão, trilho detector | força | sem onde encostar: ler pela porta no bloco de baixo | | fora |
+| Bloco | Informação | Encaixe |
+| :--- | :--- | :--- |
+| Lever, Button | ligado | lados ↓ |
+| Repeater, Comparator | ligado, atraso ou modo, sinal | lados ↓ |
+| Daylight Detector | luz (0–15), invertido | L 0 ↓, C ✕ |
+| Composter, Cauldron | nível | L 0 |
+| Beehive, Respawn Anchor, Note Block, Jukebox | mel, cargas, nota, tocando | 0 em todas |
+| Furnace (e variantes) | aceso, comparador | 0 em todas |
+| Sculk Sensor | fase, força, frequência (comparador) | L 0–1, C ✕ |
+| Observer, Target, Lamp, Piston, Door, Trapdoor, Hopper | ligado, aberto, estendido | face cheia: 0 |
+| Pó de redstone, placas de pressão, trilho detector (fora) | força | sem onde encostar: ler pela porta no bloco de baixo |
 
-## 6. Saída (proposta minha, para você aprovar)
+## 6. Saída
 
-Seu pedido deixou a saída em aberto. Proponho:
+### 6.1 Beta.6: redstone
 
 - **Desligada por padrão.** Ler não interfere em nada; escrever é uma escolha por porta.
 - **Sinais:** analógico 0–15, liga/desliga (0 ou 15) e pulso.
-- **Destino na fase 1:** o bloco encostado, como uma alavanca presa nele (energiza também através de bloco sólido).
-  Fase 2: **Redstone Link** (dois itens de frequência) e **comando direto** no controle: girar o Steering Wheel, mover o
-  Throttle Lever, ajustar o Speed Controller, com o movimento aparecendo no mundo.
-- **Quem comanda nesta versão:** você, por um valor fixo na tela da porta; e um computador do CC:Tweaked. O autopilot e
-  a futura lógica por labels usam a mesma entrada.
-- **Arbitragem:** o programa que assume a saída tem prioridade sobre o valor da tela. Se ele some (computador removido,
-  cabo cortado), a saída volta ao valor seguro da porta (0 por padrão). Se o jogador segura o volante ou mexe na
-  alavanca, o comando direto solta.
-- **Lado importa:** em blocos que leem o lado do sinal (Wheel Mount, Directional Gearshift), a face onde a porta está
-  escolhe a função.
+- **Destino:** o bloco encostado, como uma alavanca presa nele (energiza também através de bloco sólido).
+- **Quem comanda:** um valor fixo na tela da porta, ou um computador do CC:Tweaked.
+- **Arbitragem:** o programa que assume a saída tem prioridade sobre o valor da tela. Se o computador se desconecta, a
+  saída volta ao valor seguro da porta (0 por padrão).
+- **Lado importa na beta.6:** em blocos que leem o lado do sinal (Wheel Mount, Directional Gearshift), a face onde a
+  porta está escolhe a função. Na beta.7 o comando direto tira essa restrição.
+- Onde o bloco lê redstone de qualquer face (Clutch, Hot Air Burner, travas, pistões), a beta.6 já controla tudo.
+
+### 6.2 Beta.7: Redstone Link e comando direto
+
+Regra pedida por você: em modo direto, a porta manipula **todas as interações que o bloco permite, a partir de qualquer
+face**. Se o bloco já expõe método, usamos o método; se a função só existe por redstone numa face específica, um mixin
+resolve (§6.3).
+
+| Bloco | O que a porta manipula | Como |
+| :--- | :--- | :--- |
+| Steering Wheel | ângulo, limite | API: `targetAngleToUpdate`, `angleInput` |
+| Throttle Lever | posição 0–15, inverter | API: `setSignal()` |
+| Analog Lever | posição 0–15 | API: `changeState()` |
+| Linked Typewriter | pressionar e soltar as teclas já configuradas | API: `pressKey()`, `releaseKey()` |
+| Wheel Mount | **esquerda, direita, freio** | **mixin** |
+| Directional Gearshift | **esquerda, direita** | **mixin** |
+| Redstone Accumulator | **somar, subtrair**; atraso | **mixin**; atraso por API |
+| Redstone Inductor | **entrada** | **mixin** |
+| Hot Air Burner, Steam Vent | força; quantidade de gás | redstone; API (valor de rolagem) |
+| Speed Controller, Creative Motor | RPM | API (valor de rolagem) |
+| Torsion Spring | limite; liberar | API; redstone |
+| Velocity, Optical e Altitude Sensor | máximo, alcance, faixa mín/máx | API |
+| Propeller e Gyroscopic Bearing | empurrar ou puxar; no giroscópio, o redstone nivela o disco | API; redstone |
+| Swivel Bearing | travar; montar e desmontar | redstone; API: `assemble()`, `disassemble()` |
+| Mechanical, Windmill, Clockwork e Borehead Bearing | montar e desmontar, modo | API |
+| Piston, Pulley, Gantry | modo, desmontar | API |
+| Physics Assembler | montar e desmontar a aeronave | API: `assembleOrDisassemble()` |
+| Sequenced Gearshift | disparar, rodar um passo | redstone; API: `run()` |
+| Hand Crank, Valve Handle | girar | API: `turn()`, `activate()` |
+| Nixie Tube | texto | API: `displayCustomText()` |
+| Clutch, Gearshift, Chain Gearshift, Analog Transmission, Deployer, Sticker, Docking Connector, Redstone Magnet, Laser Pointer, Potato Cannon, Redstone Link | a função de redstone de cada um | redstone, qualquer face (já na beta.6) |
+| Lever, Button (vanilla) | acionar | API: `pull()`, `press()` |
+| Porta, alçapão, portão, lâmpada, pistão, funil, dispenser, note block | abrir, acender, disparar | redstone (já na beta.6) |
+| Daylight Detector, Repeater, Comparator | inverter, atraso, modo | blockstate |
+| Rope Winch, Spring, Portable Engine, sensores restantes | não têm entrada de controle | |
+
+Ficam de fora as interações que pedem um item na mão (chave inglesa, corante, colocar item): são de construção, não de
+pilotagem.
+
+### 6.3 Casos que exigem mixin (destaque pedido)
+
+Todos são para a beta.7. Cada mixin faz o bloco ler o **maior** valor entre o redstone real e o da porta, então o
+circuito que você já montou continua funcionando.
+
+| Bloco | O que o mixin altera | Risco |
+| :--- | :--- | :--- |
+| **Wheel Mount** (Offroad) | a direção lida em `getSteeringSignal()` (faces esquerda e direita) e o freio (face de cima, lido em dois pontos: física e giro da roda) | **Alto.** Fica dentro da física das rodas; uma atualização do Offroad pode mudar esses métodos, e um freio preso estraga o pouso |
+| **Directional Gearshift** (Simulated) | os sinais esquerdo e direito em `getPoweredState()`. O bloco só recalcula quando um vizinho muda, então a porta também o avisa | Médio. Método pequeno e isolado |
+| **Redstone Accumulator** (Simulated) | as entradas de somar (traseira) e subtrair (laterais) em `getUpdatedBlockstate()` | Baixo |
+| **Redstone Inductor** (Simulated) | a entrada única em `getBackSignal()` | Baixo |
+| Repeater e Comparator (vanilla), **não recomendado** | entradas lateral e traseira em `DiodeBlock`, código do Minecraft usado por todo circuito | Alto para pouco ganho |
+
+Proteção: cada mixin é opcional na carga (`require = 0`) e tem um game test que prova que entrou. Se o Simulated ou o
+Offroad mudarem, o teste falha e a porta mostra a ação como indisponível, em vez de derrubar o jogo.
 
 ## 7. Labels
 
 - Nome na porta e label opcional em cada informação, até 32 caracteres, editados só na tela da porta.
-- **Única na rede**, sem diferenciar maiúsculas. O servidor recusa a repetida e diz qual porta já a usa.
+- **Única na rede** (decisão de 2026-12-26), sem diferenciar maiúsculas. O servidor recusa a repetida e diz qual porta já a usa.
 - Se duas redes forem unidas depois e houver repetidas, o Manager marca as duas e a consulta por label responde
   "ambígua". Nunca escolhe uma em silêncio.
 - Por dentro, cada porta tem um id estável. A lógica futura aponta para (porta, informação); renomear não quebra nada.
@@ -281,10 +328,9 @@ Bloco endpoint com tela, ligado por Wire Connector como o Avionics Computer.
 
 ## 10. O que muda no autopilot
 
-A porta é a peça que o [plano do autopilot](autopilot-plan.md) chama de `Control Servo`, com leitura junto. Proponho
-não criar o servo. O plano do autopilot só é editado depois da sua aprovação.
+Decidido em 2026-12-26: a porta substitui o `Control Servo`. O [plano do autopilot](autopilot-plan.md) já foi atualizado.
 
-| Plano atual | Com a I/O Port |
+| Antes | Com a I/O Port |
 | :--- | :--- |
 | §3.2 bloco `Control Servo`, uma linha do mapa cada | a porta em modo de saída; uma peça a menos para modelar |
 | §2 mapa configurado na tela do servo | mapa na tela do Autoflight Computer, apontando para portas pela label |
@@ -309,28 +355,27 @@ Swivel Bearing é o comandado; o físico pode atrasar.
 
 ## 12. Fases
 
-| Fase | Entrega |
+| Versão | Entrega |
 | :--- | :--- |
-| **1 (beta.6)** | Porta e Manager com receitas e lang `en_us`/`pt_br`; encaixe `depth`/`shift`; famílias genérica e cinética; os 14 blocos marcados "1"; labels; saída 0–15, liga e pulso no bloco, por tela e CC; documentação e testes. |
-| **2 (depois da beta.6)** | Resto do catálogo, saída por Redstone Link, comando direto, portas como fonte do Gauge e do EICAS (`io:<label>`), Display Link, Ponder. |
-| **3 (v0.7)** | Autopilot sobre as portas. |
-
-A fase 2 não entra sozinha na beta.7, que o [plano da v0.6](v0.6-implementation-plan.md) já reserva para outra entrega.
-Ponder ficou na fase 2 para encurtar a beta.6; as versões anteriores saíram com Ponder, então é um corte consciente.
+| `v0.6.0-beta.6` | Porta e Manager com receitas e lang `en_us`/`pt_br`; encaixe `depth`/`shift`; todo o catálogo de leitura; labels; saída 0–15, liga e pulso em redstone, por tela e CC; portas como fonte do Gauge e do EICAS (`io:<label>`); Display Link; Ponder; documentação e testes. |
+| `v0.6.0-beta.7` | Saída por Redstone Link e comando direto, com os mixins do §6.3. Junto com o que a beta.7 já previa (shaders e configuração). |
+| `v0.7` | Autopilot sobre as portas. |
 
 **Riscos:** modelo deslocado para fora da célula pode iluminar errado ou colidir de forma estranha em sublevel (o Sable
-monta colisores próprios); comando direto usa campos internos do Simulated; o nome do canal e a faixa de alguns blocos da
-fase 2 ainda precisam ser confirmados.
+monta colisores próprios); comando direto e mixins dependem de código interno do Simulated e do Offroad.
 
-## 13. Decisões que são suas
+## 13. Decisões (2026-12-26)
 
-1. **Nomes.** Recomendo `I/O Port` ("Terminal I/O" em português, porque "Porta" lê como porta de casa) e `I/O Manager`
-   ("Gerenciador I/O").
-2. **Beta.6.** Recomendo segurar a beta.6 e incluir a fase 1. A alternativa é publicar a beta.6 como está e levar a I/O
-   inteira para a versão seguinte, se o prazo pesar mais.
-3. **Saída na fase 1.** Recomendo redstone no bloco encostado, comandado pela tela e por CC; Link e comando direto na
-   fase 2. Se os seus controles de voo dependem de Redstone Link, ele sobe para a fase 1.
-4. **Autopilot.** Recomendo trocar o `Control Servo` pela porta.
-5. **Onde a porta pode ir.** Recomendo os blocos do catálogo mais qualquer face cheia, inclusive as laterais com
-   mostrador dos medidores (a porta cobre o mostrador). A alternativa é proibir as faces com mostrador.
-6. **Label repetida.** Recomendo única por rede, recusando na hora de renomear.
+1. Nomes: `I/O Port` ("Terminal I/O") e `I/O Manager` ("Gerenciador I/O").
+2. Tudo na beta.6, com o ajuste do item 3.
+3. Beta.6 só com saída em redstone; o resto fica para a beta.7, e o modo direto manipula todas as interações do bloco por
+   qualquer face (§6.2).
+4. A porta substitui o `Control Servo`.
+5. Blocos do catálogo e qualquer face cheia, inclusive faces com mostrador.
+6. Label única por rede.
+
+**Em aberto para a beta.7** (não travam a beta.6):
+
+- Montar e desmontar (Physics Assembler e bearings) pela porta. Recomendo incluir, atrás de uma chave "liberar montagem"
+  desligada por padrão, porque um comando errado em voo destrói a aeronave.
+- Mixin em Repeater e Comparator. Recomendo não fazer.
