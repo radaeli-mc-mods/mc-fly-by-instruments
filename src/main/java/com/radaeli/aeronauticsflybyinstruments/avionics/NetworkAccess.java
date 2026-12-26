@@ -25,6 +25,14 @@ public interface NetworkAccess {
     }
 
     /**
+     * Other tables of the joined panel {@code pos} belongs to. Their connectors carry the same network. Only called for
+     * loaded positions.
+     */
+    default List<BlockPos> joined(BlockPos pos) {
+        return List.of();
+    }
+
+    /**
      * Blocks a device is mounted on, whose faces carry the wire connectors that belong to the device: the Table Holder
      * under a Modular Table. Mounts are not endpoints. Only called for loaded positions.
      */

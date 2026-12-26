@@ -453,8 +453,8 @@ public final class CopycatTableGameTests {
         h.runAfterDelay(60, () -> {
             probe.sample();
             // No table has a wire of its own: only the holder does.
-            h.assertTrue(AvionicsNetworkManager.snapshot(level, row.tables[0]).status() != NetworkStatus.CONNECTED,
-                    "an end table alone is not on the cable");
+            h.assertTrue(AvionicsNetworkManager.snapshot(level, row.tables[0]).status() == NetworkStatus.CONNECTED,
+                    "the panel carries the holder's cable to the end table");
             for (int i = 0; i < 3; i++) {
                 var table = row.table(i);
                 var lamp = table.grid().at(0, 1).orElseThrow();

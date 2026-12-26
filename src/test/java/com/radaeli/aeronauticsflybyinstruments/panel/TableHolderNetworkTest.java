@@ -3,6 +3,7 @@ package com.radaeli.aeronauticsflybyinstruments.panel;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkAccess;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDiscovery;
+import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkStatus;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
@@ -58,7 +59,12 @@ class TableHolderNetworkTest {
         final Map<BlockPos, BlockPos> rawHosts = new HashMap<>();
         final Map<BlockPos, List<BlockPos>> farEnds = new HashMap<>();
         final Map<BlockPos, String> sensors = new HashMap<>();
+        final Map<BlockPos, ModularTableBlockEntity> tables;
         final List<BlockPos> queried = new ArrayList<>();
+
+        Access(Map<BlockPos, ModularTableBlockEntity> tables) {
+            this.tables = tables;
+        }
 
         void connector(BlockPos pos, BlockPos host, BlockPos... far) {
             rawHosts.put(pos, host);
@@ -71,6 +77,12 @@ class TableHolderNetworkTest {
             queried.add(pos);
             return rawHosts.containsKey(pos) ? new WireConnectorView(
                     TableHolderBlock.resolveHost(world, rawHosts.get(pos), world::loaded), farEnds.get(pos)) : null;
+        }
+
+        @Override public List<BlockPos> joined(BlockPos pos) {
+            var table = tables.get(pos);
+            return table == null ? List.of() : TablePanel.of(table).members().stream()
+                    .map(member -> member.getBlockPos()).filter(at -> !at.equals(pos)).toList();
         }
 
         @Override public List<BlockPos> wiringMounts(BlockPos device) {
@@ -105,7 +117,7 @@ class TableHolderNetworkTest {
 
     /** T0 T1 T2 on a holder under T1, a wire from a connector on the holder to the computer, which has a sensor wired on. */
     private Access cabin(boolean withTable) {
-        var access = new Access();
+        var access = new Access(tables);
         var world = access.world;
         world.set(HOLDER, holder(Direction.UP));
         if (withTable) for (var pos : List.of(T0, T1, T2)) world.set(pos, table(Direction.UP));
@@ -229,30 +241,59 @@ class TableHolderNetworkTest {
         var panel = TablePanel.of(tables.get(T0));
         assertEquals(3, panel.members().size());
         assertSame(tables.get(T0), panel.leader(), "the end table leads, and has no holder of its own");
-        assertEquals(NetworkStatus.DISCONNECTED, NetworkDiscovery.discover(T0, access, 64).status());
-
-        var source = ModularTableBlockEntity.pickSource(panel, position -> NetworkDiscovery.discover(position, access, 64));
-        assertEquals(T1, source.position(), "the cable on the holder's table feeds the whole panel");
-        assertEquals(NetworkStatus.CONNECTED, source.topology().status());
-        // The same pick from any member of the panel.
         for (var member : List.of(T0, T1, T2)) {
-            var again = ModularTableBlockEntity.pickSource(TablePanel.of(tables.get(member)),
-                    position -> NetworkDiscovery.discover(position, access, 64));
-            assertEquals(T1, again.position(), member.toString());
+            var snapshot = NetworkDiscovery.discover(member, access, 64);
+            assertEquals(NetworkStatus.CONNECTED, snapshot.status(), member.toString());
+            assertEquals(Set.of("avionics_computer", "radar_altimeter"), types(snapshot.devices()), member.toString());
         }
+        // A member whose own network is complete wins over a leader without one.
+        var source = ModularTableBlockEntity.pickSource(panel, position -> position.equals(T1)
+                ? NetworkDiscovery.discover(position, access, 64) : NetworkSnapshot.disconnected());
+        assertEquals(T1, source.position());
     }
 
     @Test
     void networkSignalsOfAnEndTableComeRelativeToItselfWhateverMemberFoundThem() {
         var access = cabin(true);
-        var source = ModularTableBlockEntity.pickSource(TablePanel.of(tables.get(T0)),
-                position -> NetworkDiscovery.discover(position, access, 64));
-        var computer = source.topology().devices().stream()
+        var computer = NetworkDiscovery.discover(T1, access, 64).devices().stream()
                 .filter(device -> device.type().equals("avionics_computer")).findFirst().orElseThrow();
         // Found from T1 at (1,1,0); from T0 at (0,1,0) the computer is one block further east.
-        var fromT0 = TablePeripheral.relativeTo(computer, source.position(), T0);
+        var fromT0 = TablePeripheral.relativeTo(computer, T1, T0);
         assertEquals(new NetworkDevice("avionics_computer", COMPUTER.getX() - T0.getX(), COMPUTER.getY() - T0.getY(),
                 COMPUTER.getZ() - T0.getZ()), fromT0);
         assertEquals(computer, TablePeripheral.relativeTo(computer, T1, T1), "from the same table nothing moves");
+    }
+
+    @Test
+    void aSecondHolderWiredFromTheOtherSideOfTheFirstIsOnTheNetwork() {
+        var access = cabin(true);
+        BlockPos otherHolder = new BlockPos(1, 0, -10), otherTable = otherHolder.above();
+        BlockPos out = HOLDER.north(), in = otherHolder.south();
+        access.world.set(otherHolder, holder(Direction.UP));
+        access.world.set(otherTable, table(Direction.UP));
+        tables.put(otherTable, new ModularTableBlockEntity(otherTable, access.world.getBlockState(otherTable)));
+        access.connector(out, HOLDER, in);
+        access.connector(in, otherHolder, out);
+
+        var fromComputer = NetworkDiscovery.discover(COMPUTER, access, 64);
+        assertEquals(NetworkStatus.CONNECTED, fromComputer.status());
+        assertTrue(fromComputer.devices().contains(new NetworkDevice("modular_table", otherTable.getX() - COMPUTER.getX(),
+                otherTable.getY() - COMPUTER.getY(), otherTable.getZ() - COMPUTER.getZ())), fromComputer.toString());
+        var fromOther = NetworkDiscovery.discover(otherTable, access, 64);
+        assertEquals(Set.of("modular_table", "avionics_computer", "radar_altimeter"), types(fromOther.devices()));
+    }
+
+    @Test
+    void aCableLeavingAnEndTableOfThePanelBranchesTheNetwork() {
+        var access = cabin(true);
+        BlockPos scanner = new BlockPos(-20, 1, 0), out = T0.west(), in = scanner.east();
+        access.sensors.put(scanner, "terrain_scanner");
+        access.connector(out, T0, in);
+        access.connector(in, scanner, out);
+
+        var fromComputer = NetworkDiscovery.discover(COMPUTER, access, 64);
+        assertEquals(Set.of("modular_table", "radar_altimeter", "terrain_scanner"), types(fromComputer.devices()));
+        var fromScanner = NetworkDiscovery.discover(scanner, access, 64);
+        assertEquals(Set.of("modular_table", "avionics_computer", "radar_altimeter"), types(fromScanner.devices()));
     }
 }
