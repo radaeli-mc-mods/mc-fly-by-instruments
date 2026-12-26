@@ -4,6 +4,7 @@ import com.radaeli.aeronauticsflybyinstruments.network.PanelInputScreenPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.PanelScreenPayload;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
@@ -18,6 +19,7 @@ public final class PanelClient {
         bus.addListener(ModuleConfigLabel::register);
         bus.addListener(ModuleVariantModels::registerItemProperties);
         ModuleVariantTooltips.register();
+        NeoForge.EVENT_BUS.addListener(DisplayRenderTypes::onRenderLevel);
     }
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlocks.MODULAR_TABLE_ENTITY.get(), ModularTableRenderer::new);
@@ -29,6 +31,7 @@ public final class PanelClient {
     }
     private static void registerRenderBuffers(RegisterRenderBuffersEvent event) {
         event.registerRenderBuffer(LampModuleRenderer.EMISSIVE);
+        DisplayRenderTypes.registerBuffers(event);
     }
     public static void open(PanelScreenPayload payload) {
         var minecraft = Minecraft.getInstance();
