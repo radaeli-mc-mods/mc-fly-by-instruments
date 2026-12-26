@@ -32,7 +32,7 @@ instalou.
 
 ### Arcade primeiro
 
-O caminho básico deve caber em poucos passos: colocar o computador e um servo por controle,
+O caminho básico deve caber em poucos passos: colocar o computador e uma I/O Port por controle,
 escolher um preset de aeronave, ensinar cada controle apertando a tecla real, rodar a checagem
 de controles e engajar. PID, mixer manual e Lua são camadas opcionais.
 
@@ -90,24 +90,22 @@ acoplada pelo mesmo padrão "docked". As leis rodam no servidor a 20 Hz. Lê os 
 rede (`avionics/NetworkAccess`, `NetworkDiscovery`), com a mesma regra de "mais próximo vence"
 dos outros consumidores.
 
-### 3.2 Control Servo
+### 3.2 I/O Port como atuador
 
-Bloco pequeno, **uma linha do mapa cada**. É o próprio Wire Connector, como o
-[System Probe](aircraft-systems.md). Na tela, o jogador escolhe eixo, sentido, tipo de sinal e
-faixa; no modo Link coloca os itens de frequência, no modo faces encosta o servo no atuador.
+Decisão de 2026-12-26: não existe um bloco `Control Servo`. Quem aciona os controles é a [I/O Port](io-plan.md) em modo
+de saída, **uma linha do mapa cada**. O mapa (eixo, sentido, tipo de sinal, faixa) é editado na tela do Autoflight
+Computer e aponta para as portas pela label.
 
-- Modular: um quad usa 4 servos (um por motor), um avião 4–5, um dirigível 3.
-- Aparece na Wiring View e em `getConnectedDevices()`; quebrar um servo tira aquele controle,
-  e o computador reporta o eixo como sem saída.
-- Servos em outra aeronave (outro sublevel) não contam, como as demais fontes.
-
-Alternativa considerada: o mapa como lista de frequências na tela do computador. É mais barata,
-mas perde a leitura física e a composição. Fica como fallback se o servo se mostrar inviável.
+- Modular: um quad usa 4 portas (uma por motor), um avião 4–5, um dirigível 3.
+- Aparece na Wiring View e em `getConnectedDevices()`; quebrar uma porta tira aquele controle, e o computador reporta o
+  eixo como sem saída.
+- Portas em outra aeronave (outro sublevel) não contam, como as demais fontes.
+- Além de redstone e Redstone Link, a porta comanda o próprio controle (volante, alavanca) a partir da beta.7 da v0.6.
 
 ### 3.3 Aprender o controle (teach-in)
 
-Na tela do servo: "Pitch up → Aprender". O jogador aperta a tecla do Typewriter ou move a
-alavanca; o servo detecta qual rede de Redstone Link mudou ao alcance e captura a frequência.
+Na linha do mapa: "Pitch up → Aprender". O jogador aperta a tecla do Typewriter ou move a
+alavanca; a porta detecta qual rede de Redstone Link mudou ao alcance e captura a frequência.
 Assim o jogador não precisa descobrir quais itens de frequência estão em cada tecla.
 
 ### 3.4 Checagem de controles
@@ -125,10 +123,10 @@ Só roda com o autopilot desengajado e aborta se a atitude sair do envelope.
 
 ### 3.5 Mixer
 
-Para aeronaves sem "um canal de pitch", como um quad com 4 motores: cada servo recebe pesos por
+Para aeronaves sem "um canal de pitch", como um quad com 4 motores: cada porta recebe pesos por
 eixo (motor dianteiro esquerdo = `+LIFT +PITCH −ROLL +YAW`). A saída é a soma ponderada dos
-comandos, limitada à faixa do servo. Presets: Quad X, Quad +, Hexa, Bimotor diferencial,
-Tiltrotor. Sem mixer, o servo usa peso 1 no seu eixo.
+comandos, limitada à faixa da porta. Presets: Quad X, Quad +, Hexa, Bimotor diferencial,
+Tiltrotor. Sem mixer, a porta usa peso 1 no seu eixo.
 
 ### 3.6 Presets de aeronave
 
@@ -174,7 +172,7 @@ Malhas em cascata, todas puras e testáveis fora do jogo:
 - **FMA e Flight Director** no Attitude Indicator: faixa de modos ativos (`HDG | ALT | SPD`) e
   barras de comando. O FD funciona sem autopilot engajado, como guia para voo manual.
 - **Bugs**: proa selecionada no Navigation Display, VS alvo no VSI, velocidade alvo na fita.
-- **Indicador de comandos**: tela que mostra o comando por eixo e por servo, para depurar o mapa.
+- **Indicador de comandos**: tela que mostra o comando por eixo e por porta, para depurar o mapa.
 - **Lâmpadas**: indicações `ap_engaged`, `ap_disconnect` e `ap_mode:<modo>`.
 
 ## 6. Segurança e desconexão
@@ -182,11 +180,11 @@ Malhas em cascata, todas puras e testáveis fora do jogo:
 O autopilot desconecta por:
 
 - botão `AP DISC`;
-- **override do piloto**: força na frequência do servo maior que a enviada pelo próprio servo
+- **override do piloto**: força na frequência da porta maior que a enviada pela própria porta
   (o piloto apertou a tecla), ou comparador atrás de um Steering Wheel em uso;
 - ARU indisponível ou rede incompleta;
 - atitude fora do envelope;
-- computador e servos em sublevels diferentes;
+- computador e portas em sublevels diferentes;
 - overstress (opcional, pelos alertas Systems);
 - GPWS `PULL UP`: configurável entre desconectar e, numa fase futura, manobra de escape.
 
@@ -203,8 +201,8 @@ Peripheral `autoflight_computer`, nascendo junto com cada beta:
 | `engage()` / `disengage()` | Engaja ou desconecta |
 | `getModes()` / `setMode(eixo, modo)` | Modos ativos e armados |
 | `setTarget("heading"\|"altitude"\|"vs"\|"speed", valor)` | Alvos |
-| `getControlMap()` | Servos, eixos, tipos e transporte |
-| `getOutputs()` | Comando por eixo e saída por servo |
+| `getControlMap()` | Portas, eixos, tipos e transporte |
+| `getOutputs()` | Comando por eixo e saída por porta |
 | `getGains()` / `setGains(malha, p, i, d)` | Ganhos |
 | `runControlCheck()` / `getControlCheck()` | Checagem de controles |
 | `setExternal(bool)` / `setAxis(eixo, comando)` | Modo externo |
@@ -220,7 +218,7 @@ Display Link: modos ativos e alvos.
 
 | Beta | Entrega |
 |---|---|
-| `v0.7.0-beta.1` | Autoflight Computer, Control Servo (faces e Link), eixos e tipos de sinal, teach-in, checagem de controles (só sinal), modo externo Lua. Sem malha fechada. |
+| `v0.7.0-beta.1` | Autoflight Computer sobre as I/O Ports, eixos e tipos de sinal, teach-in, checagem de controles (só sinal), modo externo Lua. Sem malha fechada. |
 | `v0.7.0-beta.2` | Malha interna (wing leveler, yaw damper, auto-nível), PID, presets de aeronave, engajar/desconectar, override do piloto, callout e lâmpadas. |
 | `v0.7.0-beta.3` | Modos `HDG`, `ALT HOLD/SEL`, `VS`, `SPD`; ações no Pushbutton e no Dial; FMA e Flight Director; bugs no ND e no VSI. |
 | `v0.7.0-beta.4` | `NAV` acoplado ao curso do FMS, `HOVER` / `POS HOLD`; auto-tune pela checagem de controles. |
@@ -242,14 +240,14 @@ multi-waypoint) e `APP` (Localizer e Glideslope do ILS) como modos do autopilot.
   Swivel Bearing com redstone) em Ponder.
 - **Atraso e resolução**: dirigíveis respondem devagar e redstone tem 16 níveis; dithering e
   ganhos baixos nos presets.
-- **Custo**: uma malha por computador a 20 Hz; servos não fazem raycast. Medir com várias
+- **Custo**: uma malha por computador a 20 Hz; portas não fazem raycast. Medir com várias
   aeronaves engajadas.
-- **Nomes**: "Autoflight Computer" e "Control Servo" (ou "Actuator Link") antes de modelar.
+- **Nomes**: "Autoflight Computer" antes de modelar.
 
 ## 10. Verificação prevista
 
 - Testes unitários: eixos, tipos de sinal, dithering/PWM, mixer, PID (anti-windup, slew,
   limites), modos e checagem de controles contra uma planta simulada.
-- Game tests: servo nas seis faces e em Link, teach-in, desconexão por override.
+- Game tests: porta nas seis faces e em Link, teach-in, desconexão por override.
 - Validação em jogo com três aeronaves de referência (avião, quad, dirigível), cada uma com
   `HDG` + `ALT` engajados e desconexão por override, em sublevel e em multiplayer.
