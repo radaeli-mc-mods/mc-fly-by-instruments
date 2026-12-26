@@ -17,6 +17,14 @@ public interface NetworkAccess {
     }
 
     /**
+     * Whether a block the network reaches carries it on, so that the other connectors seated on it are followed too.
+     * Only called for loaded positions.
+     */
+    default boolean relays(BlockPos pos) {
+        return false;
+    }
+
+    /**
      * Devices docked directly to the device at {@code pos}: a Modular Table mounted on an Avionics Computer, and the
      * other way round. Docked devices act as one device. Only called for loaded positions.
      */
