@@ -6,6 +6,8 @@
     "aeronautics_fly_by_instruments:table_holder",
     "aeronautics_fly_by_instruments:wire_connector",
     "aeronautics_fly_by_instruments:wire_support",
-    "aeronautics_fly_by_instruments:system_probe"
+    "aeronautics_fly_by_instruments:system_probe",
+    "aeronautics_fly_by_instruments:io_port",
+    "aeronautics_fly_by_instruments:io_manager"
   ]
 }

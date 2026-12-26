@@ -161,6 +161,14 @@ public final class ModBlocks {
             BLOCKS.register("system_probe", () -> new com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlock(
                     BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK).strength(1.5f).noOcclusion()));
     public static final DeferredItem<BlockItem> SYSTEM_PROBE_ITEM = ITEMS.registerSimpleBlockItem(SYSTEM_PROBE);
+    public static final DeferredBlock<com.radaeli.aeronauticsflybyinstruments.io.IoPortBlock> IO_PORT =
+            BLOCKS.register("io_port", () -> new com.radaeli.aeronauticsflybyinstruments.io.IoPortBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK).strength(1.0f).noOcclusion()));
+    public static final DeferredItem<BlockItem> IO_PORT_ITEM = ITEMS.registerSimpleBlockItem(IO_PORT);
+    public static final DeferredBlock<com.radaeli.aeronauticsflybyinstruments.io.IoManagerBlock> IO_MANAGER =
+            BLOCKS.register("io_manager", () -> new com.radaeli.aeronauticsflybyinstruments.io.IoManagerBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK).strength(2.0f)));
+    public static final DeferredItem<BlockItem> IO_MANAGER_ITEM = ITEMS.registerSimpleBlockItem(IO_MANAGER);
     public static final DeferredItem<FmsNavigatorItem> FMS_NAVIGATOR = ITEMS.register("fms_navigator",
             () -> new FmsNavigatorItem(new Item.Properties()
                     .component(SimDataComponents.TARGET, FmsRegistries.NAVIGATOR_TARGET)));
@@ -230,6 +238,12 @@ public final class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlockEntity>> SYSTEM_PROBE_ENTITY =
             BLOCK_ENTITIES.register("system_probe", () -> BlockEntityType.Builder.of(
                     com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlockEntity::new, SYSTEM_PROBE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity>> IO_PORT_ENTITY =
+            BLOCK_ENTITIES.register("io_port", () -> BlockEntityType.Builder.of(
+                    com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity::new, IO_PORT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.radaeli.aeronauticsflybyinstruments.io.IoManagerBlockEntity>> IO_MANAGER_ENTITY =
+            BLOCK_ENTITIES.register("io_manager", () -> BlockEntityType.Builder.of(
+                    com.radaeli.aeronauticsflybyinstruments.io.IoManagerBlockEntity::new, IO_MANAGER.get()).build(null));
 
     private ModBlocks() {}
 }

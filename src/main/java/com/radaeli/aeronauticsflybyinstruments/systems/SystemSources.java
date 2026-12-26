@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.systems;
 
+import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice;
 import com.simibubi.create.content.kinetics.gauge.StressGaugeBlockEntity;
 import dev.ryanhcode.sable.Sable;
@@ -55,6 +56,22 @@ public final class SystemSources {
         return List.copyOf(result);
     }
 
+    /** The labelled numbers of every I/O Port on the network, for the Gauge Module and the EICAS. */
+    public static List<SystemSource> ports(Level level, BlockPos origin, List<NetworkDevice> devices,
+                                           BlockEntity reader) {
+        Object host = reader == null ? null : Sable.HELPER.getContaining(reader);
+        List<SystemSource> result = new ArrayList<>();
+        for (NetworkDevice device : devices) {
+            if (!IoPortBlockEntity.TYPE.equals(device.type())) continue;
+            BlockPos position = origin.offset(device.x(), device.y(), device.z());
+            if (!level.hasChunkAt(position) || !(level.getBlockEntity(position) instanceof IoPortBlockEntity port)
+                    || !Objects.equals(Sable.HELPER.getContaining(port), host)) continue;
+            result.addAll(port.systemSources(device.x(), device.y(), device.z()));
+        }
+        result.sort(ORDER);
+        return List.copyOf(result);
+    }
+
     /** One source's reading now. */
     public static SystemSource read(BlockEntity source, int x, int y, int z) {
         if (source instanceof SystemProbeBlockEntity probe) {
@@ -66,10 +83,10 @@ public final class SystemSources {
         return SystemSource.speed("", x, y, z, KineticGaugeEndpoint.rpm(source));
     }
 
-    /** Probes by label, then Stressometers, then Speedometers, each by position. */
+    /** Probes by label, then Stressometers, then Speedometers, then I/O labels, each by label and position. */
     public static final Comparator<SystemSource> ORDER = Comparator
             .comparingInt((SystemSource source) -> source.probe() ? 0
-                    : KineticGaugeEndpoint.STRESSOMETER.equals(source.type()) ? 1 : 2)
+                    : source.io() ? 3 : KineticGaugeEndpoint.STRESSOMETER.equals(source.type()) ? 1 : 2)
             .thenComparing(SystemSource::label, String.CASE_INSENSITIVE_ORDER)
             .thenComparingInt(SystemSource::x).thenComparingInt(SystemSource::y).thenComparingInt(SystemSource::z);
 }

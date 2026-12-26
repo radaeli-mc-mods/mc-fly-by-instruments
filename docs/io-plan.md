@@ -1,6 +1,7 @@
 # I/O Port e I/O Manager: plano técnico (v0.6.0-beta.6 em diante)
 
-**Estado:** aprovado com ajustes (2026-12-26), em implementação na `v0.6.0-beta.6`. Base: o `System Probe`, a rede de cabos
+**Estado:** aprovado com ajustes (2026-12-26). A parte da `v0.6.0-beta.6` está implementada e passa nos testes;
+falta a validação em jogo. Base: o `System Probe`, a rede de cabos
 (com o relay entre faces do PR #24, limitado aos blocos do mod) e o [plano do autopilot](autopilot-plan.md).
 
 ## 1. Resumo
@@ -62,13 +63,15 @@ na célula vizinha, mas o **modelo dela é deslocado para dentro** da célula do
 
 Duas propriedades no blockstate da porta:
 
-- `depth` (0 a 8): quantos pixels o modelo afunda na direção do bloco.
+- `depth` (0 a 5): quantos pixels o modelo afunda na direção do bloco.
 - `shift` (nenhum ou um dos lados): desloca 4 px dentro da face, para blocos baixos. Num Throttle Lever no chão, o
   centro da face lateral é ar; a porta desce e encosta na base.
 
-Os dois saem de uma **tabela por bloco, estado e face**, em datapack (`data/.../io_mounts/<mod>/<bloco>.json`). O valor
-entra em `ownWireOffset`, então hitbox e cabo acompanham. Os modelos das variantes são gerados por script a partir de um
-único `.bbmodel`. Não precisa de renderer próprio, e funciona em Ponder e schematics.
+Os dois saem de uma **tabela por bloco, estado e face**, um data map (`data_maps/block/io_mount.json`, em
+`data/aeronautics_fly_by_instruments/`) que um datapack pode ajustar. Ela é **gerada** por
+`tools/io-mounts/generate.py`, que mede os modelos dos jars (138 blocos, 908 estados) e é a fonte de verdade: os
+números do §5 são a estimativa do plano. O valor entra em `ownWireOffset`, então hitbox e cabo acompanham. Os modelos
+das variantes são exportados de um único `.bbmodel`. Não precisa de renderer próprio, e funciona em Ponder e schematics.
 
 Regras:
 
@@ -77,19 +80,26 @@ Regras:
 - **Z-fighting** só existe entre faces coplanares, viradas para o mesmo lado e sobrepostas. A base da porta encontra o
   bloco com a normal oposta, e nenhuma face da porta usa `cullface`. O caso de risco é uma saliência estreita sob a
   base, com a mesma largura dela (acontece nas laterais do Portable Engine): ajusta-se o `depth` daquela face.
-- Superfície em degraus: apoia no ponto mais alto sob a base.
+- Superfície em degraus: apoia no ponto mais alto sob a base. Texels transparentes não contam como apoio.
+- Uma porta com menos da metade do pé apoiada se desloca (`shift`), se isso ganhar apoio sem afundar mais.
 - Face proibida: onde há peça móvel (prato de bearing, volante, pás, alavanca, ponteiro) ou não há superfície. A
   colocação é recusada com uma mensagem.
 - Bloco fora do catálogo: aceita em qualquer face **cheia**, com `depth 0`, e mostra só as informações genéricas.
 
-A regra atual de sobrevivência do conector exige colisão no host, e alavancas e botões vanilla não têm. A porta precisa
-de regra própria para aceitar os blocos do catálogo.
+A porta tem regra própria de sobrevivência, porque a do conector exige colisão no host e a alavanca vanilla não tem.
+
+**O que a medição mudou em relação ao §5:**
+
+- Throttle Lever, Analog Lever e a alavanca vanilla aceitam a porta só nas **duas laterais**: o cabo varre a frente, o
+  topo e as costas.
+- Botões vanilla ficaram fora (a porta não cabe sem cobrir o botão).
+- A janela do Fluid Tank foi medida como parede sólida, então o tanque é cubo cheio em todas as formas.
 
 ### 3.3 Modelo
 
 Menor que o System Probe (10 × 10 px de flange, 6 de altura), para caber em faces estreitas: flange 8 × 8 × 1, corpo
-6 × 6 × 3, bota do cabo 4 × 4 × 1, altura 5. Um indicador pequeno fica vermelho quando a saída está ligada (no guia
-visual, vermelho é estado de saída). Modelagem no Blockbench, em `blockbench/io-port/`, seguindo o
+6 × 6 × 3, bota do cabo 4 × 4 × 1, altura 5. A fenda das laterais e o núcleo da tampa ficam vermelhos quando a porta
+emite (no guia visual, vermelho é estado de saída). Modelagem no Blockbench, em `blockbench/io-port/`, seguindo o
 [guia visual](visual-design-guide.md) e a receita dos sensores.
 
 ## 4. Camada técnica de leitura
@@ -212,7 +222,7 @@ Tudo vem do blockstate ou do comparador, API estável (🟢).
 
 | Bloco | Informação | Encaixe |
 | :--- | :--- | :--- |
-| Lever, Button | ligado | lados ↓ |
+| Lever | ligado | duas laterais ↓ |
 | Repeater, Comparator | ligado, atraso ou modo, sinal | lados ↓ |
 | Daylight Detector | luz (0–15), invertido | L 0 ↓, C ✕ |
 | Composter, Cauldron | nível | L 0 |
@@ -265,7 +275,7 @@ resolve (§6.3).
 | Hand Crank, Valve Handle | girar | API: `turn()`, `activate()` |
 | Nixie Tube | texto | API: `displayCustomText()` |
 | Clutch, Gearshift, Chain Gearshift, Analog Transmission, Deployer, Sticker, Docking Connector, Redstone Magnet, Laser Pointer, Potato Cannon, Redstone Link | a função de redstone de cada um | redstone, qualquer face (já na beta.6) |
-| Lever, Button (vanilla) | acionar | API: `pull()`, `press()` |
+| Lever (vanilla) | acionar | API: `pull()` |
 | Porta, alçapão, portão, lâmpada, pistão, funil, dispenser, note block | abrir, acender, disparar | redstone (já na beta.6) |
 | Daylight Detector, Repeater, Comparator | inverter, atraso, modo | blockstate |
 | Rope Winch, Spring, Portable Engine, sensores restantes | não têm entrada de controle | |

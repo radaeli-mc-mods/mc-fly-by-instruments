@@ -15,6 +15,7 @@ public final class SystemReadings {
     public static EicasReading resolve(String key, List<SystemSource> sources) {
         if (key == null || key.isEmpty()) return EicasReading.NO_SOURCE;
         if (key.startsWith(GaugeModuleLogic.PROBE)) return probe(key.substring(GaugeModuleLogic.PROBE.length()), sources);
+        if (key.startsWith(GaugeModuleLogic.IO)) return port(key.substring(GaugeModuleLogic.IO.length()), sources);
         boolean stress = key.startsWith(GaugeModuleLogic.STRESS);
         boolean speed = key.startsWith(GaugeModuleLogic.SPEED);
         if (!stress && !speed) return EicasReading.NO_SOURCE;
@@ -33,6 +34,18 @@ public final class SystemReadings {
                     source.capacity(), source.unit(), source.severity());
         }
         return EicasReading.NO_SOURCE;
+    }
+
+    /** The I/O channel with the label (any case). Two ports with one label (merged networks) read as no data. */
+    private static EicasReading port(String label, List<SystemSource> sources) {
+        List<SystemSource> found = sources.stream().filter(s -> s.io() && s.label().equalsIgnoreCase(label)).toList();
+        if (found.isEmpty()) return EicasReading.NO_SOURCE;
+        SystemSource source = found.getFirst();
+        if (found.size() > 1 || !source.ok()) {
+            return new EicasReading("no_data", SystemSource.IO, source.label(), 0, Double.NaN, Double.NaN, "", 0);
+        }
+        return new EicasReading("ok", SystemSource.IO, source.label(), (float) source.ratio(), source.value(),
+                source.capacity(), source.unit(), 0);
     }
 
     /**

@@ -1,0 +1,1564 @@
+{
+  "variants": {
+    "depth=0,facing=up,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port"
+    },
+    "depth=0,facing=up,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north"
+    },
+    "depth=0,facing=up,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south"
+    },
+    "depth=0,facing=up,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west"
+    },
+    "depth=0,facing=up,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east"
+    },
+    "depth=0,facing=up,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port_powered"
+    },
+    "depth=0,facing=up,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north_powered"
+    },
+    "depth=0,facing=up,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south_powered"
+    },
+    "depth=0,facing=up,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west_powered"
+    },
+    "depth=0,facing=up,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east_powered"
+    },
+    "depth=0,facing=down,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port_powered",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north_powered",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south_powered",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west_powered",
+      "x": 180
+    },
+    "depth=0,facing=down,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east_powered",
+      "x": 180
+    },
+    "depth=0,facing=north,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port_powered",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north_powered",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south_powered",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west_powered",
+      "x": 90
+    },
+    "depth=0,facing=north,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east_powered",
+      "x": 90
+    },
+    "depth=0,facing=south,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=south,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=0,facing=west,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=west,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=0,facing=east,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_north_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_south_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_west_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=0,facing=east,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d0_east_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=up,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none"
+    },
+    "depth=1,facing=up,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north"
+    },
+    "depth=1,facing=up,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south"
+    },
+    "depth=1,facing=up,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west"
+    },
+    "depth=1,facing=up,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east"
+    },
+    "depth=1,facing=up,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none_powered"
+    },
+    "depth=1,facing=up,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north_powered"
+    },
+    "depth=1,facing=up,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south_powered"
+    },
+    "depth=1,facing=up,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west_powered"
+    },
+    "depth=1,facing=up,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east_powered"
+    },
+    "depth=1,facing=down,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none_powered",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north_powered",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south_powered",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west_powered",
+      "x": 180
+    },
+    "depth=1,facing=down,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east_powered",
+      "x": 180
+    },
+    "depth=1,facing=north,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none_powered",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north_powered",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south_powered",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west_powered",
+      "x": 90
+    },
+    "depth=1,facing=north,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east_powered",
+      "x": 90
+    },
+    "depth=1,facing=south,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=south,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=1,facing=west,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=west,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=1,facing=east,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_none_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_north_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_south_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_west_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=1,facing=east,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d1_east_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=up,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none"
+    },
+    "depth=2,facing=up,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north"
+    },
+    "depth=2,facing=up,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south"
+    },
+    "depth=2,facing=up,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west"
+    },
+    "depth=2,facing=up,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east"
+    },
+    "depth=2,facing=up,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none_powered"
+    },
+    "depth=2,facing=up,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north_powered"
+    },
+    "depth=2,facing=up,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south_powered"
+    },
+    "depth=2,facing=up,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west_powered"
+    },
+    "depth=2,facing=up,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east_powered"
+    },
+    "depth=2,facing=down,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none_powered",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north_powered",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south_powered",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west_powered",
+      "x": 180
+    },
+    "depth=2,facing=down,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east_powered",
+      "x": 180
+    },
+    "depth=2,facing=north,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none_powered",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north_powered",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south_powered",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west_powered",
+      "x": 90
+    },
+    "depth=2,facing=north,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east_powered",
+      "x": 90
+    },
+    "depth=2,facing=south,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=south,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=2,facing=west,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=west,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=2,facing=east,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_none_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_north_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_south_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_west_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=2,facing=east,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d2_east_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=up,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none"
+    },
+    "depth=3,facing=up,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north"
+    },
+    "depth=3,facing=up,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south"
+    },
+    "depth=3,facing=up,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west"
+    },
+    "depth=3,facing=up,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east"
+    },
+    "depth=3,facing=up,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none_powered"
+    },
+    "depth=3,facing=up,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north_powered"
+    },
+    "depth=3,facing=up,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south_powered"
+    },
+    "depth=3,facing=up,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west_powered"
+    },
+    "depth=3,facing=up,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east_powered"
+    },
+    "depth=3,facing=down,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none_powered",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north_powered",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south_powered",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west_powered",
+      "x": 180
+    },
+    "depth=3,facing=down,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east_powered",
+      "x": 180
+    },
+    "depth=3,facing=north,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none_powered",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north_powered",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south_powered",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west_powered",
+      "x": 90
+    },
+    "depth=3,facing=north,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east_powered",
+      "x": 90
+    },
+    "depth=3,facing=south,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=south,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=3,facing=west,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=west,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=3,facing=east,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_none_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_north_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_south_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_west_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=3,facing=east,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d3_east_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=up,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none"
+    },
+    "depth=4,facing=up,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north"
+    },
+    "depth=4,facing=up,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south"
+    },
+    "depth=4,facing=up,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west"
+    },
+    "depth=4,facing=up,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east"
+    },
+    "depth=4,facing=up,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none_powered"
+    },
+    "depth=4,facing=up,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north_powered"
+    },
+    "depth=4,facing=up,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south_powered"
+    },
+    "depth=4,facing=up,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west_powered"
+    },
+    "depth=4,facing=up,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east_powered"
+    },
+    "depth=4,facing=down,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none_powered",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north_powered",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south_powered",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west_powered",
+      "x": 180
+    },
+    "depth=4,facing=down,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east_powered",
+      "x": 180
+    },
+    "depth=4,facing=north,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none_powered",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north_powered",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south_powered",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west_powered",
+      "x": 90
+    },
+    "depth=4,facing=north,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east_powered",
+      "x": 90
+    },
+    "depth=4,facing=south,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=south,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=4,facing=west,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=west,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=4,facing=east,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_none_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_north_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_south_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_west_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=4,facing=east,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d4_east_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=up,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none"
+    },
+    "depth=5,facing=up,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north"
+    },
+    "depth=5,facing=up,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south"
+    },
+    "depth=5,facing=up,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west"
+    },
+    "depth=5,facing=up,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east"
+    },
+    "depth=5,facing=up,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none_powered"
+    },
+    "depth=5,facing=up,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north_powered"
+    },
+    "depth=5,facing=up,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south_powered"
+    },
+    "depth=5,facing=up,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west_powered"
+    },
+    "depth=5,facing=up,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east_powered"
+    },
+    "depth=5,facing=down,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none_powered",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north_powered",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south_powered",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west_powered",
+      "x": 180
+    },
+    "depth=5,facing=down,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east_powered",
+      "x": 180
+    },
+    "depth=5,facing=north,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none_powered",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north_powered",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south_powered",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west_powered",
+      "x": 90
+    },
+    "depth=5,facing=north,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east_powered",
+      "x": 90
+    },
+    "depth=5,facing=south,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=south,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east_powered",
+      "x": 90,
+      "y": 180
+    },
+    "depth=5,facing=west,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=west,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east_powered",
+      "x": 90,
+      "y": 270
+    },
+    "depth=5,facing=east,powered=false,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=false,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=false,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=false,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=false,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=true,shift=none": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_none_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=true,shift=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_north_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=true,shift=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_south_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=true,shift=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_west_powered",
+      "x": 90,
+      "y": 90
+    },
+    "depth=5,facing=east,powered=true,shift=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_port/d5_east_powered",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
