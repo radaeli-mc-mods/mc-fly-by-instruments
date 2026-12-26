@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * The passes the instrument displays (Attitude Indicator, Navigation Display, Altimeter, VSI, FMS compass, gauge bar)
@@ -30,6 +32,12 @@ import net.minecraft.world.level.Level;
  *
  * <p>Not the emissive entity shader: Iris sends it to the lit {@code gbuffers_block} inside block entity rendering,
  * and its {@code gbuffers_spidereyes} is forced to additive blending, which adds the layers of a display together.
+ *
+ * <p>The displays write no depth, so they must be drawn after the housings, whose sheets the level renderer only draws
+ * once every block entity is done. Each pass therefore has its own buffer ({@link #registerBuffers}), drawn right after
+ * those sheets ({@link #onRenderLevel}). In the shared buffer, the next block entity asking for another type would draw
+ * the displays early and the housings would cover them. Sodium draws the blocks of the world after those of a Sable
+ * contraption, so any such block in view blanked the screens of an aircraft.
  */
 final class DisplayRenderTypes extends RenderType {
     static final RenderType FLAT = create("aeronautics_fly_by_instruments_display",
@@ -68,6 +76,22 @@ final class DisplayRenderTypes extends RenderType {
 
     /** Set while a GUI preview draws: there no shader pack applies, so the flat pass is kept. */
     private static boolean guiPreview;
+
+    /** Gives each pass its own buffer, so that no other render type draws the displays early. */
+    static void registerBuffers(RegisterRenderBuffersEvent event) {
+        event.registerRenderBuffer(FLAT);
+        event.registerRenderBuffer(LIGHTNING);
+        event.registerRenderBuffer(BEACON);
+    }
+
+    /** Draws the displays once the housings are drawn, and before water and glass. */
+    static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        buffers.endBatch(FLAT);
+        buffers.endBatch(LIGHTNING);
+        buffers.endBatch(BEACON);
+    }
 
     private DisplayRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize,
                                boolean affectsCrumbling, boolean sortOnUpload, Runnable setup, Runnable clear) {
