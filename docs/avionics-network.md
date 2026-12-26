@@ -2,7 +2,9 @@
 
 The avionics network carries data only. Devices join it through the
 [Avionics Wire](avionics-wire.md): hanging wires between Wire Connectors mounted
-on their faces, with connectors on plain blocks acting as junctions. There are
+on their faces. **Every block relays**: all the connectors on one block are on the
+same network, whatever the block is (a device, a Table Holder or a plain block),
+so a cable can reach one face and carry on from another. There are
 no ports, frequencies or wireless links. The Modular Table Base, Network Bridge,
 flight sensors and the [Avionics Computer](avionics-computer.md) are endpoints (the [Table Holder](#table-holder) is a mount, not an endpoint).
 The old Avionics Cable block was removed in 0.2.0.
@@ -11,6 +13,13 @@ A Modular Table Base mounted directly on any face of an Avionics Computer (on to
 or on a side) is **docked**: the two act as one device on the network, with no
 wire between them. Reaching either reaches both, and the connectors on both
 blocks link them to the rest of the network.
+
+Joined Modular Tables are one body too: a connector on any table of a panel, or on
+the Table Holder under it, is on the network of all of them.
+
+A block only links what is mounted on itself. Connectors on two neighbouring blocks
+stay apart until a wire runs between them. Two cable runs that reach the same block,
+on any faces, are one network.
 
 The `Network Bridge` is the dedicated CC:Tweaked gateway; endpoint peripherals
 remain independent.
@@ -30,6 +39,8 @@ device to an Avionics Computer, a Network Bridge or the Wiring View. It is a mou
   also looks for connectors on the 6 neighbours of each mount (`incomplete` on an unloaded chunk). Joined tables are
   asked one by one (`connectedSource`), so any table of the panel, and a CC:Tweaked computer beside any of them
   (`getNetworkSignals`), reads the network wired to the one on the holder.
+- **Relay.** A connector on one face of the holder and another on a different face are the same network, so a
+  second Table Holder can be wired from the first. An empty holder still relays.
 - **Cache.** Mount, unmount, wrench turn and the fall of a held panel are block changes and invalidate the cache at
   tick end like any other.
 
@@ -136,7 +147,8 @@ bridge separate levels, dimensions, or sublevels.
 
 ## Test status
 
-Automated tests cover graph lines, branches, cycles, endpoints, disconnection, Table Holder relaying in both directions (`TableHolderNetworkTest`, and game tests with a real wire),
+Automated tests cover graph lines, branches, cycles, endpoints, disconnection, relaying between the faces of a device or
+plain block (`NetworkDiscoveryTest`, `NetworkRelayGameTests`), Table Holder relaying in both directions (`TableHolderNetworkTest`, and game tests with a real wire),
 unloaded boundaries, visit limits, rediscovery after removal/reconnection,
 typed reading invariants, bridge methods/events, and the table's lack of
 aggregate network methods. In-game validation should connect a bridge, table,
