@@ -79,8 +79,9 @@ public final class AvionicsNetworkManager {
     }
 
     /**
-     * Joined modular tables are one panel: a wire on any of them puts every joined table on the network, so each
-     * table found is expanded to its whole panel. The origin's own panel stays out, as the origin itself does.
+     * Joined modular tables are one panel: a wire on any of them puts every joined table on the network. Discovery
+     * follows the connectors of the whole panel but counts only the tables a wire reaches, so each table found is
+     * expanded to its panel here. The origin's own panel stays out, as the origin itself does.
      */
     public static List<NetworkDevice> withJoinedTables(Level level, BlockPos origin, List<NetworkDevice> devices) {
         Set<BlockPos> seen = new HashSet<>();
@@ -200,6 +201,11 @@ public final class AvionicsNetworkManager {
                         && ModularTableBaseBlock.support(table, neighbor).equals(pos)) tables.add(neighbor);
             }
             return tables;
+        }
+        @Override public List<BlockPos> joined(BlockPos pos) {
+            if (!isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ModularTableBlockEntity table)) return List.of();
+            return TablePanel.of(table).members().stream().map(member -> member.getBlockPos())
+                    .filter(at -> !at.equals(pos)).toList();
         }
         @Override public List<BlockPos> wiringMounts(BlockPos pos) {
             return TableHolderBlock.holderMounts(level, pos, this::isLoaded);

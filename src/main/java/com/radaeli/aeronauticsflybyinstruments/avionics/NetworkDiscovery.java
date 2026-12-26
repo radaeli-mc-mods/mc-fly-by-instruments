@@ -6,14 +6,14 @@ import net.minecraft.core.Direction;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Bounded graph traversal over wire connectors (their host block plus the far end of each wire). Docked devices (a table on an Avionics Computer) count as one device: reaching
- * one reaches all, and the origin's group links through every member's faces. It never queries blocks in
- * unloaded chunks.
+ * Bounded graph traversal over wire connectors (their host block plus the far end of each wire). Every block relays:
+ * reaching a block over one of its connectors also follows every other connector seated on it, whatever the block is.
+ * Docked devices (a table on an Avionics Computer) and joined tables are one body, so the connectors of all of them
+ * belong to the same network. It never queries blocks in unloaded chunks.
  */
 public final class NetworkDiscovery {
     private NetworkDiscovery() {}
@@ -36,6 +36,9 @@ public final class NetworkDiscovery {
         private final int limit;
         private final Set<BlockPos> connectors = new HashSet<>();
         private final Set<BlockPos> endpoints = new HashSet<>();
+        private final Set<BlockPos> relayed = new HashSet<>();
+        /** The tables of the origin's own panel: part of the origin, so never devices of its network. */
+        private final Set<BlockPos> ownPanel = new HashSet<>();
         private final ArrayDeque<BlockPos> pending = new ArrayDeque<>();
         private boolean incomplete;
         private boolean exceeded;
@@ -86,9 +89,40 @@ public final class NetworkDiscovery {
                 incomplete = true;
                 return;
             }
-            for (BlockPos member : group(origin)) {
-                if (!member.equals(origin) && endpoints.add(member)) checkLimit();
-                seedAround(member);
+            ownPanel.addAll(world.joined(origin));
+            reach(origin);
+        }
+
+        /**
+         * A loaded block the network got to: counts it (and what is docked to it) and follows the connectors seated on
+         * it, on whatever is docked to it and on the tables joined to it.
+         */
+        private void reach(BlockPos block) {
+            count(block);
+            var queue = new ArrayDeque<BlockPos>();
+            queue.add(block);
+            while (!queue.isEmpty()) {
+                BlockPos body = queue.removeFirst();
+                if (!relayed.add(body)) continue;
+                seedAround(body);
+                for (BlockPos partner : world.docked(body)) {
+                    if (!world.isLoaded(partner)) {
+                        incomplete = true;
+                    } else if (world.endpointType(partner) != null) {
+                        count(partner);
+                        queue.add(partner);
+                    }
+                }
+                // Joined tables relay too. One counts as a device only if a connector sits on it; panels are listed whole later.
+                for (BlockPos table : world.joined(body)) {
+                    if (world.isLoaded(table)) queue.add(table); else incomplete = true;
+                }
+            }
+        }
+
+        private void count(BlockPos pos) {
+            if (!pos.equals(origin) && !ownPanel.contains(pos) && world.endpointType(pos) != null && endpoints.add(pos)) {
+                checkLimit();
             }
         }
 
@@ -115,24 +149,6 @@ public final class NetworkDiscovery {
             }
         }
 
-        /** A device and every device docked to it, directly or through another. */
-        private Set<BlockPos> group(BlockPos device) {
-            var group = new LinkedHashSet<BlockPos>();
-            var queue = new ArrayDeque<BlockPos>();
-            group.add(device);
-            queue.add(device);
-            while (!queue.isEmpty()) {
-                for (BlockPos partner : world.docked(queue.removeFirst())) {
-                    if (!world.isLoaded(partner)) {
-                        incomplete = true;
-                    } else if (world.endpointType(partner) != null && group.add(partner)) {
-                        queue.add(partner);
-                    }
-                }
-            }
-            return group;
-        }
-
         private void expandConnector(BlockPos pos) {
             var connector = world.wireConnector(pos);
             if (connector == null) return;
@@ -140,7 +156,7 @@ public final class NetworkDiscovery {
             if (!world.isLoaded(host)) {
                 incomplete = true;
             } else {
-                endpoint(host);
+                reach(host);
             }
             for (BlockPos far : connector.farEnds()) {
                 wireEnds++;
@@ -149,13 +165,6 @@ public final class NetworkDiscovery {
                 } else if (world.wireConnector(far) != null) {
                     visit(connectors, far);
                 }
-            }
-        }
-
-        private void endpoint(BlockPos pos) {
-            if (pos.equals(origin) || endpoints.contains(pos) || world.endpointType(pos) == null) return;
-            for (BlockPos member : group(pos)) {
-                if (!member.equals(origin) && endpoints.add(member)) checkLimit();
             }
         }
 

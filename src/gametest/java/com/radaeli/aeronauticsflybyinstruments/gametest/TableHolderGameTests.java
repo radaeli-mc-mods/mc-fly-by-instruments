@@ -250,8 +250,8 @@ public final class TableHolderGameTests {
             }
             h.assertTrue(AvionicsNetworkManager.snapshot(level, row.tables[1]).status() == NetworkStatus.CONNECTED,
                     "the held table finds the network itself");
-            h.assertTrue(AvionicsNetworkManager.snapshot(level, row.tables[0]).status() != NetworkStatus.CONNECTED,
-                    "an end table alone has no cable: the panel finds it through the held one");
+            h.assertTrue(AvionicsNetworkManager.snapshot(level, row.tables[0]).status() == NetworkStatus.CONNECTED,
+                    "an end table has no cable of its own: the panel carries the network to it");
 
             var fromComputer = AvionicsNetworkManager.snapshot(level, wired[1]);
             h.assertTrue(fromComputer.devices().stream().filter(device -> device.type().equals("modular_table")).count() == 1,
@@ -290,6 +290,39 @@ public final class TableHolderGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void oneWireOnTheHolderFeedsTheWholePanelOnTheCeiling(GameTestHelper h) {
         oneWireFeedsThePanel(h, Direction.DOWN);
+    }
+
+    /** A cable run from the other side of a wired holder to a second holder and table puts them on the network. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSecondHolderWiredFromTheOtherSideOfTheFirstIsOnTheNetwork(GameTestHelper h) {
+        var level = h.getLevel();
+        var row = row(h, Direction.UP, null);
+        var player = player(h);
+        var wired = wire(h, row, player);
+        BlockPos holder = h.absolutePos(new BlockPos(1, 2, 0)), table = holder.above();
+        BlockPos out = row.holder.north(), in = holder.south();
+        level.setBlockAndUpdate(holder, ModBlocks.TABLE_HOLDER.get().defaultBlockState()
+                .setValue(TableHolderBlock.FACING, Direction.UP));
+        level.setBlockAndUpdate(table, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState()
+                .setValue(ModularTableBaseBlock.FACING, Direction.UP));
+        level.setBlockAndUpdate(out, ModBlocks.WIRE_CONNECTOR.get().defaultBlockState()
+                .setValue(WireNodeBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(in, ModBlocks.WIRE_CONNECTOR.get().defaultBlockState()
+                .setValue(WireNodeBlock.FACING, Direction.SOUTH));
+        for (BlockPos end : new BlockPos[]{out, in}) {
+            var hit = new BlockHitResult(Vec3.atCenterOf(end), Direction.UP, end, false);
+            var result = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(result.consumesAction(), "wire click accepted at " + end);
+        }
+        h.runAfterDelay(3, () -> {
+            var fromSecond = AvionicsNetworkManager.snapshot(level, table);
+            h.assertTrue(fromSecond.devices().stream().anyMatch(device -> device.type().equals("avionics_computer")),
+                    "the second table sees the computer: " + fromSecond);
+            var fromComputer = AvionicsNetworkManager.snapshot(level, wired[1]);
+            h.assertTrue(fromComputer.devices().stream().filter(device -> device.type().equals("modular_table")).count() == 2,
+                    "the computer sees both held tables: " + fromComputer.devices());
+            h.succeed();
+        });
     }
 
     private static FakePlayer player(GameTestHelper h) {
