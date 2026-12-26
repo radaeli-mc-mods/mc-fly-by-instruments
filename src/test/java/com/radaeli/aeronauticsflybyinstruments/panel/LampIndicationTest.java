@@ -35,6 +35,13 @@ class LampIndicationTest {
     }
 
     @Test
+    void lowAltitudeModeIsALampOnlyAmberIndication() {
+        assertTrue(LampIndication.choices("lamp").contains(LampIndication.LOW_ALTITUDE));
+        assertFalse(LampIndication.choices("buzzer").contains(LampIndication.LOW_ALTITUDE));
+        assertEquals(LampIndication.Color.AMBER, LampIndication.color(LampIndication.LOW_ALTITUDE, 2));
+    }
+
+    @Test
     void buzzersChooseGpwsSystemsOrAllEachForEveryAlertOrRedOnly() {
         assertEquals(java.util.List.of("caution", "warning", "system_caution", "system_warning", "all_caution",
                 "all_warning"), LampIndication.choices("buzzer"));

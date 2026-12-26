@@ -8,6 +8,7 @@ import com.radaeli.aeronauticsflybyinstruments.attitude.AttitudeReferenceUnitBlo
 import com.radaeli.aeronauticsflybyinstruments.block.AvionicsComputerBlock;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.config.ModConfig;
+import com.radaeli.aeronauticsflybyinstruments.panel.LampIndication;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelAlertLogic;
 import com.radaeli.aeronauticsflybyinstruments.sensor.AbstractTerrainScannerBlock;
 import com.radaeli.aeronauticsflybyinstruments.sensor.RadarAltimeterBlockEntity;
@@ -140,6 +141,8 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         result.add(new AvionicsDataChannel<>("gpws.any", anyUsable
                 ? SensorReading.valid(maximum, "severity", latestSample.gameTime())
                 : SensorReading.unavailable("severity", latestSample.gameTime())));
+        result.add(new AvionicsDataChannel<>(LampIndication.LOW_ALTITUDE_CHANNEL, SensorReading.valid(
+                configuration.lowAltitude() ? 2 : 0, "severity", latestSample.gameTime())));
         result.addAll(systemSignals(systemEvaluation, latestSample.gameTime()));
         return List.copyOf(result);
     }
@@ -172,6 +175,7 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         result.put("alert", status.channelId());
         result.put("testing", testing());
         result.put("sensitivity", lower(configuration.sensitivity()));
+        result.put("lowAltitude", configuration.lowAltitude());
         result.put("flightPhase", lower(latestEvaluation.phase()));
         result.put("networkStatus", lower(latestSample.networkStatus()));
         result.put("networkComplete", latestSample.networkStatus() == NetworkStatus.CONNECTED);
@@ -257,7 +261,8 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
         for (var alert : systemEvaluation.alerts()) systemAlerts.add(alert.id().toLowerCase(Locale.ROOT));
         callouts.offer(new com.radaeli.aeronauticsflybyinstruments.sound.CalloutEngine.Sample(
                 com.radaeli.aeronauticsflybyinstruments.sound.CalloutEngine.activeChannels(latestEvaluation.alerts()),
-                latestSample.clearance(), systemAlerts, testingNow));
+                com.radaeli.aeronauticsflybyinstruments.sound.CalloutEngine.warningChannels(latestEvaluation.alerts()),
+                latestSample.clearance(), systemAlerts, testingNow, configuration.lowAltitude()));
     }
 
     private List<SystemSource> gatherSystems() {
@@ -532,7 +537,21 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
                 scannerCount > 0 && allScannerCoverageComplete, scannerCount > 0 && pullUpCoverageComplete,
                 contacts, aruBank.isPresent() ? aruBank
                         : bankAngle(nose.orElse(getBlockState().getValue(AvionicsComputerBlock.FACING))),
-                noTerrainBelow && minimumClearance == null);
+                noTerrainBelow && minimumClearance == null, ownMotion(host));
+    }
+
+    /**
+     * How the aircraft itself moves, at its centre of rotation so that rolling and pitching do not read as climbing.
+     * Empty outside an aircraft, where the GPWS can only follow the height above ground.
+     */
+    private Optional<GpwsSample.Motion> ownMotion(SubLevel host) {
+        if (host == null) return Optional.empty();
+        var pose = host.logicalPose();
+        Vec3 centre = new Vec3(pose.rotationPoint().x(), pose.rotationPoint().y(), pose.rotationPoint().z());
+        Vec3 velocity = Sable.HELPER.getVelocity(level, host, centre);
+        double altitude = pose.position().y();
+        if (!Double.isFinite(altitude) || !Double.isFinite(velocity.length())) return Optional.empty();
+        return Optional.of(new GpwsSample.Motion(altitude, velocity.y, velocity.length()));
     }
 
     /**
@@ -679,6 +698,21 @@ public final class AvionicsComputerBlockEntity extends BlockEntity implements Av
             }
         }
         if (!changed) return false;
+        configurationChanged();
+        reEvaluate();
+        return true;
+    }
+
+    public boolean setLowAltitude(boolean enabled) {
+        if (!configuration.setLowAltitude(enabled)) return false;
+        configurationChanged();
+        reEvaluate();
+        return true;
+    }
+
+    /** Applies a toggle switch in low altitude mode; the manual setting stays. */
+    public boolean setSwitchLowAltitude(boolean enabled) {
+        if (!configuration.setSwitchLowAltitude(enabled)) return false;
         configurationChanged();
         reEvaluate();
         return true;

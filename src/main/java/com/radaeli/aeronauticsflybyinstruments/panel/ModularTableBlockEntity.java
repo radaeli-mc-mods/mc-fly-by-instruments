@@ -133,7 +133,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     /** The rim and top materials of a Copycat Modular Table; {@link CopycatTableData#EMPTY} on normal tables. */
     private CopycatTableData copycat = CopycatTableData.EMPTY;
     private long testPanelUntil;
-    private Map<String, Integer> activeSoundAlerts = Map.of();
+    /** What a silence of this panel already covers; kept by the panel leader. */
+    private final PanelSilence silence = new PanelSilence();
     private final PeripheralBinding<PeripheralEvents.Table> peripheral =
             new PeripheralBinding<>(new PeripheralEvents.Table() {});
     /** Joined-panel cache, owned by TablePanel.of. */
@@ -2084,7 +2085,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 String channel = signal.channel().name();
                 boolean gpws = channel.startsWith("gpws.");
                 boolean system = channel.startsWith(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PREFIX);
-                if (!gpws && !system) continue;
+                boolean mode = channel.equals(LampIndication.LOW_ALTITUDE_CHANNEL);
+                if (!gpws && !system && !mode) continue;
                 if (gpws) foundGpws = true;
                 String probePrefix = com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel.PROBE_PREFIX;
                 if (channel.startsWith(probePrefix)) labels.add(channel.substring(probePrefix.length()));
@@ -2105,11 +2107,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             member.probeLabels = probeLabels;
             member.applyGpws(Map.copyOf(updated), topology.status(), foundGpws, nowActive);
         }
-        boolean newOrEscalated = PanelAlertLogic.hasNewOrEscalated(nowActive, leader.activeSoundAlerts);
-        if (members.stream().anyMatch(ModularTableBlockEntity::muted) && (nowActive.isEmpty() || newOrEscalated)) {
-            panel.setMuted(false);
-        }
-        leader.activeSoundAlerts = Map.copyOf(nowActive);
+        boolean muted = members.stream().anyMatch(ModularTableBlockEntity::muted);
+        if (leader.silence.update(nowActive, muted, serverLevel.getGameTime())) panel.setMuted(false);
     }
 
     /** Takes the panel's GPWS reading and adds this table's sounding buzzers to {@code nowActive}. */
@@ -2122,7 +2121,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         gpwsAvailable = foundGpws;
         for (PanelGrid.Module module : grid.modules()) {
             if (module.type().equals(AURAL_WARNING)) {
-                // A voice keeps the silence while its alerts hold, and loses it on a new one, as a buzzer does.
+                // A voice keeps and loses the silence as a buzzer does.
                 String moduleKey = worldPosition.asLong() + ":" + module.column() + "," + module.row() + "|";
                 gpwsSeverities.forEach((channel, severity) -> {
                     if (severity >= 1 && spokenAlert(channel)) nowActive.put(moduleKey + channel, severity);

@@ -53,6 +53,8 @@ public final class PanelInputActions {
                     }
                 }
             });
+            case GPWS_LOW_ALTITUDE -> findAvionicsComputer(level, TablePanel.of(table))
+                    .ifPresent(computer -> computer.setSwitchLowAltitude(data.switchOn()));
             case LUA_INPUT -> { }
         }
     }

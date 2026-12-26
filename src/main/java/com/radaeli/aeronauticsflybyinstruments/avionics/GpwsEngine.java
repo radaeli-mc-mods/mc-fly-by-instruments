@@ -15,6 +15,14 @@ public final class GpwsEngine {
     private static final double GROUND_VERTICAL_SPEED = 0.5;
     private static final double TAKEOFF_VERTICAL_SPEED = 1.0;
     private static final double LEVEL_VERTICAL_SPEED = 0.5;
+    /** An aircraft this still and this low is parked, even if its gear holds the altimeter above the ground clearance. */
+    private static final double PARKED_SPEED = 0.5;
+    private static final double PARKED_CLEARANCE = 4;
+    /** Blocks above where it rested at which the aircraft counts as airborne. */
+    private static final double LIFTOFF_HEIGHT = 2;
+    /** DON'T SINK covers a departure only: until this many blocks above where it rested, or this long after liftoff. */
+    private static final double CLIMB_OUT_HEIGHT = 24;
+    private static final long DEPARTURE_WINDOW_TICKS = 20L * 30L;
     private static final double PULL_UP_CONE_HALF_ANGLE = 22.5;
     /** Below this closing speed (blocks/s) a contact is not being approached, so it has no time to contact. */
     private static final double MIN_CLOSING_SPEED = 0.5;
@@ -34,6 +42,10 @@ public final class GpwsEngine {
     private Double verticalSpeed;
     private Double takeoffPeak;
     private long takeoffPeakTime = -1;
+    /** Between resting on the ground and having climbed out: the only time DON'T SINK applies. */
+    private boolean departing;
+    private double restHeight;
+    private long liftoffTime = -1;
     private GpwsSensitivity sensitivityForCurrentEvaluation = GpwsSensitivity.NORMAL;
     /** Tests only: pins the internal phase, which players can no longer select. */
     FlightPhase phaseOverride;
@@ -49,7 +61,7 @@ public final class GpwsEngine {
         updateVerticalSpeed(sample, sampleIntervalTicks);
         updateAutomaticPhase(sample);
         FlightPhase phase = phaseOverride == null ? automaticPhase : phaseOverride;
-        updateTakeoffPeak(sample, phase);
+        updateDeparture(sample, phase);
 
         EnumMap<AlertChannel, AlertReading> alerts = new EnumMap<>(AlertChannel.class);
         EnumMap<AlertChannel, String> reasons = new EnumMap<>(AlertChannel.class);
@@ -85,6 +97,14 @@ public final class GpwsEngine {
             previousClearance = null;
             previousClearanceTime = -1;
             verticalSpeed = null;
+            return;
+        }
+
+        if (sample.motion().isPresent()) {
+            // The aircraft's own vertical speed: hills and trees passing underneath are not a climb or a dive.
+            previousClearance = null;
+            previousClearanceTime = -1;
+            verticalSpeed = sample.motion().get().verticalSpeed();
             return;
         }
 
@@ -166,23 +186,63 @@ public final class GpwsEngine {
         return FlightPhase.UNKNOWN;
     }
 
-    private void updateTakeoffPeak(GpwsSample sample, FlightPhase phase) {
-        if (phase == FlightPhase.GROUND || sample.noTerrainBelow()) {
-            takeoffPeak = null;
-            takeoffPeakTime = -1;
+    /**
+     * Follows a departure from the ground and the highest point reached in it. Climbs and dives in flight never start
+     * one, so manoeuvring low does not call DON'T SINK.
+     */
+    private void updateDeparture(GpwsSample sample, FlightPhase phase) {
+        if (sample.noTerrainBelow()) {
+            endDeparture();
             return;
         }
-        if (sample.clearance().isPresent() && (phase == FlightPhase.TAKEOFF || phase == FlightPhase.CLIMB)) {
-            double clearance = sample.clearance().getAsDouble();
-            if (takeoffPeak == null || clearance > takeoffPeak) {
-                takeoffPeak = clearance;
+        if (sample.clearance().isEmpty()) {
+            expireTakeoffPeak(sample.gameTime());
+            return;
+        }
+        double height = height(sample);
+        boolean parked = sample.motion().map(motion -> motion.speed() <= PARKED_SPEED).orElse(false)
+                && sample.clearance().getAsDouble() <= PARKED_CLEARANCE;
+        if (phase == FlightPhase.GROUND || parked) {
+            departing = true;
+            restHeight = height;
+            liftoffTime = -1;
+            forgetTakeoffPeak();
+            return;
+        }
+        if (!departing) return;
+        if (liftoffTime < 0 && height - restHeight >= LIFTOFF_HEIGHT) liftoffTime = sample.gameTime();
+        if (height - restHeight >= CLIMB_OUT_HEIGHT
+                || liftoffTime >= 0 && sample.gameTime() - liftoffTime > DEPARTURE_WINDOW_TICKS) {
+            endDeparture();
+            return;
+        }
+        if (phase == FlightPhase.TAKEOFF || phase == FlightPhase.CLIMB) {
+            if (takeoffPeak == null || height > takeoffPeak) {
+                takeoffPeak = height;
                 takeoffPeakTime = sample.gameTime();
             }
         }
-        if (takeoffPeakTime >= 0 && sample.gameTime() - takeoffPeakTime > TAKEOFF_PEAK_WINDOW_TICKS) {
-            takeoffPeak = null;
-            takeoffPeakTime = -1;
-        }
+        expireTakeoffPeak(sample.gameTime());
+    }
+
+    /** World height when the aircraft's motion is known, else height above ground. */
+    private static double height(GpwsSample sample) {
+        return sample.motion().map(GpwsSample.Motion::altitude).orElseGet(() -> sample.clearance().getAsDouble());
+    }
+
+    private void endDeparture() {
+        departing = false;
+        liftoffTime = -1;
+        forgetTakeoffPeak();
+    }
+
+    private void expireTakeoffPeak(long now) {
+        if (takeoffPeakTime >= 0 && now - takeoffPeakTime > TAKEOFF_PEAK_WINDOW_TICKS) forgetTakeoffPeak();
+    }
+
+    private void forgetTakeoffPeak() {
+        takeoffPeak = null;
+        takeoffPeakTime = -1;
     }
 
     private EnumMap<AlertChannel, Candidate> evaluateCandidates(GpwsSample sample, FlightPhase phase) {
@@ -275,12 +335,13 @@ public final class GpwsEngine {
     private Candidate dontSink(GpwsSample sample, FlightPhase phase, GpwsRule rule) {
         if (sample.noTerrainBelow()) return Candidate.inactive();
         if (sample.clearance().isEmpty()) return Candidate.unavailable(altimeterReason(sample));
+        if (!departing) return Candidate.inactive();
         boolean takeoffOrClimb = phase == FlightPhase.TAKEOFF || phase == FlightPhase.CLIMB;
         if (!takeoffOrClimb && (takeoffPeak == null || takeoffPeakTime < 0
                 || sample.gameTime() - takeoffPeakTime > TAKEOFF_PEAK_WINDOW_TICKS)) return Candidate.inactive();
         if (takeoffPeak == null) return Candidate.unavailable(REASON_SETTLING);
-        double lostClearance = Math.max(0, takeoffPeak - sample.clearance().getAsDouble());
-        return Candidate.fromSeverity(highThresholdSeverity(AlertChannel.DONT_SINK, lostClearance, rule));
+        double lostHeight = Math.max(0, takeoffPeak - height(sample));
+        return Candidate.fromSeverity(highThresholdSeverity(AlertChannel.DONT_SINK, lostHeight, rule));
     }
 
     private Candidate tooLow(GpwsSample sample, FlightPhase phase, GpwsRule rule) {
