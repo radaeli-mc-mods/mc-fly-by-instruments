@@ -34,4 +34,18 @@ class AvionicsComputerSignalTest {
         assertEquals(ReadingStatus.UNAVAILABLE, any.reading().status());
         assertTrue(signals.stream().noneMatch(s -> s.name().startsWith("system.probe:")));
     }
+
+    @Test
+    void lowAltitudeModeIsPublishedAsAnIndicationOutsideTheGpwsChannels() {
+        var computer = new AvionicsComputerBlockEntity(BlockPos.ZERO,
+                ModBlocks.AVIONICS_COMPUTER.get().defaultBlockState());
+        assertEquals(0, lowAltitude(computer));
+        assertTrue(computer.setLowAltitude(true));
+        assertEquals(2, lowAltitude(computer));
+    }
+
+    private static Object lowAltitude(AvionicsComputerBlockEntity computer) {
+        return computer.avionicsSignals().stream().filter(s -> s.name().equals("mode.low_altitude")).findFirst()
+                .orElseThrow().reading().value().orElseThrow();
+    }
 }

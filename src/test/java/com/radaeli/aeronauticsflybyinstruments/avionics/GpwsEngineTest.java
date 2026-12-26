@@ -3,6 +3,7 @@ package com.radaeli.aeronauticsflybyinstruments.avionics;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -289,8 +290,9 @@ class GpwsEngineTest {
     void dontSinkWarnsAfterFourBlocksOfRecentTakeoffOrClimbLoss() {
         GpwsEngine engine = new GpwsEngine();
         GpwsConfiguration configuration = new GpwsConfiguration();
+        engine.phaseOverride = FlightPhase.GROUND;
+        engine.evaluate(sample(0, 1, 0), configuration, false, INTERVAL);
         engine.phaseOverride = FlightPhase.TAKEOFF;
-        engine.evaluate(sample(0, 3, 0), configuration, false, INTERVAL);
         engine.evaluate(sample(5, 3.5, 5), configuration, false, INTERVAL);
         engine.evaluate(sample(10, 4.5, 10), configuration, false, INTERVAL);
         engine.evaluate(sample(15, 3.5, 15), configuration, false, INTERVAL);
@@ -300,6 +302,116 @@ class GpwsEngineTest {
         var warning = engine.evaluate(sample(25, 0.4, 25), configuration, false, INTERVAL);
         assertEquals(AlertState.ACTIVE, warning.alerts().get(AlertChannel.DONT_SINK).state());
         assertEquals(AlertSeverity.WARNING, warning.alerts().get(AlertChannel.DONT_SINK).severity());
+    }
+
+    @Test
+    void climbingAndDivingInFlightNeverCallsDontSink() {
+        GpwsEngine engine = new GpwsEngine();
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        long now = 0;
+        for (double clearance : new double[] {20, 24, 28, 32, 26, 20, 14, 18, 24, 18, 12}) {
+            var result = engine.evaluate(sample(now, clearance, now), configuration, false, INTERVAL);
+            assertNotEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.DONT_SINK).state(), "at " + now);
+            now += INTERVAL;
+        }
+    }
+
+    @Test
+    void dontSinkEndsOnceTheAircraftHasClimbedOut() {
+        GpwsEngine engine = new GpwsEngine();
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        engine.phaseOverride = FlightPhase.GROUND;
+        engine.evaluate(sample(0, 1, 0), configuration, false, INTERVAL);
+        engine.phaseOverride = null;
+        long now = INTERVAL;
+        for (double clearance : new double[] {4, 9, 14, 19, 26, 30, 30, 24, 18, 12}) {
+            var result = engine.evaluate(sample(now, clearance, now), configuration, false, INTERVAL);
+            assertNotEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.DONT_SINK).state(), "at " + now);
+            now += INTERVAL;
+        }
+    }
+
+    @Test
+    void dontSinkEndsThirtySecondsAfterLiftoff() {
+        GpwsEngine engine = new GpwsEngine();
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        engine.phaseOverride = FlightPhase.GROUND;
+        engine.evaluate(sample(0, 1, 0), configuration, false, INTERVAL);
+        engine.phaseOverride = FlightPhase.CLIMB;
+        engine.evaluate(sample(5, 10, 5), configuration, false, INTERVAL);
+        // Still low more than 30 s after leaving the ground: this is manoeuvring, not a departure.
+        engine.evaluate(sample(700, 16, 700), configuration, false, INTERVAL);
+        engine.evaluate(sample(705, 9, 705), configuration, false, INTERVAL);
+        var result = engine.evaluate(sample(710, 9, 710), configuration, false, INTERVAL);
+        assertEquals(AlertState.INACTIVE, result.alerts().get(AlertChannel.DONT_SINK).state());
+    }
+
+    @Test
+    void aParkedAircraftOnTallGearStillArmsDontSink() {
+        GpwsEngine engine = new GpwsEngine();
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        // The altimeter rests 3 blocks up: never the ground phase, but still parked.
+        engine.evaluate(parked(0, 3, 64), configuration, false, INTERVAL);
+        engine.evaluate(parked(5, 3, 64), configuration, false, INTERVAL);
+        engine.evaluate(flying(10, 6, 67, 4), configuration, false, INTERVAL);
+        engine.evaluate(flying(15, 9, 70, 4), configuration, false, INTERVAL);
+        engine.evaluate(flying(20, 12, 73, 4), configuration, false, INTERVAL);
+        engine.evaluate(flying(25, 8, 69, -4), configuration, false, INTERVAL);
+        var result = engine.evaluate(flying(30, 7, 68, -4), configuration, false, INTERVAL);
+        assertEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.DONT_SINK).state());
+    }
+
+    @Test
+    void terrainPassingUnderAnAircraftIsNotADive() {
+        GpwsEngine engine = new GpwsEngine();
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        long now = 0;
+        // Level flight over trees: the height above ground jumps, the aircraft does not move down.
+        for (double clearance : new double[] {20, 20, 8, 20, 20, 9, 9, 22}) {
+            var result = engine.evaluate(flying(now, clearance, 90, 0), configuration, false, INTERVAL);
+            assertEquals(0, result.verticalSpeed().orElseThrow());
+            assertNotEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.PULL_UP).state(), "at " + now);
+            assertNotEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.SINK_RATE).state(), "at " + now);
+            now += INTERVAL;
+        }
+    }
+
+    @Test
+    void sinkRateAndPullUpFollowTheAircraftsOwnDescent() {
+        GpwsEngine engine = new GpwsEngine();
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        // Terrain falling away keeps the height above ground steady while the aircraft dives at 14 blocks/s.
+        engine.evaluate(flying(0, 20, 90, -14), configuration, false, INTERVAL);
+        var result = engine.evaluate(flying(5, 20, 86.5, -14), configuration, false, INTERVAL);
+        assertEquals(AlertSeverity.WARNING, result.alerts().get(AlertChannel.SINK_RATE).severity());
+        assertEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.PULL_UP).state());
+    }
+
+    @Test
+    void lowAltitudeModeInhibitsTheLowFlyingFunctionsOnly() {
+        GpwsEngine engine = new GpwsEngine();
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        configuration.setLowAltitude(true);
+        engine.evaluate(flying(0, 5, 90, -14), configuration, false, INTERVAL);
+        var result = engine.evaluate(flying(5, 5, 86.5, -14), configuration, false, INTERVAL);
+        for (var channel : GpwsConfiguration.LOW_ALTITUDE_INHIBITS) {
+            assertEquals(AlertState.INHIBITED, result.alerts().get(channel).state(), channel.toString());
+        }
+        assertEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.SINK_RATE).state());
+        assertEquals(AlertState.ACTIVE, result.alerts().get(AlertChannel.PULL_UP).state());
+    }
+
+    private static GpwsSample flying(long now, double clearance, double altitude, double verticalSpeed) {
+        return moving(now, clearance, new GpwsSample.Motion(altitude, verticalSpeed, Math.abs(verticalSpeed) + 12));
+    }
+
+    private static GpwsSample parked(long now, double clearance, double altitude) {
+        return moving(now, clearance, new GpwsSample.Motion(altitude, 0, 0));
+    }
+
+    private static GpwsSample moving(long now, double clearance, GpwsSample.Motion motion) {
+        return new GpwsSample(now, NetworkStatus.CONNECTED, 2, 1, false, OptionalDouble.of(clearance), now,
+                0, false, false, false, List.of(), OptionalDouble.of(0), false, Optional.of(motion));
     }
 
     @Test

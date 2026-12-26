@@ -234,7 +234,8 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     @LuaFunction(mainThread = true)
     public List<String> getAvailableChannels() {
         return List.of("gpws.any", "gpws.terrain", "gpws.pull_up", "gpws.sink_rate", "gpws.dont_sink",
-                "gpws.too_low", "gpws.bank_angle", "gpws.sensor_fail");
+                "gpws.too_low", "gpws.bank_angle", "gpws.sensor_fail",
+                com.radaeli.aeronauticsflybyinstruments.panel.LampIndication.LOW_ALTITUDE_CHANNEL);
     }
 
     @LuaFunction(mainThread = true)
@@ -266,7 +267,7 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
 
     /**
      * What a lamp or buzzer indicates (plan §5.3): warning, caution, inop, function:&lt;id&gt;, system_warning,
-     * system_caution, system:&lt;id&gt;, probe:&lt;label&gt;, all_warning or all_caution.
+     * system_caution, system:&lt;id&gt;, probe:&lt;label&gt;, all_warning, all_caution, alt_alert or low_altitude.
      */
     @LuaFunction(mainThread = true)
     public boolean setIndication(int column, int row, String indication) throws LuaException {

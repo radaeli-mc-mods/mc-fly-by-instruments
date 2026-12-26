@@ -21,7 +21,7 @@ class AvionicsComputerPeripheralContractTest {
                 .map(java.lang.reflect.Method::getName).collect(Collectors.toSet());
         assertEquals(Set.of("getStatus", "getSensors", "getAlerts", "getConfiguration", "test",
                 "setSensitivity", "setInhibited", "getInhibited", "getSystems", "setSystemInhibited",
-                "getSystemInhibited", "playCallout"), methods);
+                "getSystemInhibited", "playCallout", "setLowAltitude"), methods);
         assertEquals("avionics_computer", AvionicsComputerPeripheral.TYPE);
         assertEquals("avionics_alert_changed", AvionicsComputerPeripheral.ALERT_EVENT);
         assertEquals("avionics_sensors_changed", AvionicsComputerPeripheral.SENSORS_EVENT);

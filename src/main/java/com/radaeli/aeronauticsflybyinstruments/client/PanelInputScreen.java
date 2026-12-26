@@ -145,6 +145,8 @@ public final class PanelInputScreen extends HudScreen implements ModuleVariantHo
             panel.section(tr(KEY + "gpws_section"));
             panel.stepper(tr(KEY + "target"), gpwsTargetLabel(data.gpwsTarget()),
                     () -> stepGpwsTarget(-1), () -> stepGpwsTarget(1));
+        } else if (data.switchAction() == PanelInputData.SwitchAction.GPWS_LOW_ALTITUDE) {
+            panel.note(tr(KEY + "low_altitude_note"));
         } else {
             panel.note(tr(KEY + "lua_note"));
         }

@@ -25,7 +25,7 @@ public final class PanelInputData {
     /** Last position of the EICAS page dial: the six pages a screen may have. */
     public static final int EICAS_PAGE_STEPS = 5;
 
-    public enum SwitchAction { REDSTONE_LINK, GPWS_INHIBIT, LUA_INPUT }
+    public enum SwitchAction { REDSTONE_LINK, GPWS_INHIBIT, GPWS_LOW_ALTITUDE, LUA_INPUT }
     public enum ButtonAction { SILENCE_PANEL, GPWS_TEST, FMS_CYCLE, FMS_CLEAR, ND_MODE, ND_TERRAIN, EICAS_PAGE, REDSTONE_LINK_PULSE, LUA_INPUT }
     /**
      * {@code MINIMUMS} sets the minimums of the Aural Warning Modules on the panel that follow a dial;

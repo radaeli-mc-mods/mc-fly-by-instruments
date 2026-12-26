@@ -20,7 +20,8 @@ confirmação de funcionamento ou rede incompleta continuam indicando INOP.
 Princípio: **configura uma vez, depois só funciona**. Como num GPWS real, não há
 armar, perfis nem limites editáveis: o computador fica ativo enquanto estiver no
 mundo, os envelopes são fixos e o jogador só escolhe a sensibilidade e inibe
-funções. O raciocínio e o histórico das decisões estão no
+funções. A única chave a mais é o **voo baixo**, para quem voa rente ao terreno
+de propósito. O raciocínio e o histórico das decisões estão no
 [plano](avionics-computer-plan.md).
 
 ## Uso no jogo
@@ -49,6 +50,9 @@ cada meio segundo:
 - **Funções:** cada função `ativa`, em atenção/alerta, `SEM DADOS: <motivo>`, `INOP: <motivo>` ou
   `inibida`. Clicar numa função alterna a inibição (GPWS INOP não pode ser
   inibido).
+- **Voo baixo:** primeira linha das funções; clicar liga ou desliga o
+  [modo voo baixo](#modo-voo-baixo). Enquanto está ligado, as funções que ele
+  segura aparecem como `voo baixo` e não são clicáveis.
 - **Rodapé:** `Sensibilidade` cicla baixa → normal → alta; `Testar` roda o autoteste.
 
 ### Papéis dos sensores
@@ -119,8 +123,10 @@ regras; esta filtragem não desativa a proteção de baixa altura ou descida.
 
 As fases de voo (`GROUND`, `TAKEOFF`, `CLIMB`, `CRUISE`, `DESCENT`, `APPROACH`,
 `UNKNOWN`) continuam internas: só escolhem o envelope e suprimem alertas no solo.
-A velocidade vertical é estimada pelo histórico do menor clearance válido, em
-blocos por segundo. `GROUND` exige AGL ≤ 1,5 bloco e velocidade vertical absoluta
+A velocidade vertical é a da própria aeronave, no centro de rotação, em blocos
+por segundo: morro, árvore ou buraco passando por baixo não contam como subida
+nem descida. Fora de uma aeronave (computador no mundo) ela é estimada pelo
+histórico do menor clearance válido. `GROUND` exige AGL ≤ 1,5 bloco e velocidade vertical absoluta
 ≤ 0,5 bloco/s durante 20 ticks; enquanto isso é confirmado, os canais de risco
 ficam quietos.
 
@@ -132,10 +138,16 @@ segundos e graus, não limites aeronáuticos reais.
 | Terrain ahead (`terrain`) | FLTA | `CAUTION` com contato que ameaça a trajetória a ≤20 s de distância no ritmo atual (em aproximação, ≤5 s). Ver *Tempo até o contato* abaixo. |
 | Pull up (`pull_up`) | 2 | `WARNING` imediato para contato que ameaça a trajetória a ≤10 s de distância no ritmo atual no cone frontal de 45° (em aproximação, ≤3 s), ou tempo até o solo ≤2 s em descida. |
 | Sink rate (`sink_rate`) | 1 | `CAUTION` a partir de 6 blocos/s de descida; `WARNING` a partir de 12. |
-| Don't sink (`dont_sink`) | 3 | `WARNING` por perda ≥4 blocos frente ao pico recente na decolagem/subida (janela de 5 s). |
+| Don't sink (`dont_sink`) | 3 | Só na **saída do chão**: `WARNING` por perda ≥4 blocos frente ao pico recente na decolagem/subida (janela de 5 s). Ver *Saída do chão* abaixo. |
 | Too low (`too_low`) | 4 | Fora do solo: `CAUTION` a ≤8 blocos AGL, `WARNING` a ≤3; em aproximação, ≤3 e ≤1. Em decolagem/subida (fase `TAKEOFF`/`CLIMB`, velocidade vertical > 0,5 bloco/s) fica quieto: subir não é estar baixo demais. Nivelar baixo volta a alertar; perder altura logo após decolar é do `dont_sink`. |
 | Bank angle (`bank_angle`) | 6 | `CAUTION` a partir de 30°, `WARNING` a partir de 45°, pela pose do sublevel e o nariz da aeronave. |
 | GPWS INOP (`sensor_fail`) | — | `CAUTION` se a rede não está completa, falta o Radar Altimeter ou uma fonte instalada falhou/está obsoleta. |
+
+**Saída do chão.** O `dont_sink` só é armado por uma aeronave que esteve no chão:
+fase `GROUND` confirmada, ou parada (≤0,5 bloco/s) com o altímetro a ≤4 blocos,
+para trem de pouso alto. A saída termina ao chegar a 24 blocos acima do ponto de
+partida, ou 30 s depois de deixar o chão. Subir e mergulhar em voo não arma de
+novo, e uma arremetida sem pousar também não.
 
 **Tempo até o contato.** Terrain e Pull up não usam mais uma distância fixa: o
 computador calcula a velocidade de aproximação de cada contato (a velocidade da
@@ -157,6 +169,26 @@ Prioridade (uma por vez, a mais urgente primeiro): Pull up > Terrain ahead > Too
 low > Sink rate > Don't sink > Bank angle; alertas antes de atenções; GPWS INOP
 só aparece sem alerta de risco.
 
+### Modo voo baixo
+
+Para voar rente ao terreno de propósito (acrobacia, avião pequeno e ágil). Liga
+pela tela do computador, por uma **Toggle Switch** no modo *Voo baixo* ou pelo
+Lua (`setLowAltitude`). Começa desligado e fica salvo no computador.
+
+- `dont_sink`, `too_low` e `bank_angle` ficam `inhibited`: sem voz, sem lâmpada
+  e sem buzzer. Os callouts de altura também param.
+- `pull_up`, `terrain`, `sink_rate`, minimums e o chime de Master Caution
+  continuam como antes.
+- A lâmpada com a indicação **Voo baixo** fica acesa enquanto o modo está
+  ligado, para ninguém esquecer a chave.
+- Sem Terrain Scanner de frente, terreno subindo à frente num voo nivelado não
+  gera PULL UP (não há descida para medir): quem avisava isso era o `too_low`,
+  que o modo desliga.
+
+A chave e a tela/Lua são fontes separadas, como na inibição: desligar a chave não
+desliga o que foi ligado pela tela ou pelo Lua; desligar pela tela ou pelo Lua
+vale para as duas.
+
 **INOP com motivo:** uma função sem entrada utilizável fica `unavailable` e diz
 por quê: `no_altimeter`, `no_scanner`, `no_front_scanner`, `partial_coverage`,
 `no_attitude` ou `settling` (esperando a segunda amostra do altímetro). Cobertura
@@ -176,12 +208,13 @@ continua sendo a ferramenta de topologia do cabo.
 
 | Método | Resultado/efeito |
 |---|---|
-| `getStatus()` | `state` (`normal`, `caution`, `warning`, `inop`, `test`), `alert` (canal), `testing`, `sensitivity`, `flightPhase`, rede (`networkStatus`, `networkComplete`, `endpointCount`), `sensorCount`, e `clearance`, `verticalSpeed` e `bankAngle` com status/unidade/tempo. |
+| `getStatus()` | `state` (`normal`, `caution`, `warning`, `inop`, `test`), `alert` (canal), `testing`, `sensitivity`, `flightPhase`, rede (`networkStatus`, `networkComplete`, `endpointCount`), `sensorCount`, `lowAltitude`, e `clearance`, `verticalSpeed` e `bankAngle` com status/unidade/tempo. |
 | `getSensors()` | Lista de `{type, role, x, y, z, status, unit, value?, issue?}`; coordenadas relativas ao computador. Um Velocity Sensor aparece com papel `auxiliary`, em `blocks/s`, e não entra no GPWS. |
 | `getAlerts()` | Tabela por canal com `state` (`inactive`, `active`, `unavailable`, `inhibited`), `severity`, `gameTime` e `reason` quando INOP. |
-| `getConfiguration()` | `{sensitivity, inhibited}`. |
+| `getConfiguration()` | `{sensitivity, inhibited, lowAltitude}`. |
 | `test()` | Roda o autoteste; `false` se já está em teste. |
 | `setSensitivity(value)` | `low`, `normal` ou `high`. |
+| `setLowAltitude(bool)` | Liga ou desliga o [modo voo baixo](#modo-voo-baixo). |
 | `setInhibited(function, bool)` | Inibe ou reativa uma função (ou `"all"` para todas as funções inibíveis); `sensor_fail` não pode ser inibido. A Toggle Switch de inhibit é uma fonte à parte: desligá-la não reativa o que foi inibido pelo computer ou por Lua; reativar pelo computer ou por Lua vale para as duas fontes. |
 | `playCallout(name)` | Fala um callout do catálogo (`pull_up`, `altitude_50`, `minimums`, `master_caution`, ...) pelo Aural Warning Module que fala na rede, com a menor prioridade. `false` sem módulo ou com a fila cheia; erro para nome desconhecido. |
 | `getInhibited([function])` | Sem argumento, retorna tabela `{terrain, pull_up, sink_rate, dont_sink, too_low, bank_angle}` com booleanos; com nome de função ou `"all"`, retorna `boolean`. |
@@ -217,25 +250,32 @@ end
 O computador é o dono do motor de callouts (`sound/CalloutEngine`), que roda no
 tick dele e fala por meio do [Aural Warning Module](modular-table.md#aural-warning-module)
 eleito na rede. A cada avaliação (o intervalo de varredura do servidor) ele
-recebe as funções GPWS **ativas**, a altura do Radar Altimeter e os alertas
-Systems; entre avaliações só cuida da fila e da repetição.
+recebe as funções GPWS **ativas** (e quais estão em `WARNING`), a altura do
+Radar Altimeter e os alertas Systems; entre avaliações só cuida da fila e da
+repetição do PULL UP.
+
+A voz fala uma vez e não insiste: só o PULL UP se repete. Os outros alertas
+falam de novo se piorarem (de `CAUTION` para `WARNING`) ou se voltarem depois de
+10 s sem estar ativos. Lâmpadas e buzzers não mudam: seguem o alerta enquanto
+ele durar.
 
 | Callout | Gatilho | Repetição |
 | --- | --- | --- |
 | PULL UP | `pull_up` ativo | a cada 1,5 s enquanto ativo |
-| TERRAIN, TERRAIN / TERRAIN | `terrain` | dupla ao entrar, depois TERRAIN a cada 3 s |
-| TOO LOW, TERRAIN | `too_low` | ao entrar e a cada 3 s |
-| SINK RATE / DON'T SINK | `sink_rate` / `dont_sink` | ao entrar e a cada 3 s |
-| BANK ANGLE, BANK ANGLE | `bank_angle` | uma vez ao entrar |
+| TERRAIN, TERRAIN | `terrain` | ao entrar; de novo se piorar |
+| TOO LOW, TERRAIN | `too_low` | ao entrar; de novo se piorar |
+| SINK RATE / DON'T SINK | `sink_rate` / `dont_sink` | ao entrar; de novo se piorar |
+| BANK ANGLE, BANK ANGLE | `bank_angle` | ao entrar; de novo se piorar |
 | APPROACHING MINIMUMS / MINIMUMS | AGL desce a minimums + 10 / a minimums | uma vez por aproximação; rearma acima de minimums + 15 |
-| 100 … 5 | AGL desce à marca | uma vez; rearma ao subir marca + 5 |
+| 100 … 5 | AGL desce à marca | uma vez; rearma ao subir marca + 5, e a mesma marca não se repete em menos de 30 s; nenhuma no modo voo baixo |
 | Chime de Master Caution | alerta Systems novo | uma vez por alerta novo |
 | GPWS TEST OK | fim do autoteste | — |
 
 - **Fila com prioridade:** PULL UP > TERRAIN > TOO LOW > SINK RATE > DON'T SINK >
   BANK ANGLE > minimums > altura > chime/TEST OK > `playCallout` do Lua. Um callout
   de prioridade maior interrompe o que está tocando (o cliente recebe um *stop*);
-  um de prioridade menor espera a duração do atual (`CalloutDurations`).
+  um de prioridade menor espera a duração do atual (`CalloutDurations`). Um
+  alerta cortado no meio é dito de novo quando a voz fica livre, se ainda valer.
 - Callouts de altura e minimums com mais de 1 s de atraso são descartados; se
   várias marcas passam na mesma amostra, só a mais baixa fala; MINIMUMS substitui
   a marca da mesma amostra. A primeira leitura só arma as marcas abaixo da altura

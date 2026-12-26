@@ -28,11 +28,6 @@ public final class PanelAlertLogic {
         return minimum >= 1 && minimum <= 3 && actual >= minimum;
     }
 
-    public static boolean hasNewOrEscalated(Map<String, Integer> current, Map<String, Integer> previous) {
-        return current.entrySet().stream().anyMatch(entry ->
-                entry.getValue() > previous.getOrDefault(entry.getKey(), 0));
-    }
-
     public static int buzzerInterval(int severity) {
         return switch (severity) {
             case 1 -> 40;

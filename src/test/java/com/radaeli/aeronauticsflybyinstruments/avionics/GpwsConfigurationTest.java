@@ -51,6 +51,35 @@ class GpwsConfigurationTest {
     }
 
     @Test
+    void lowAltitudeModePersistsAndKeepsItsSwitchApart() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        assertTrue(configuration.setSwitchLowAltitude(true));
+        assertEquals(GpwsConfiguration.LOW_ALTITUDE_INHIBITS, configuration.inhibitedChannels());
+
+        CompoundTag saved = new CompoundTag();
+        configuration.save(saved);
+        GpwsConfiguration loaded = GpwsConfiguration.load(saved);
+        assertTrue(loaded.lowAltitude());
+        assertFalse(loaded.setLowAltitude(true), "Already on");
+        assertFalse(loaded.setSwitchLowAltitude(false), "Still on by hand");
+        assertTrue(loaded.lowAltitude());
+
+        loaded.setSwitchLowAltitude(true);
+        assertTrue(loaded.setLowAltitude(false), "Turning it off by hand overrides the switch");
+        assertFalse(loaded.lowAltitude());
+        assertTrue(loaded.inhibitedChannels().isEmpty());
+    }
+
+    @Test
+    void leavingLowAltitudeModeKeepsManualInhibits() {
+        GpwsConfiguration configuration = new GpwsConfiguration();
+        configuration.setInhibited(AlertChannel.TOO_LOW, true);
+        configuration.setLowAltitude(true);
+        configuration.setLowAltitude(false);
+        assertEquals(Set.of(AlertChannel.TOO_LOW), configuration.inhibitedChannels());
+    }
+
+    @Test
     void gpwsInopCanNeverBeInhibited() {
         GpwsConfiguration configuration = new GpwsConfiguration();
         assertFalse(configuration.setInhibited(AlertChannel.SENSOR_FAIL, true));
