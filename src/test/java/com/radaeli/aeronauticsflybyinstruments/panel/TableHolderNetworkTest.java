@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.panel;
 
+import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkAccess;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDevice;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkDiscovery;
@@ -77,6 +78,11 @@ class TableHolderNetworkTest {
             queried.add(pos);
             return rawHosts.containsKey(pos) ? new WireConnectorView(
                     TableHolderBlock.resolveHost(world, rawHosts.get(pos), world::loaded), farEnds.get(pos)) : null;
+        }
+
+        @Override public boolean relays(BlockPos pos) {
+            // The sensors are only names in this map; every other block is judged as the game judges it.
+            return sensors.containsKey(pos) || AvionicsNetworkManager.relaysThrough(world.getBlockState(pos));
         }
 
         @Override public List<BlockPos> joined(BlockPos pos) {
@@ -281,6 +287,14 @@ class TableHolderNetworkTest {
                 otherTable.getY() - COMPUTER.getY(), otherTable.getZ() - COMPUTER.getZ())), fromComputer.toString());
         var fromOther = NetworkDiscovery.discover(otherTable, access, 64);
         assertEquals(Set.of("modular_table", "avionics_computer", "radar_altimeter"), types(fromOther.devices()));
+    }
+
+    @Test
+    void onlyThisModsBlocksRelay() {
+        assertTrue(AvionicsNetworkManager.relaysThrough(holder(Direction.UP)));
+        assertTrue(AvionicsNetworkManager.relaysThrough(table(Direction.UP)));
+        assertTrue(AvionicsNetworkManager.relaysThrough(ModBlocks.TERRAIN_SCANNER.get().defaultBlockState()));
+        assertFalse(AvionicsNetworkManager.relaysThrough(TableStructureWorld.stone()));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.avionics;
 
+import com.radaeli.aeronauticsflybyinstruments.AeronauticsFlyByInstruments;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
 import com.radaeli.aeronauticsflybyinstruments.block.TableHolderBlock;
@@ -10,8 +11,10 @@ import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,6 +44,11 @@ public final class AvionicsNetworkManager {
             return serverLevel.getServer().isSameThread();
         }
         return true;
+    }
+
+    /** Only this mod's blocks relay the network; vanilla and other mods' blocks, devices among them, do not. */
+    public static boolean relaysThrough(BlockState state) {
+        return AeronauticsFlyByInstruments.MOD_ID.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace());
     }
 
     public static NetworkSnapshot snapshot(Level level, BlockPos position) {
@@ -182,6 +190,9 @@ public final class AvionicsNetworkManager {
             // A connector on a Table Holder stands for the table the holder carries (none: the holder, no device).
             return new WireConnectorView(TableHolderBlock.resolveHost(level, node.wireHost(), this::isLoaded),
                     node.farEnds());
+        }
+        @Override public boolean relays(BlockPos pos) {
+            return isLoaded(pos) && relaysThrough(level.getBlockState(pos));
         }
         @Override public List<BlockPos> docked(BlockPos pos) {
             if (!isLoaded(pos)) return List.of();
