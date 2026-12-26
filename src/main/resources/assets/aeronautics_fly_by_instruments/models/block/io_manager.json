@@ -4,7 +4,6 @@
   "ambientocclusion": true,
   "textures": {
     "0": "aeronautics_fly_by_instruments:block/io_manager",
-    "1": "create:block/brass_casing",
     "particle": "aeronautics_fly_by_instruments:block/io_manager"
   },
   "elements": [
@@ -59,12 +58,12 @@
         },
         "up": {
           "uv": [
-            0,
-            0,
+            8,
+            8,
             16,
             16
           ],
-          "texture": "#1"
+          "texture": "#0"
         },
         "down": {
           "uv": [

@@ -42,6 +42,11 @@ MIN_CONTACT = 0.25
 HANGING = 0.5                # below this share of the foot the port looks half off the block
 BETTER = 0.25                # and only moves if that gains this much
 IGNORED_PIXELS = 7           # protrusions covering less than an eighth of the foot do not lift the port
+SLITS = 2                    # this many open lines under the foot and the port looks like it floats
+BURIED = 4                   # it may sink this much further: what sticks out stays inside flange and body
+RESTING = 0.5                # a foot with this share on the block already rests
+SURFACE = 0.75               # a surface to sink to holds this much of it
+LEDGE = 2                    # or else adds this many full lines of the foot
 
 
 # ---------------------------------------------------------------- moving parts, by block
@@ -225,7 +230,7 @@ add('create:spout')
 add('create:item_vault')
 # Vanilla
 add('minecraft:lever', lever_swing)
-add('minecraft:repeater', top, fixed=UNLIT)
+add('minecraft:repeater', top, fixed=dict(UNLIT, locked='false'))  # the lock bar is not a seat
 add('minecraft:comparator', top, fixed=UNLIT)
 add('minecraft:daylight_detector', top)
 add('minecraft:furnace')
@@ -713,6 +718,41 @@ def shifts(face):
     return [d for d in ['down', 'north', 'south', 'west', 'east', 'up'] if AXES[d][0] != AXES[face][0]]
 
 
+def slits(grid, du, dv, depth):
+    """Lines under the foot that a side view sees through: the block is there, but a few pixels further in."""
+    worst = 0
+    for along_u in (True, False):
+        count = 0
+        for line in FOOT:
+            found = [grid[(k, line + dv) if along_u else (line + du, k)] for k in range(16)]
+            nearest = min((d for d in found if d is not None), default=None)
+            count += nearest is not None and depth + 0.5 < nearest <= depth + BURIED + 0.5
+        worst = max(worst, count)
+    return worst
+
+
+def seat(grid, du, dv, depth, max_depth):
+    """A port held off its block by a few pipes or a rim looks like it floats: it goes down to the surface behind
+    them, and they end up inside it."""
+    values = [grid[(u + du, v + dv)] for v in FOOT for u in FOOT]
+
+    def share(at):
+        return sum(1 for d in values if d is not None and d <= at + 0.01) / len(values)
+
+    def full_lines(at):
+        rows = [values[i:i + len(FOOT)] for i in range(0, len(values), len(FOOT))]
+        return sum(all(d is not None and d <= at + 0.01 for d in line) for line in rows + list(zip(*rows)))
+
+    if share(depth) >= RESTING or slits(grid, du, dv, depth) < SLITS:
+        return depth
+    for deeper in range(depth + 1, min(max_depth, depth + BURIED) + 1):
+        # A surface or a ledge right across the foot; torches and posts behind do not count.
+        solid = share(deeper) >= SURFACE or full_lines(deeper) >= full_lines(depth) + LEDGE
+        if solid and share(deeper) >= RESTING and not slits(grid, du, dv, deeper):
+            return deeper
+    return depth
+
+
 def mount(triangles, face, max_depth):
     grid = depth_map(triangles, face)
     quads = flat_quads(triangles)
@@ -736,7 +776,8 @@ def mount(triangles, face, max_depth):
             choice, offset, letter = best[1], best[2], best[3]
     if not choice:
         return 'x'
-    return f'{settle(quads, face, choice[0], offset[0], offset[1], max_depth)}{letter}'
+    depth = seat(grid, offset[0], offset[1], choice[0], max_depth)
+    return f'{settle(quads, face, depth, offset[0], offset[1], max_depth)}{letter}'
 
 
 def block_mounts(assets, block, forbid, max_depth, fixed):
