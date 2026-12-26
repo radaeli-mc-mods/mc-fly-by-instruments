@@ -56,6 +56,8 @@ abstract class HudScreen extends UiScreen {
     private boolean wheeling;
     /** The field the screen had focused in the last frame, so a change is applied only once. */
     private int appliedFocus = UNAPPLIED;
+    /** Tooltip under the mouse in the last frame, or null: how a screen knows which line is pointed at. */
+    private String pointed;
 
     protected HudScreen(Component title) {
         this(title, new Host());
@@ -70,6 +72,11 @@ abstract class HudScreen extends UiScreen {
     }
 
     protected abstract HudPanel build();
+
+    /** The tooltip of the line under the mouse, or null. */
+    protected String pointedTooltip() {
+        return pointed;
+    }
 
     @Override
     protected void init() {
@@ -108,9 +115,10 @@ abstract class HudScreen extends UiScreen {
         renderCarriedItem(graphics, (int) x, (int) y);
         graphics.pose().popPose();
         drawPanelBar(graphics, mouseX, mouseY);
+        pointed = view.tooltipAt(font, x, y);
         // An item on the pointer is looking for a slot: nothing should cover them.
         if (isCarryingItem()) return;
-        String tooltip = view.tooltipAt(font, x, y);
+        String tooltip = pointed;
         if (tooltip != null) {
             graphics.renderTooltip(font, font.split(Component.literal(tooltip), 200), mouseX, mouseY);
             return;

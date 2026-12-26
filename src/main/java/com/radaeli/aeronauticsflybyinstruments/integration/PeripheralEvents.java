@@ -53,6 +53,11 @@ public final class PeripheralEvents {
         default void publishOutputs() {}
     }
 
+    public interface IoPort {
+        default void publishReading() {}
+        default void publishOutput() {}
+    }
+
     public interface Probe {
         default void publishReading() {}
         default void publishConfiguration() {}

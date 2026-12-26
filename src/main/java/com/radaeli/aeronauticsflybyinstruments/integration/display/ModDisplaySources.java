@@ -28,6 +28,8 @@ public final class ModDisplaySources {
             SOURCES.register("systems_status", SystemsStatusDisplaySource::new);
     public static final DeferredHolder<DisplaySource, SystemProbeDisplaySource> SYSTEM_PROBE =
             SOURCES.register("system_probe", SystemProbeDisplaySource::new);
+    public static final DeferredHolder<DisplaySource, IoPortDisplaySource> IO_PORT =
+            SOURCES.register("io_port", IoPortDisplaySource::new);
 
     private ModDisplaySources() {}
 
@@ -42,6 +44,7 @@ public final class ModDisplaySources {
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.AVIONICS_COMPUTER_ENTITY.get(), GPWS_STATUS.get());
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.AVIONICS_COMPUTER_ENTITY.get(), SYSTEMS_STATUS.get());
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.SYSTEM_PROBE_ENTITY.get(), SYSTEM_PROBE.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.IO_PORT_ENTITY.get(), IO_PORT.get());
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.RADAR_ALTIMETER_ENTITY.get(), RADAR_ALTIMETER.get());
             DisplaySource.BY_BLOCK_ENTITY.add(ModBlocks.ATTITUDE_REFERENCE_UNIT_ENTITY.get(), ATTITUDE.get());
             // Both scanners share one block entity type.

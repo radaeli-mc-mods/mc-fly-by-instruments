@@ -1,0 +1,1188 @@
+{
+  "values": {
+    "simulated:steering_wheel": {"states": {
+      "facing=east,on_floor=false": "0 1 2 2 2 x",
+      "facing=east,on_floor=true": "1 0 2 2 2 x",
+      "facing=north,on_floor=false": "0 1 x 2 2 2",
+      "facing=north,on_floor=true": "1 0 x 2 2 2",
+      "facing=south,on_floor=false": "0 1 2 x 2 2",
+      "facing=south,on_floor=true": "1 0 2 x 2 2",
+      "facing=west,on_floor=false": "0 1 2 2 x 2",
+      "facing=west,on_floor=true": "1 0 2 2 x 2"
+    }},
+    "simulated:throttle_lever": {"states": {
+      "face=ceiling,facing=east": "x 0 4u 4u x x",
+      "face=ceiling,facing=north": "x 0 x x 4u 4u",
+      "face=ceiling,facing=south": "x 0 x x 4u 4u",
+      "face=ceiling,facing=west": "x 0 4u 4u x x",
+      "face=floor,facing=east": "0 x 4d 4d x x",
+      "face=floor,facing=north": "0 x x x 4d 4d",
+      "face=floor,facing=south": "0 x x x 4d 4d",
+      "face=floor,facing=west": "0 x 4d 4d x x",
+      "face=wall,facing=east": "x x 4w 4w 0 x",
+      "face=wall,facing=north": "x x x 0 4s 4s",
+      "face=wall,facing=south": "x x 0 x 4n 4n",
+      "face=wall,facing=west": "x x 4e 4e x 0"
+    }},
+    "simulated:linked_typewriter": {"states": {
+      "facing=east": "0 x 0d 0d 0d x",
+      "facing=north": "0 x x 0d 0d 0d",
+      "facing=south": "0 x 0d x 0d 0d",
+      "facing=west": "0 x 0d 0d x 0d"
+    }},
+    "simulated:physics_assembler": {"states": {
+      "face=ceiling,facing=east": "x 0 2 2 2 2",
+      "face=ceiling,facing=north": "x 0 2 2 2 2",
+      "face=ceiling,facing=south": "x 0 2 2 2 2",
+      "face=ceiling,facing=west": "x 0 2 2 2 2",
+      "face=floor,facing=east": "0 x 2 2 2 2",
+      "face=floor,facing=north": "0 x 2 2 2 2",
+      "face=floor,facing=south": "0 x 2 2 2 2",
+      "face=floor,facing=west": "0 x 2 2 2 2",
+      "face=wall,facing=east": "2 2 2 2 0 x",
+      "face=wall,facing=north": "2 2 x 0 2 2",
+      "face=wall,facing=south": "2 2 0 x 2 2",
+      "face=wall,facing=west": "2 2 2 2 x 0"
+    }},
+    "simulated:altitude_sensor": {"states": {
+      "face=ceiling,facing=east": "2 0 1 1 2 2",
+      "face=ceiling,facing=north": "2 0 5 3 1 1",
+      "face=ceiling,facing=south": "2 0 5 3 1 1",
+      "face=ceiling,facing=west": "2 0 1 1 2 2",
+      "face=floor,facing=east": "0 2 1 1 2 2",
+      "face=floor,facing=north": "0 2 5 3 1 1",
+      "face=floor,facing=south": "0 2 5 3 1 1",
+      "face=floor,facing=west": "0 2 1 1 2 2",
+      "face=wall,facing=east": "2 2 1 1 0 2",
+      "face=wall,facing=north": "2 2 5 0 1 1",
+      "face=wall,facing=south": "2 2 0 3 1 1",
+      "face=wall,facing=west": "2 2 1 1 2 0"
+    }},
+    "simulated:velocity_sensor": {"states": {
+      "axis_along_first=false,facing=down": "0 0 3 3 0 0",
+      "axis_along_first=false,facing=east": "0 0 3 3 0 0",
+      "axis_along_first=false,facing=north": "3 3 0 0 0 0",
+      "axis_along_first=false,facing=south": "3 3 0 0 0 0",
+      "axis_along_first=false,facing=up": "0 0 3 3 0 0",
+      "axis_along_first=false,facing=west": "0 0 3 3 0 0",
+      "axis_along_first=true,facing=down": "0 0 0 0 3 3",
+      "axis_along_first=true,facing=east": "3 3 0 0 0 0",
+      "axis_along_first=true,facing=north": "0 0 0 0 3 3",
+      "axis_along_first=true,facing=south": "0 0 0 0 3 3",
+      "axis_along_first=true,facing=up": "0 0 0 0 3 3",
+      "axis_along_first=true,facing=west": "3 3 0 0 0 0"
+    }},
+    "simulated:gimbal_sensor": {"states": {
+      "": "0 x 0 0 0 0"
+    }},
+    "simulated:navigation_table": {"states": {
+      "facing=down": "x 0 0 0 0 0",
+      "facing=east": "0 0 0 0 0 x",
+      "facing=north": "0 0 x 0 0 0",
+      "facing=south": "0 0 0 x 0 0",
+      "facing=up": "0 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 0"
+    }},
+    "simulated:optical_sensor": {"states": {
+      "facing=east,target=ceiling": "0 x 0 0 0 0",
+      "facing=east,target=floor": "x 0 0 0 0 0",
+      "facing=east,target=wall": "0 0 0 0 0 x",
+      "facing=north,target=ceiling": "0 x 0 0 0 0",
+      "facing=north,target=floor": "x 0 0 0 0 0",
+      "facing=north,target=wall": "0 0 x 0 0 0",
+      "facing=south,target=ceiling": "0 x 0 0 0 0",
+      "facing=south,target=floor": "x 0 0 0 0 0",
+      "facing=south,target=wall": "0 0 0 x 0 0",
+      "facing=west,target=ceiling": "0 x 0 0 0 0",
+      "facing=west,target=floor": "x 0 0 0 0 0",
+      "facing=west,target=wall": "0 0 0 0 x 0"
+    }},
+    "simulated:laser_sensor": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "simulated:laser_pointer": {"states": {
+      "facing=down": "x 0 0 0 0 0",
+      "facing=east": "0 0 0 0 0 x",
+      "facing=north": "0 0 x 0 0 0",
+      "facing=south": "0 0 0 x 0 0",
+      "facing=up": "0 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 0"
+    }},
+    "simulated:swivel_bearing": {"states": {
+      "facing=down": "x 1 0u 0u 0u 0u",
+      "facing=east": "0w 0w 0w 0w 1 x",
+      "facing=north": "0s 0s x 1 0s 0s",
+      "facing=south": "0n 0n 1 x 0n 0n",
+      "facing=up": "1 x 0d 0d 0d 0d",
+      "facing=west": "0e 0e 0e 0e x 1"
+    }},
+    "simulated:white_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:orange_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:magenta_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:light_blue_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:yellow_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:lime_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:pink_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:gray_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:light_gray_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:cyan_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:purple_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:blue_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:brown_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:green_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:red_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:black_portable_engine": {"states": {
+      "facing=east": "0 2 0 0 1 1",
+      "facing=north": "0 2 1 1 0 0",
+      "facing=south": "0 2 1 1 0 0",
+      "facing=west": "0 2 0 0 1 1"
+    }},
+    "simulated:torsion_spring": {"states": {
+      "facing=down": "x 1 0u 0u 0u 0u",
+      "facing=east": "0w 0w 0w 0w 1 x",
+      "facing=north": "0s 0s x 1 0s 0s",
+      "facing=south": "0n 0n 1 x 0n 0n",
+      "facing=up": "1 x 0d 0d 0d 0d",
+      "facing=west": "0e 0e 0e 0e x 1"
+    }},
+    "simulated:analog_transmission": {"states": {
+      "axis=x": "0 0 0 0 1 1",
+      "axis=y": "1 1 0 0 0 0",
+      "axis=z": "0 0 1 1 0 0"
+    }},
+    "simulated:directional_gearshift": {"states": {
+      "axis_along_first=false,facing=down": "0 0 x x 0n 0n",
+      "axis_along_first=false,facing=east": "0n 0n x x 0 0",
+      "axis_along_first=false,facing=north": "x x 0 0 0d 0d",
+      "axis_along_first=false,facing=south": "x x 0 0 0d 0d",
+      "axis_along_first=false,facing=up": "0 0 x x 0n 0n",
+      "axis_along_first=false,facing=west": "0n 0n x x 0 0",
+      "axis_along_first=true,facing=down": "0 0 0w 0w x x",
+      "axis_along_first=true,facing=east": "x x 0d 0d 0 0",
+      "axis_along_first=true,facing=north": "0w 0w 0 0 x x",
+      "axis_along_first=true,facing=south": "0w 0w 0 0 x x",
+      "axis_along_first=true,facing=up": "0 0 0w 0w x x",
+      "axis_along_first=true,facing=west": "x x 0d 0d 0 0"
+    }},
+    "simulated:rope_winch": {"states": {
+      "axis_along_first=false,facing=down": "x 0 1 1 x x",
+      "axis_along_first=false,facing=east": "x x 1 1 0 x",
+      "axis_along_first=false,facing=north": "1 1 x 0 x x",
+      "axis_along_first=false,facing=south": "1 1 0 x x x",
+      "axis_along_first=false,facing=up": "0 x 1 1 x x",
+      "axis_along_first=false,facing=west": "x x 1 1 x 0",
+      "axis_along_first=true,facing=down": "x 0 x x 1 1",
+      "axis_along_first=true,facing=east": "1 1 x x 0 x",
+      "axis_along_first=true,facing=north": "x x x 0 1 1",
+      "axis_along_first=true,facing=south": "x x 0 x 1 1",
+      "axis_along_first=true,facing=up": "0 x x x 1 1",
+      "axis_along_first=true,facing=west": "1 1 x x x 0"
+    }},
+    "simulated:docking_connector": {"states": {
+      "facing=down": "x 0 0w 0w 0n 0n",
+      "facing=east": "0n 0n 0d 0d 0 x",
+      "facing=north": "0w 0w x 0 0d 0d",
+      "facing=south": "0w 0w 0 x 0d 0d",
+      "facing=up": "0 x 0w 0w 0n 0n",
+      "facing=west": "0n 0n 0d 0d x 0"
+    }},
+    "simulated:redstone_accumulator": {"states": {
+      "": "0 x 0d 0d 0d 0d"
+    }},
+    "simulated:redstone_inductor": {"states": {
+      "facing=east,inverted=false,powered=false": "0 x 0d 0d 4 5",
+      "facing=east,inverted=false,powered=true": "0 x 0d 0d 0d 5",
+      "facing=east,inverted=true,powered=false": "0 x 0d 0d 0d 5",
+      "facing=east,inverted=true,powered=true": "0 x 0d 0d 0d 5",
+      "facing=north,inverted=false,powered=false": "0 x 5 4 0d 0d",
+      "facing=north,inverted=false,powered=true": "0 x 5 0d 0d 0d",
+      "facing=north,inverted=true,powered=false": "0 x 5 0d 0d 0d",
+      "facing=north,inverted=true,powered=true": "0 x 5 0d 0d 0d",
+      "facing=south,inverted=false,powered=false": "0 x 4 5 0d 0d",
+      "facing=south,inverted=false,powered=true": "0 x 0d 5 0d 0d",
+      "facing=south,inverted=true,powered=false": "0 x 0d 5 0d 0d",
+      "facing=south,inverted=true,powered=true": "0 x 0d 5 0d 0d",
+      "facing=west,inverted=false,powered=false": "0 x 0d 0d 5 4",
+      "facing=west,inverted=false,powered=true": "0 x 0d 0d 5 0d",
+      "facing=west,inverted=true,powered=false": "0 x 0d 0d 5 0d",
+      "facing=west,inverted=true,powered=true": "0 x 0d 0d 5 0d"
+    }},
+    "simulated:redstone_magnet": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "aeronautics:adjustable_burner": {"states": {
+      "": "0 x 0d 0d 0d 0d"
+    }},
+    "aeronautics:steam_vent": {"states": {
+      "": "0 x 3 3 3 3"
+    }},
+    "aeronautics:propeller_bearing": {"states": {
+      "facing=down": "x 1 0 0 0 0",
+      "facing=east": "0 0 0 0 1 x",
+      "facing=north": "0 0 x 1 0 0",
+      "facing=south": "0 0 1 x 0 0",
+      "facing=up": "1 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 1"
+    }},
+    "aeronautics:gyroscopic_propeller_bearing": {"states": {
+      "facing=down": "x 1 0u 0u 0u 0u",
+      "facing=east": "0w 0w 0w 0w 1 x",
+      "facing=north": "0s 0s x 1 0s 0s",
+      "facing=south": "0n 0n 1 x 0n 0n",
+      "facing=up": "1 x 0d 0d 0d 0d",
+      "facing=west": "0e 0e 0e 0e x 1"
+    }},
+    "aeronautics:andesite_propeller": {"states": {
+      "facing=down": "x 1 0u 0u 0u 0u",
+      "facing=east": "0w 0w 0w 0w 1 x",
+      "facing=north": "0s 0s x 1 0s 0s",
+      "facing=south": "0n 0n 1 x 0n 0n",
+      "facing=up": "1 x 0d 0d 0d 0d",
+      "facing=west": "0e 0e 0e 0e x 1"
+    }},
+    "aeronautics:wooden_propeller": {"states": {
+      "facing=down": "x 1 0u 0u 0u 0u",
+      "facing=east": "0w 0w 0w 0w 1 x",
+      "facing=north": "0s 0s x 1 0s 0s",
+      "facing=south": "0n 0n 1 x 0n 0n",
+      "facing=up": "1 x 0d 0d 0d 0d",
+      "facing=west": "0e 0e 0e 0e x 1"
+    }},
+    "aeronautics:smart_propeller": {"states": {
+      "axis=x,ceiling=false": "1 x 1 1 2 2",
+      "axis=x,ceiling=true": "x 1 1 1 2 2",
+      "axis=z,ceiling=false": "1 x 2 2 1 1",
+      "axis=z,ceiling=true": "x 1 2 2 1 1"
+    }},
+    "aeronautics:mounted_potato_cannon": {"states": {
+      "facing=down": "x 0 1 1 1 1",
+      "facing=east": "1 1 1 1 0 x",
+      "facing=north": "1 1 x 0 1 1",
+      "facing=south": "1 1 0 x 1 1",
+      "facing=up": "0 x 1 1 1 1",
+      "facing=west": "1 1 1 1 x 0"
+    }},
+    "offroad:wheel_mount": {"states": {
+      "facing=east": "x 0 0 0 1 x",
+      "facing=north": "x 0 x 1 0 0",
+      "facing=south": "x 0 1 x 0 0",
+      "facing=west": "x 0 0 0 x 1"
+    }},
+    "offroad:borehead_bearing": {"states": {
+      "axis_along_first=false,facing=down": "x 0 1 1 0 0",
+      "axis_along_first=false,facing=east": "0 0 1 1 0 x",
+      "axis_along_first=false,facing=north": "1 1 x 0 0 0",
+      "axis_along_first=false,facing=south": "1 1 0 x 0 0",
+      "axis_along_first=false,facing=up": "0 x 1 1 0 0",
+      "axis_along_first=false,facing=west": "0 0 1 1 x 0",
+      "axis_along_first=true,facing=down": "x 0 0 0 1 1",
+      "axis_along_first=true,facing=east": "1 1 0 0 0 x",
+      "axis_along_first=true,facing=north": "0 0 x 0 1 1",
+      "axis_along_first=true,facing=south": "0 0 0 x 1 1",
+      "axis_along_first=true,facing=up": "0 x 0 0 1 1",
+      "axis_along_first=true,facing=west": "1 1 0 0 x 0"
+    }},
+    "create:mechanical_bearing": {"states": {
+      "facing=down": "x 1 0 0 0 0",
+      "facing=east": "0 0 0 0 1 x",
+      "facing=north": "0 0 x 1 0 0",
+      "facing=south": "0 0 1 x 0 0",
+      "facing=up": "1 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 1"
+    }},
+    "create:windmill_bearing": {"states": {
+      "facing=down": "x 1 0 0 0 0",
+      "facing=east": "0 0 0 0 1 x",
+      "facing=north": "0 0 x 1 0 0",
+      "facing=south": "0 0 1 x 0 0",
+      "facing=up": "1 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 1"
+    }},
+    "create:clockwork_bearing": {"states": {
+      "facing=down": "x 1 0 0 0 0",
+      "facing=east": "0 0 0 0 1 x",
+      "facing=north": "0 0 x 1 0 0",
+      "facing=south": "0 0 1 x 0 0",
+      "facing=up": "1 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 1"
+    }},
+    "create:speedometer": {"states": {
+      "axis_along_first=false,facing=down": "2 0 1 1 0 0",
+      "axis_along_first=false,facing=east": "2 2 1 1 0 0",
+      "axis_along_first=false,facing=north": "1 1 0 0 2 2",
+      "axis_along_first=false,facing=south": "1 1 0 0 2 2",
+      "axis_along_first=false,facing=up": "0 2 1 1 0 0",
+      "axis_along_first=false,facing=west": "2 2 1 1 0 0",
+      "axis_along_first=true,facing=down": "2 0 0 0 1 1",
+      "axis_along_first=true,facing=east": "1 1 2 2 0 0",
+      "axis_along_first=true,facing=north": "2 2 0 0 1 1",
+      "axis_along_first=true,facing=south": "2 2 0 0 1 1",
+      "axis_along_first=true,facing=up": "0 2 0 0 1 1",
+      "axis_along_first=true,facing=west": "1 1 2 2 0 0"
+    }},
+    "create:stressometer": {"states": {
+      "axis_along_first=false,facing=down": "2 0 1 1 0 0",
+      "axis_along_first=false,facing=east": "2 2 1 1 0 0",
+      "axis_along_first=false,facing=north": "1 1 0 0 2 2",
+      "axis_along_first=false,facing=south": "1 1 0 0 2 2",
+      "axis_along_first=false,facing=up": "0 2 1 1 0 0",
+      "axis_along_first=false,facing=west": "2 2 1 1 0 0",
+      "axis_along_first=true,facing=down": "2 0 0 0 1 1",
+      "axis_along_first=true,facing=east": "1 1 2 2 0 0",
+      "axis_along_first=true,facing=north": "2 2 0 0 1 1",
+      "axis_along_first=true,facing=south": "2 2 0 0 1 1",
+      "axis_along_first=true,facing=up": "0 2 0 0 1 1",
+      "axis_along_first=true,facing=west": "1 1 2 2 0 0"
+    }},
+    "create:rotation_speed_controller": {"states": {
+      "": "0 2 0 0 0 0"
+    }},
+    "create:sequenced_gearshift": {"states": {
+      "axis=x,vertical=false": "0 0 0 0 1 1",
+      "axis=x,vertical=true": "1 1 0 0 0 0",
+      "axis=z,vertical=false": "0 0 1 1 0 0",
+      "axis=z,vertical=true": "1 1 0 0 0 0"
+    }},
+    "create:gearshift": {"states": {
+      "axis=x": "0 0 0 0 1 1",
+      "axis=y": "1 1 0 0 0 0",
+      "axis=z": "0 0 1 1 0 0"
+    }},
+    "create:clutch": {"states": {
+      "axis=x": "0 0 0 0 1 1",
+      "axis=y": "1 1 0 0 0 0",
+      "axis=z": "0 0 1 1 0 0"
+    }},
+    "create:gearbox": {"states": {
+      "axis=x": "1 1 1 1 0 0",
+      "axis=y": "0 0 1 1 1 1",
+      "axis=z": "1 1 0 0 1 1"
+    }},
+    "create:adjustable_chain_gearshift": {"states": {
+      "axis=x,axis_along_first=false,part=end": "0 0 0d 0 1 1",
+      "axis=x,axis_along_first=false,part=middle": "0 0 0d 0d 1 1",
+      "axis=x,axis_along_first=false,part=none": "0 0 0 0 1 1",
+      "axis=x,axis_along_first=false,part=start": "0 0 0 0d 1 1",
+      "axis=x,axis_along_first=true,part=end": "0n 0 0 0 1 1",
+      "axis=x,axis_along_first=true,part=middle": "0n 0n 0 0 1 1",
+      "axis=x,axis_along_first=true,part=none": "0 0 0 0 1 1",
+      "axis=x,axis_along_first=true,part=start": "0 0n 0 0 1 1",
+      "axis=y,axis_along_first=false,part=end": "1 1 0w 0 0 0",
+      "axis=y,axis_along_first=false,part=middle": "1 1 0w 0w 0 0",
+      "axis=y,axis_along_first=false,part=none": "1 1 0 0 0 0",
+      "axis=y,axis_along_first=false,part=start": "1 1 0 0w 0 0",
+      "axis=y,axis_along_first=true,part=end": "1 1 0 0 0n 0",
+      "axis=y,axis_along_first=true,part=middle": "1 1 0 0 0n 0n",
+      "axis=y,axis_along_first=true,part=none": "1 1 0 0 0 0",
+      "axis=y,axis_along_first=true,part=start": "1 1 0 0 0 0n",
+      "axis=z,axis_along_first=false,part=end": "0w 0 1 1 0 0",
+      "axis=z,axis_along_first=false,part=middle": "0w 0w 1 1 0 0",
+      "axis=z,axis_along_first=false,part=none": "0 0 1 1 0 0",
+      "axis=z,axis_along_first=false,part=start": "0 0w 1 1 0 0",
+      "axis=z,axis_along_first=true,part=end": "0 0 1 1 0d 0",
+      "axis=z,axis_along_first=true,part=middle": "0 0 1 1 0d 0d",
+      "axis=z,axis_along_first=true,part=none": "0 0 1 1 0 0",
+      "axis=z,axis_along_first=true,part=start": "0 0 1 1 0 0d"
+    }},
+    "create:mechanical_piston": {"states": {
+      "axis_along_first=false,facing=down": "x 0 1 1 0 0",
+      "axis_along_first=false,facing=east": "0 0 1 1 0 x",
+      "axis_along_first=false,facing=north": "1 1 x 0 0 0",
+      "axis_along_first=false,facing=south": "1 1 0 x 0 0",
+      "axis_along_first=false,facing=up": "0 x 1 1 0 0",
+      "axis_along_first=false,facing=west": "0 0 1 1 x 0",
+      "axis_along_first=true,facing=down": "x 0 0 0 1 1",
+      "axis_along_first=true,facing=east": "1 1 0 0 0 x",
+      "axis_along_first=true,facing=north": "0 0 x 0 1 1",
+      "axis_along_first=true,facing=south": "0 0 0 x 1 1",
+      "axis_along_first=true,facing=up": "0 x 0 0 1 1",
+      "axis_along_first=true,facing=west": "1 1 0 0 x 0"
+    }},
+    "create:sticky_mechanical_piston": {"states": {
+      "axis_along_first=false,facing=down": "x 0 1 1 0 0",
+      "axis_along_first=false,facing=east": "0 0 1 1 0 x",
+      "axis_along_first=false,facing=north": "1 1 x 0 0 0",
+      "axis_along_first=false,facing=south": "1 1 0 x 0 0",
+      "axis_along_first=false,facing=up": "0 x 1 1 0 0",
+      "axis_along_first=false,facing=west": "0 0 1 1 x 0",
+      "axis_along_first=true,facing=down": "x 0 0 0 1 1",
+      "axis_along_first=true,facing=east": "1 1 0 0 0 x",
+      "axis_along_first=true,facing=north": "0 0 x 0 1 1",
+      "axis_along_first=true,facing=south": "0 0 0 x 1 1",
+      "axis_along_first=true,facing=up": "0 x 0 0 1 1",
+      "axis_along_first=true,facing=west": "1 1 0 0 x 0"
+    }},
+    "create:rope_pulley": {"states": {
+      "axis=x": "x 0 0w 0w 1 1",
+      "axis=z": "x 0 1 1 0n 0n"
+    }},
+    "create:elevator_pulley": {"states": {
+      "facing=east": "x 0n 1 1 0n 0n",
+      "facing=north": "x 0w 0w 0w 1 1",
+      "facing=south": "x 0w 0w 0w 1 1",
+      "facing=west": "x 0n 1 1 0n 0n"
+    }},
+    "create:hose_pulley": {"states": {
+      "facing=east": "x 0 1 1 0n 0n",
+      "facing=north": "x 0 0w 0w 1 1",
+      "facing=south": "x 0 0w 0w 1 1",
+      "facing=west": "x 0 1 1 0n 0n"
+    }},
+    "create:gantry_carriage": {"states": {
+      "axis_along_first=false,facing=down": "0 2 1 1 0 0",
+      "axis_along_first=false,facing=east": "0 0 1 1 2 0",
+      "axis_along_first=false,facing=north": "1 1 0 2 0 0",
+      "axis_along_first=false,facing=south": "1 1 2 0 0 0",
+      "axis_along_first=false,facing=up": "2 0 1 1 0 0",
+      "axis_along_first=false,facing=west": "0 0 1 1 0 2",
+      "axis_along_first=true,facing=down": "0 2 0 0 1 1",
+      "axis_along_first=true,facing=east": "1 1 0 0 2 0",
+      "axis_along_first=true,facing=north": "0 0 0 2 1 1",
+      "axis_along_first=true,facing=south": "0 0 2 0 1 1",
+      "axis_along_first=true,facing=up": "2 0 0 0 1 1",
+      "axis_along_first=true,facing=west": "1 1 0 0 0 2"
+    }},
+    "create:blaze_burner": {"states": {
+      "": "0 x 1 1 1 1"
+    }},
+    "create:steam_engine": {"states": {
+      "face=ceiling,facing=east": "1 0 1 1 3 3",
+      "face=ceiling,facing=north": "1 0 3 3 1 1",
+      "face=ceiling,facing=south": "1 0 3 3 1 1",
+      "face=ceiling,facing=west": "1 0 1 1 3 3",
+      "face=floor,facing=east": "0 1 1 1 3 3",
+      "face=floor,facing=north": "0 1 3 3 1 1",
+      "face=floor,facing=south": "0 1 3 3 1 1",
+      "face=floor,facing=west": "0 1 1 1 3 3",
+      "face=wall,facing=east": "3 3 1 1 0 1",
+      "face=wall,facing=north": "3 3 1 0 1 1",
+      "face=wall,facing=south": "3 3 0 1 1 1",
+      "face=wall,facing=west": "3 3 1 1 1 0"
+    }},
+    "create:fluid_tank": {"states": {
+      "bottom=false,top=false": "x x 0 0 0 0",
+      "bottom=false,top=true": "x 0 0 0 0 0",
+      "bottom=true,top=false": "0 x 0 0 0 0",
+      "bottom=true,top=true": "0 0 0 0 0 0"
+    }},
+    "create:encased_fan": {"states": {
+      "facing=down": "x 1 0 0 0 0",
+      "facing=east": "0 0 0 0 1 x",
+      "facing=north": "0 0 x 1 0 0",
+      "facing=south": "0 0 1 x 0 0",
+      "facing=up": "1 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 1"
+    }},
+    "create:mechanical_pump": {"states": {
+      "facing=down": "0 0 2d 2d 2d 2d",
+      "facing=east": "2w 2w 2w 2w 0 0",
+      "facing=north": "2n 2n 0 0 2n 2n",
+      "facing=south": "2n 2n 0 0 2n 2n",
+      "facing=up": "0 0 2d 2d 2d 2d",
+      "facing=west": "2w 2w 2w 2w 0 0"
+    }},
+    "create:mechanical_press": {"states": {
+      "facing=east": "x 0 0 0 1 1",
+      "facing=north": "x 0 1 1 0 0",
+      "facing=south": "x 0 1 1 0 0",
+      "facing=west": "x 0 0 0 1 1"
+    }},
+    "create:mechanical_mixer": {"states": {
+      "": "x 0 0 0 0 0"
+    }},
+    "create:millstone": {"states": {
+      "": "1 x 0d 0d 0d 0d"
+    }},
+    "create:mechanical_drill": {"states": {
+      "facing=down": "x 1 0 0 0 0",
+      "facing=east": "0 0 0 0 1 x",
+      "facing=north": "0 0 x 1 0 0",
+      "facing=south": "0 0 1 x 0 0",
+      "facing=up": "1 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 1"
+    }},
+    "create:mechanical_saw": {"states": {
+      "axis_along_first=false,facing=down": "x 0 1 1 0 0",
+      "axis_along_first=false,facing=east": "0 0 0 0 1 x",
+      "axis_along_first=false,facing=north": "0 0 x 1 0 0",
+      "axis_along_first=false,facing=south": "0 0 1 x 0 0",
+      "axis_along_first=false,facing=up": "0 x 1 1 0 0",
+      "axis_along_first=false,facing=west": "0 0 0 0 x 1",
+      "axis_along_first=true,facing=down": "x 0 0 0 1 1",
+      "axis_along_first=true,facing=east": "0 0 0 0 1 x",
+      "axis_along_first=true,facing=north": "0 0 x 1 0 0",
+      "axis_along_first=true,facing=south": "0 0 1 x 0 0",
+      "axis_along_first=true,facing=up": "0 x 0 0 1 1",
+      "axis_along_first=true,facing=west": "0 0 0 0 x 1"
+    }},
+    "create:deployer": {"states": {
+      "axis_along_first=false,facing=down": "x 0 1 1 0 0",
+      "axis_along_first=false,facing=east": "0 0 1 1 0 x",
+      "axis_along_first=false,facing=north": "1 1 x 0 0 0",
+      "axis_along_first=false,facing=south": "1 1 0 x 0 0",
+      "axis_along_first=false,facing=up": "0 x 1 1 0 0",
+      "axis_along_first=false,facing=west": "0 0 1 1 x 0",
+      "axis_along_first=true,facing=down": "x 0 0 0 1 1",
+      "axis_along_first=true,facing=east": "1 1 0 0 0 x",
+      "axis_along_first=true,facing=north": "0 0 x 0 1 1",
+      "axis_along_first=true,facing=south": "0 0 0 x 1 1",
+      "axis_along_first=true,facing=up": "0 x 0 0 1 1",
+      "axis_along_first=true,facing=west": "1 1 0 0 x 0"
+    }},
+    "create:creative_motor": {"states": {
+      "facing=down": "2 1 3 3 3 3",
+      "facing=east": "0 3 3 3 1 2",
+      "facing=north": "0 3 2 1 3 3",
+      "facing=south": "0 3 1 2 3 3",
+      "facing=up": "1 2 3 3 3 3",
+      "facing=west": "0 3 3 3 2 1"
+    }},
+    "create:flywheel": {"states": {
+      "axis=x": "x x x x 3 3",
+      "axis=y": "3 3 x x x x",
+      "axis=z": "x x 3 3 x x"
+    }},
+    "create:white_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:magenta_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:light_blue_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:yellow_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:lime_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:pink_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:gray_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:light_gray_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:cyan_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:purple_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:blue_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:brown_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:green_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:red_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:black_nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:nixie_tube": {"states": {
+      "double_face=ceiling,facing=east": "4 0 5 5 1 1",
+      "double_face=ceiling,facing=north": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=south": "4 0 1 1 5 5",
+      "double_face=ceiling,facing=west": "4 0 5 5 1 1",
+      "double_face=floor,facing=east": "0 4 5 5 1 1",
+      "double_face=floor,facing=north": "0 4 1 1 5 5",
+      "double_face=floor,facing=south": "0 4 1 1 5 5",
+      "double_face=floor,facing=west": "0 4 5 5 1 1",
+      "double_face=wall,facing=east": "1 1 5 5 0 4",
+      "double_face=wall,facing=north": "1 1 4 0 5 5",
+      "double_face=wall,facing=south": "1 1 0 4 5 5",
+      "double_face=wall,facing=west": "1 1 5 5 4 0",
+      "double_face=wall_reversed,facing=east": "1 1 5 5 0 4",
+      "double_face=wall_reversed,facing=north": "1 1 4 0 5 5",
+      "double_face=wall_reversed,facing=south": "1 1 0 4 5 5",
+      "double_face=wall_reversed,facing=west": "1 1 5 5 4 0"
+    }},
+    "create:analog_lever": {"states": {
+      "face=ceiling,facing=east": "x 0 5u 5u x x",
+      "face=ceiling,facing=north": "x 0 x x 5u 5u",
+      "face=ceiling,facing=south": "x 0 x x 5u 5u",
+      "face=ceiling,facing=west": "x 0 5u 5u x x",
+      "face=floor,facing=east": "0 x 5d 5d x x",
+      "face=floor,facing=north": "0 x x x 5d 5d",
+      "face=floor,facing=south": "0 x x x 5d 5d",
+      "face=floor,facing=west": "0 x 5d 5d x x",
+      "face=wall,facing=east": "x x 5w 5w 0 x",
+      "face=wall,facing=north": "x x x 0 5s 5s",
+      "face=wall,facing=south": "x x 0 x 5n 5n",
+      "face=wall,facing=west": "x x 5e 5e x 0"
+    }},
+    "create:stockpile_switch": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "create:content_observer": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "create:redstone_link": {"states": {
+      "facing=down,receiver=false": "x 0 2u 2u 2u 1u",
+      "facing=down,receiver=true": "x 0 2u 2u 2u 2u",
+      "facing=east,receiver=false": "1w 1w 3w 3w 1 x",
+      "facing=east,receiver=true": "1w 1w 3w 3w 1 x",
+      "facing=north,receiver=false": "1s 1s x 1 3s 3s",
+      "facing=north,receiver=true": "1s 1s x 1 3s 3s",
+      "facing=south,receiver=false": "1n 1n 1 x 3n 3n",
+      "facing=south,receiver=true": "1n 1n 1 x 3n 3n",
+      "facing=up,receiver=false": "0 x 2d 2d 2d 1d",
+      "facing=up,receiver=true": "0 x 2d 2d 2d 2d",
+      "facing=west,receiver=false": "1e 1e 3e 3e x 1",
+      "facing=west,receiver=true": "1e 1e 3e 3e x 1"
+    }},
+    "create:pulse_repeater": {"states": {
+      "": "0 x 0d 0d 0d 0d"
+    }},
+    "create:pulse_extender": {"states": {
+      "facing=east,inverted=false": "0 x 0d 0d 0d 0d",
+      "facing=east,inverted=true": "0 x 0d 0d 0 0d",
+      "facing=north,inverted=false": "0 x 0d 0d 0d 0d",
+      "facing=north,inverted=true": "0 x 0d 0 0d 0d",
+      "facing=south,inverted=false": "0 x 0d 0d 0d 0d",
+      "facing=south,inverted=true": "0 x 0 0d 0d 0d",
+      "facing=west,inverted=false": "0 x 0d 0d 0d 0d",
+      "facing=west,inverted=true": "0 x 0d 0d 0d 0"
+    }},
+    "create:pulse_timer": {"states": {
+      "": "0 x 0d 0d 0d 0d"
+    }},
+    "create:powered_latch": {"states": {
+      "facing=east": "0 x 4 0d 0d 0d",
+      "facing=north": "0 x 0d 0d 4 0d",
+      "facing=south": "0 x 0d 0d 0d 4",
+      "facing=west": "0 x 0d 4 0d 0d"
+    }},
+    "create:powered_toggle_latch": {"states": {
+      "facing=east": "0 x 4 0d 0d 0d",
+      "facing=north": "0 x 0d 0d 4 0d",
+      "facing=south": "0 x 0d 0d 0d 4",
+      "facing=west": "0 x 0d 4 0d 0d"
+    }},
+    "create:contraption_controls": {"states": {
+      "facing=east": "0 3 0 0 0 4d",
+      "facing=north": "0 3 4d 0 0 0",
+      "facing=south": "0 3 0 4d 0 0",
+      "facing=west": "0 3 0 0 4d 0"
+    }},
+    "create:sticker": {"states": {
+      "facing=down": "x 0 0 0 0 0",
+      "facing=east": "0 0 0 0 0 x",
+      "facing=north": "0 0 x 0 0 0",
+      "facing=south": "0 0 0 x 0 0",
+      "facing=up": "0 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 0"
+    }},
+    "create:portable_storage_interface": {"states": {
+      "facing=down": "x 0 0 0 0 0",
+      "facing=east": "0 0 0 0 0 x",
+      "facing=north": "0 0 x 0 0 0",
+      "facing=south": "0 0 0 x 0 0",
+      "facing=up": "0 x 0 0 0 0",
+      "facing=west": "0 0 0 0 x 0"
+    }},
+    "create:copper_backtank": {"states": {
+      "facing=east": "0 4 4 4 4 3",
+      "facing=north": "0 4 3 4 4 4",
+      "facing=south": "0 4 4 3 4 4",
+      "facing=west": "0 4 4 4 3 4"
+    }},
+    "create:netherite_backtank": {"states": {
+      "facing=east": "0 4 4 4 4 3",
+      "facing=north": "0 4 3 4 4 4",
+      "facing=south": "0 4 4 3 4 4",
+      "facing=west": "0 4 4 4 3 4"
+    }},
+    "create:basin": {"states": {
+      "facing=down": "0 0n 0 0 0 0",
+      "facing=east": "2 0n 0 0 0 1",
+      "facing=north": "2 0n 1 0 0 0",
+      "facing=south": "2 0n 0 1 0 0",
+      "facing=west": "2 0n 0 0 1 0"
+    }},
+    "create:depot": {"states": {
+      "": "0 x 0 0 0 0"
+    }},
+    "create:item_drain": {"states": {
+      "": "0 3 0 0 0 0"
+    }},
+    "create:spout": {"states": {
+      "": "0 0 1 1 1 1"
+    }},
+    "create:item_vault": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:lever": {"states": {
+      "face=ceiling,facing=east": "x 0 5u 5u x x",
+      "face=ceiling,facing=north": "x 0 x x 5u 5u",
+      "face=ceiling,facing=south": "x 0 x x 5u 5u",
+      "face=ceiling,facing=west": "x 0 5u 5u x x",
+      "face=floor,facing=east": "0 x 5d 5d x x",
+      "face=floor,facing=north": "0 x x x 5d 5d",
+      "face=floor,facing=south": "0 x x x 5d 5d",
+      "face=floor,facing=west": "0 x 5d 5d x x",
+      "face=wall,facing=east": "x x 5w 5w 0 x",
+      "face=wall,facing=north": "x x x 0 5s 5s",
+      "face=wall,facing=south": "x x 0 x 5n 5n",
+      "face=wall,facing=west": "x x 5e 5e x 0"
+    }},
+    "minecraft:repeater": {"states": {
+      "": "0 x 0d 0d 0d 0d"
+    }},
+    "minecraft:comparator": {"states": {
+      "": "0 x 0d 0d 0d 0d"
+    }},
+    "minecraft:daylight_detector": {"states": {
+      "": "0 x 0d 0d 0d 0d"
+    }},
+    "minecraft:furnace": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:blast_furnace": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:smoker": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:composter": {"states": {
+      "": "0 x 0 0 0 0"
+    }},
+    "minecraft:cauldron": {"states": {
+      "": "3 x 0 0 0 0"
+    }},
+    "minecraft:water_cauldron": {"states": {
+      "": "3 x 0 0 0 0"
+    }},
+    "minecraft:lava_cauldron": {"states": {
+      "": "3 x 0 0 0 0"
+    }},
+    "minecraft:powder_snow_cauldron": {"states": {
+      "": "3 x 0 0 0 0"
+    }},
+    "minecraft:beehive": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:bee_nest": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:respawn_anchor": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:jukebox": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:note_block": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:observer": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:target": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:redstone_lamp": {"states": {
+      "": "0 0 0 0 0 0"
+    }},
+    "minecraft:piston": {"states": {
+      "extended=false,facing=down": "0 0 0 0 0 0",
+      "extended=false,facing=east": "0 0 0 0 0 0",
+      "extended=false,facing=north": "0 0 0 0 0 0",
+      "extended=false,facing=south": "0 0 0 0 0 0",
+      "extended=false,facing=up": "0 0 0 0 0 0",
+      "extended=false,facing=west": "0 0 0 0 0 0",
+      "extended=true,facing=down": "4 0 0 0 0 0",
+      "extended=true,facing=east": "0 0 0 0 0 4",
+      "extended=true,facing=north": "0 0 4 0 0 0",
+      "extended=true,facing=south": "0 0 0 4 0 0",
+      "extended=true,facing=up": "0 4 0 0 0 0",
+      "extended=true,facing=west": "0 0 0 0 4 0"
+    }},
+    "minecraft:sticky_piston": {"states": {
+      "extended=false,facing=down": "0 0 0 0 0 0",
+      "extended=false,facing=east": "0 0 0 0 0 0",
+      "extended=false,facing=north": "0 0 0 0 0 0",
+      "extended=false,facing=south": "0 0 0 0 0 0",
+      "extended=false,facing=up": "0 0 0 0 0 0",
+      "extended=false,facing=west": "0 0 0 0 0 0",
+      "extended=true,facing=down": "4 0 0 0 0 0",
+      "extended=true,facing=east": "0 0 0 0 0 4",
+      "extended=true,facing=north": "0 0 4 0 0 0",
+      "extended=true,facing=south": "0 0 0 4 0 0",
+      "extended=true,facing=up": "0 4 0 0 0 0",
+      "extended=true,facing=west": "0 0 0 0 4 0"
+    }},
+    "#minecraft:doors": {"states": {
+      "facing=east,half=lower,hinge=left,open=false": "0w x 0w 0w 0 x",
+      "facing=east,half=lower,hinge=left,open=true": "0n x 0 x 0n 0n",
+      "facing=east,half=lower,hinge=right,open=false": "0w x 0w 0w 0 x",
+      "facing=east,half=lower,hinge=right,open=true": "0s x x 0 0s 0s",
+      "facing=east,half=upper,hinge=left,open=false": "x 0w 0w 0w 0 x",
+      "facing=east,half=upper,hinge=left,open=true": "x 0n 0 x 0n 0n",
+      "facing=east,half=upper,hinge=right,open=false": "x 0w 0w 0w 0 x",
+      "facing=east,half=upper,hinge=right,open=true": "x 0s x 0 0s 0s",
+      "facing=north,half=lower,hinge=left,open=false": "0s x x 0 0s 0s",
+      "facing=north,half=lower,hinge=left,open=true": "0w x 0w 0w 0 x",
+      "facing=north,half=lower,hinge=right,open=false": "0s x x 0 0s 0s",
+      "facing=north,half=lower,hinge=right,open=true": "0e x 0e 0e x 0",
+      "facing=north,half=upper,hinge=left,open=false": "x 0s x 0 0s 0s",
+      "facing=north,half=upper,hinge=left,open=true": "x 0w 0w 0w 0 x",
+      "facing=north,half=upper,hinge=right,open=false": "x 0s x 0 0s 0s",
+      "facing=north,half=upper,hinge=right,open=true": "x 0e 0e 0e x 0",
+      "facing=south,half=lower,hinge=left,open=false": "0n x 0 x 0n 0n",
+      "facing=south,half=lower,hinge=left,open=true": "0e x 0e 0e x 0",
+      "facing=south,half=lower,hinge=right,open=false": "0n x 0 x 0n 0n",
+      "facing=south,half=lower,hinge=right,open=true": "0w x 0w 0w 0 x",
+      "facing=south,half=upper,hinge=left,open=false": "x 0n 0 x 0n 0n",
+      "facing=south,half=upper,hinge=left,open=true": "x 0e 0e 0e x 0",
+      "facing=south,half=upper,hinge=right,open=false": "x 0n 0 x 0n 0n",
+      "facing=south,half=upper,hinge=right,open=true": "x 0w 0w 0w 0 x",
+      "facing=west,half=lower,hinge=left,open=false": "0e x 0e 0e x 0",
+      "facing=west,half=lower,hinge=left,open=true": "0s x x 0 0s 0s",
+      "facing=west,half=lower,hinge=right,open=false": "0e x 0e 0e x 0",
+      "facing=west,half=lower,hinge=right,open=true": "0n x 0 x 0n 0n",
+      "facing=west,half=upper,hinge=left,open=false": "x 0e 0e 0e x 0",
+      "facing=west,half=upper,hinge=left,open=true": "x 0s x 0 0s 0s",
+      "facing=west,half=upper,hinge=right,open=false": "x 0e 0e 0e x 0",
+      "facing=west,half=upper,hinge=right,open=true": "x 0n 0 x 0n 0n"
+    }},
+    "#minecraft:trapdoors": {"states": {
+      "facing=east,half=bottom,open=false": "0 x 0d 0d 0d 0d",
+      "facing=east,half=bottom,open=true": "0w 0w 0w 0w 0 x",
+      "facing=east,half=top,open=false": "x 0 0u 0u 0u 0u",
+      "facing=east,half=top,open=true": "0w 0w 0w 0w 0 x",
+      "facing=north,half=bottom,open=false": "0 x 0d 0d 0d 0d",
+      "facing=north,half=bottom,open=true": "0s 0s x 0 0s 0s",
+      "facing=north,half=top,open=false": "x 0 0u 0u 0u 0u",
+      "facing=north,half=top,open=true": "0s 0s x 0 0s 0s",
+      "facing=south,half=bottom,open=false": "0 x 0d 0d 0d 0d",
+      "facing=south,half=bottom,open=true": "0n 0n 0 x 0n 0n",
+      "facing=south,half=top,open=false": "x 0 0u 0u 0u 0u",
+      "facing=south,half=top,open=true": "0n 0n 0 x 0n 0n",
+      "facing=west,half=bottom,open=false": "0 x 0d 0d 0d 0d",
+      "facing=west,half=bottom,open=true": "0e 0e 0e 0e x 0",
+      "facing=west,half=top,open=false": "x 0 0u 0u 0u 0u",
+      "facing=west,half=top,open=true": "0e 0e 0e 0e x 0"
+    }},
+    "minecraft:sculk_sensor": {"states": {
+      "": "0 x 0 0 0 0"
+    }},
+    "minecraft:calibrated_sculk_sensor": {"states": {
+      "": "0 x 0 0 0 0"
+    }},
+    "minecraft:hopper": {"states": {
+      "facing=down": "0 x 0u 0u 0u 0u",
+      "facing=east": "4 x 0u 0u 0u 0",
+      "facing=north": "4 x 0 0u 0u 0u",
+      "facing=south": "4 x 0u 0 0u 0u",
+      "facing=west": "4 x 0u 0u 0 0u"
+    }}
+  }
+}

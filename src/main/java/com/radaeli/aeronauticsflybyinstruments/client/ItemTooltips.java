@@ -55,6 +55,8 @@ public final class ItemTooltips {
             guide(ModBlocks.GAUGE_MODULE.get());
             guide(ModBlocks.EICAS_SCREEN_TILE_MODULE.get());
             guide(ModBlocks.SYSTEM_PROBE.get());
+            guide(ModBlocks.IO_PORT.get());
+            guide(ModBlocks.IO_MANAGER.get());
         });
     }
 

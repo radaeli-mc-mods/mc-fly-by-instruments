@@ -28,6 +28,8 @@ public record SystemSource(String type, String label, int x, int y, int z, Strin
     public static final String ENERGY = "energy";
     public static final String ITEMS = "items";
     public static final String NONE = "none";
+    /** A labelled channel of an I/O Port. */
+    public static final String IO = "io";
 
     public SystemSource {
         Objects.requireNonNull(type, "type");
@@ -41,6 +43,15 @@ public record SystemSource(String type, String label, int x, int y, int z, Strin
     public boolean ok() { return OK.equals(status); }
 
     public boolean probe() { return SystemProbeBlockEntity.TYPE.equals(type); }
+
+    public boolean io() { return com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity.TYPE.equals(type); }
+
+    /** {@code ratio} and {@code full} are NaN for a channel without a scale. */
+    public static SystemSource io(String label, int x, int y, int z, double value, double ratio, double full,
+                                  String unit) {
+        return new SystemSource(com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity.TYPE, label, x, y, z, OK,
+                IO, ratio, value, full, unit, 0);
+    }
 
     /** A source of the same identity whose reading may differ. */
     public boolean sameIdentityAndHealth(SystemSource other) {

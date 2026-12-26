@@ -1,0 +1,7 @@
+{
+  "parent": "aeronautics_fly_by_instruments:block/io_port/d3_west",
+  "textures": {
+    "0": "aeronautics_fly_by_instruments:block/io_port_powered",
+    "particle": "aeronautics_fly_by_instruments:block/io_port_powered"
+  }
+}

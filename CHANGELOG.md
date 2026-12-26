@@ -12,6 +12,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Added a **low altitude mode** to the Avionics Computer for flying close to the ground on purpose: it keeps PULL UP, TERRAIN and SINK RATE and quiets DON'T SINK, TOO LOW, BANK ANGLE and the altitude callouts. Turn it on from the computer screen, with a Toggle Switch or with `setLowAltitude` in CC:Tweaked; a lamp can show that it is on.
+- Added the craftable **I/O Port**, a small piece you place on a block to read what that block has to say (a Steering Wheel's angle, a lever's position, a Stressometer's load, and many more Create, Create Aeronautics and vanilla blocks), label each reading, and drive the block with redstone from 0 to 15 from its screen or CC:Tweaked. It sinks into blocks that are not a full cube. Labelled readings feed Gauge Modules, the EICAS, Display Links and CC:Tweaked.
+- Added the craftable **I/O Manager**, which lists every I/O Port on the cable with its labelled readings and output, searchable.
 
 ### Changed
 
