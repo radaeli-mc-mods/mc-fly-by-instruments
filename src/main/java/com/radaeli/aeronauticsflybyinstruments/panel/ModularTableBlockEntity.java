@@ -1044,7 +1044,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (!force && lastGaugeSample != Long.MIN_VALUE && now - lastGaugeSample < interval) return;
         lastGaugeSample = now;
         java.util.List<SystemSource> sources = systemSources(serverLevel, now);
-        gaugeOptions = GaugeModuleLogic.options(sources);
+        // A gauge is a fill bar: an I/O channel without a scale has nothing to fill it with.
+        gaugeOptions = GaugeModuleLogic.options(sources.stream()
+                .filter(source -> !source.io() || Double.isFinite(source.capacity())).toList());
         boolean changed = false;
         Map<Integer, GaugeModuleLogic.Display> updated = new HashMap<>();
         for (var module : gauges) {
@@ -1077,7 +1079,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         BlockPos origin = network.position();
         int dx = origin.getX() - worldPosition.getX(), dy = origin.getY() - worldPosition.getY(),
                 dz = origin.getZ() - worldPosition.getZ();
-        return SystemSources.gather(serverLevel, origin, network.topology().devices(), this).stream()
+        return java.util.stream.Stream.concat(
+                        SystemSources.gather(serverLevel, origin, network.topology().devices(), this).stream(),
+                        SystemSources.ports(serverLevel, origin, network.topology().devices(), this).stream())
                 .map(source -> source.offset(dx, dy, dz)).toList();
     }
 

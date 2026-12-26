@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.systems;
 
+import com.radaeli.aeronauticsflybyinstruments.io.IoLabels;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +14,8 @@ import java.util.TreeMap;
  *
  * <p>A pick is a key: {@code ""} follows the first source on the network; {@code probe:<label>} every System Probe
  * with that label (their amounts add up, the worst severity counts); {@code stress:x,y,z} or {@code speed:x,y,z} one
- * Stressometer or Speedometer, by its position relative to the table that holds the gauge.
+ * Stressometer or Speedometer, by its position relative to the table that holds the gauge; {@code io:<label>} the
+ * I/O Port channel with that label.
  */
 public final class GaugeModuleLogic {
     private GaugeModuleLogic() {}
@@ -22,6 +24,7 @@ public final class GaugeModuleLogic {
     public static final String PROBE = "probe:";
     public static final String STRESS = "stress:";
     public static final String SPEED = "speed:";
+    public static final String IO = "io:";
     public static final int MAX_KEY_LENGTH = 64;
     /** Bar changes smaller than this are not sent to the clients. */
     public static final float SYNC_STEP = 0.01f;
@@ -67,6 +70,10 @@ public final class GaugeModuleLogic {
             String label = key.substring(PROBE.length());
             return !label.isEmpty() && SystemProbeConfig.sanitizeLabel(label).equals(label);
         }
+        if (key.startsWith(IO)) {
+            String label = key.substring(IO.length());
+            return !label.isEmpty() && IoLabels.clean(label).equals(label);
+        }
         if (key.startsWith(STRESS)) return position(key.substring(STRESS.length())) != null;
         if (key.startsWith(SPEED)) return position(key.substring(SPEED.length())) != null;
         return false;
@@ -74,6 +81,7 @@ public final class GaugeModuleLogic {
 
     public static String key(SystemSource source) {
         if (source.probe()) return PROBE + source.label();
+        if (source.io()) return IO + source.label();
         String prefix = KineticGaugeEndpoint.STRESSOMETER.equals(source.type()) ? STRESS : SPEED;
         return prefix + source.x() + "," + source.y() + "," + source.z();
     }
@@ -94,7 +102,8 @@ public final class GaugeModuleLogic {
                         : source.status();
                 result.put(key, new Option(key, label, kind, status));
             } else {
-                result.putIfAbsent(key(source), new Option(key(source), "", source.kind(), source.status()));
+                result.putIfAbsent(key(source), new Option(key(source), source.io() ? source.label() : "",
+                        source.kind(), source.status()));
             }
         }
         return List.copyOf(result.values());
@@ -131,6 +140,7 @@ public final class GaugeModuleLogic {
     public static boolean sameKey(String first, String second) {
         if (first == null || second == null) return false;
         if (first.startsWith(PROBE) && second.startsWith(PROBE)) return first.equalsIgnoreCase(second);
+        if (first.startsWith(IO) && second.startsWith(IO)) return first.equalsIgnoreCase(second);
         return first.equals(second);
     }
 
@@ -140,9 +150,11 @@ public final class GaugeModuleLogic {
             return options;
         }
         List<Option> result = new ArrayList<>(options);
-        String label = current.startsWith(PROBE) ? current.substring(PROBE.length()) : "";
+        String label = current.startsWith(PROBE) ? current.substring(PROBE.length())
+                : current.startsWith(IO) ? current.substring(IO.length()) : "";
         String kind = current.startsWith(STRESS) ? SystemSource.STRESS
-                : current.startsWith(SPEED) ? SystemSource.SPEED : SystemSource.NONE;
+                : current.startsWith(SPEED) ? SystemSource.SPEED
+                : current.startsWith(IO) ? SystemSource.IO : SystemSource.NONE;
         result.add(new Option(current, label, kind, "missing"));
         return List.copyOf(result);
     }

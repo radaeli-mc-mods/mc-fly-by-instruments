@@ -351,6 +351,7 @@ public final class EicasEditorView extends Screen {
             case SystemSource.SPEED -> EicasDisplayMock.speed(ratio * 200);
             case SystemSource.STRESS -> EicasDisplayMock.stress(ratio);
             case SystemSource.ENERGY -> EicasDisplayMock.energy(label, ratio, 0);
+            case SystemSource.IO -> EicasDisplayMock.io(label, ratio);
             default -> EicasDisplayMock.fluid(label, ratio, 0);
         };
     }

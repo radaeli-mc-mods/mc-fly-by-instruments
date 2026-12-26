@@ -36,6 +36,10 @@ final class EicasFormat {
     static Printed print(EicasReading reading, String unit, int decimals) {
         if (reading == null || !reading.ok()) return new Printed("----", "");
         String shown = applies(unit, reading.kind()) ? unit : AUTO;
+        // An I/O channel without a scale has no percentage.
+        if (PERCENT.equals(shown) && SystemSource.IO.equals(reading.kind()) && !Double.isFinite(reading.capacity())) {
+            shown = AUTO;
+        }
         double value;
         String label;
         switch (shown) {

@@ -6,7 +6,8 @@ package com.radaeli.aeronauticsflybyinstruments.systems;
  *
  * @param status   {@code ok}, {@code no_data} (the source cannot be read) or {@code no_source}
  * @param kind     {@link SystemSource#FLUID}, {@link SystemSource#ENERGY}, {@link SystemSource#ITEMS},
- *                 {@link SystemSource#STRESS}, {@link SystemSource#SPEED} or {@link SystemSource#NONE}
+ *                 {@link SystemSource#STRESS}, {@link SystemSource#SPEED}, {@link SystemSource#IO} or
+ *                 {@link SystemSource#NONE}
  * @param label    probe label, blank otherwise
  * @param ratio    fill, 0 or more (stress may exceed 1); {@link GaugeModuleLogic.Display} clamps it to 1
  * @param value    raw reading (su, rpm, mB, FE, items); NaN without one

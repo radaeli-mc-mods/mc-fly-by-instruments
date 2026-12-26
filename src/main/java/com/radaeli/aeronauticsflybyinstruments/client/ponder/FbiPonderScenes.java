@@ -2,6 +2,9 @@ package com.radaeli.aeronauticsflybyinstruments.client.ponder;
 
 import com.almostreliable.ponderjs.PonderItemTagEventJS;
 import com.almostreliable.ponderjs.PonderRegistryEventJS;
+import com.radaeli.aeronauticsflybyinstruments.io.IoMounts;
+import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlock;
+import com.radaeli.aeronauticsflybyinstruments.io.IoShift;
 import com.radaeli.aeronauticsflybyinstruments.attitude.AttitudeOrientation;
 import com.radaeli.aeronauticsflybyinstruments.attitude.AttitudeReferenceUnitBlock;
 import com.radaeli.aeronauticsflybyinstruments.block.CopycatPart;
@@ -67,6 +70,7 @@ public final class FbiPonderScenes {
     private static final String[] WIRE_INSTALL = {"avionics_wire", "wire_connector", "wire_support",
             "create:speedometer", "create:stressometer"};
     private static final String[] SYSTEMS = {"system_probe", "gauge_module"};
+    private static final String[] IO = {"io_port", "io_manager"};
     private static final String[] INPUTS = {"switch_module", "button_module", "dial_module"};
     private static final String[] CABIN = {"avionics_computer", "modular_table_base", "copycat_modular_table", "table_holder", "lamp_module",
             "lamp_module_2x1", "buzzer_module", "aural_warning_module", "switch_module", "button_module", "dial_module", "fms_module", "fms_navigator", "attitude_reference_unit",
@@ -103,6 +107,7 @@ public final class FbiPonderScenes {
         // Aircraft systems: both scenes open from the System Probe and from the Gauge Module.
         entry(event, "system_probe", FbiPonderScenes::systemProbe, SYSTEMS);
         entry(event, "gauge", FbiPonderScenes::gauge, SYSTEMS);
+        entry(event, "io_port", FbiPonderScenes::ioPort, IO);
     }
 
     public static void tags(PonderItemTagEventJS event) {
@@ -168,6 +173,45 @@ public final class FbiPonderScenes {
         put(s, u, pos, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, on));
     }
     private static void end(SceneBuilder s) { s.idle(20); s.markAsFinished(); }
+    /** An I/O Port on a face of a block, seated as the mount table says. */
+    private static BlockPos ioPortOn(SceneBuilder s, SceneBuildingUtil u, BlockPos host, Direction face) {
+        BlockPos pos = host.relative(face);
+        put(s, u, pos, ModBlocks.IO_PORT.get().defaultBlockState().setValue(IoPortBlock.FACING, face));
+        s.addInstruction(scene -> {
+            var level = scene.getWorld();
+            var mount = IoMounts.find(level, host, level.getBlockState(host), face);
+            if (mount != null) {
+                level.setBlockAndUpdate(pos, level.getBlockState(pos)
+                        .setValue(IoPortBlock.DEPTH, mount.depth())
+                        .setValue(IoPortBlock.SHIFT, IoShift.towards(face, mount.shift())));
+            }
+        });
+        return pos;
+    }
+    private static void ioPort(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        BlockPos gauge = p(2, 1, 4), lamp = p(6, 1, 4), manager = p(4, 1, 7);
+        put(s, u, gauge, createGauge(AllBlocks.STRESSOMETER.getDefaultState()));
+        s.idle(20);
+        BlockPos reader = ioPortOn(s, u, gauge, Direction.UP);
+        say(s, "io_port.mount", reader);
+        click(s, reader, null, false);
+        say(s, "io_port.read", reader);
+        say(s, "io_port.label", reader);
+        lamp(s, u, lamp, false);
+        BlockPos driver = ioPortOn(s, u, lamp, Direction.UP);
+        lamp(s, u, lamp, true);
+        say(s, "io_port.output", driver, PonderPalette.OUTPUT);
+        put(s, u, manager, ModBlocks.IO_MANAGER.get().defaultBlockState());
+        BlockPos node = manager.above();
+        node(s, u, node, true, Direction.UP);
+        click(s, reader, "avionics_wire", false); s.idle(35);
+        click(s, node, "avionics_wire", false);
+        route(s, reader, node);
+        route(s, node, driver);
+        say(s, "io_port.manager", manager);
+        end(s);
+    }
 
     private static void altimeter(SceneBuilder s, SceneBuildingUtil u) {
         begin(s);
