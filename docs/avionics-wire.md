@@ -69,9 +69,10 @@ installed.
 ## Network
 
 A connector joins the block it is mounted on and the far end of each of its
-wires. All the connectors on one block are joined through it, so every block
-relays: a cable may arrive on one face of a device or of a plain block and
-continue from another. Supports carry no data. The rest of the network is unchanged: the same
+wires. All the connectors on one of this mod's blocks are joined through it, so a
+cable may arrive on one face and continue from another. Other blocks do not
+relay: a connector there joins only its own wires (and the block, when it is a
+device from another mod). Supports carry no data. The rest of the network is unchanged: the same
 visit limit, no chunk loading, `INCOMPLETE` when a far end is unloaded.
 `getNetworkStatus()` on the Network Bridge adds `wireCount`.
 

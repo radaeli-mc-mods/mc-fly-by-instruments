@@ -23,12 +23,15 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
-/** Every block relays the network: cables on different faces of one block are the same network. */
+/** This mod's blocks relay the network: cables on different faces of one of them are the same network. */
 @GameTestHolder("aeronautics_fly_by_instruments")
 @PrefixGameTestTemplate(false)
 public final class NetworkRelayGameTests {
-    /** Computer, wired into the west face of {@code relay}; from its top a second wire reaches a Radar Altimeter. */
-    private static void relay(GameTestHelper h, BlockState relayState, int devicesSeen) {
+    /**
+     * Computer, wired into the west face of {@code relay}; from its top a second wire reaches a Radar Altimeter, which is
+     * on the computer's network only when the block {@code passes} it on.
+     */
+    private static void relay(GameTestHelper h, BlockState relayState, boolean passes, int devicesSeen) {
         var level = h.getLevel();
         var player = player(h);
         BlockPos computer = h.absolutePos(new BlockPos(0, 2, 3));
@@ -45,10 +48,14 @@ public final class NetworkRelayGameTests {
         wire(h, player, out, atAltimeter);
         h.runAfterDelay(3, () -> {
             var fromComputer = AvionicsNetworkManager.snapshot(level, computer);
-            h.assertTrue(sees(fromComputer, "radar_altimeter"), "the computer sees past the relay: " + fromComputer);
+            var fromAltimeter = AvionicsNetworkManager.snapshot(level, altimeter);
             h.assertTrue(fromComputer.endpointCount() == devicesSeen, "devices: " + fromComputer);
-            h.assertTrue(sees(AvionicsNetworkManager.snapshot(level, altimeter), "avionics_computer"),
-                    "and the altimeter sees the computer");
+            h.assertTrue(sees(fromComputer, "radar_altimeter") == passes, "past the block: " + fromComputer);
+            h.assertTrue(sees(fromAltimeter, "avionics_computer") == passes, "and back: " + fromAltimeter);
+            if (!passes) {
+                h.succeed();
+                return;
+            }
             // Breaking the second connector splits the branch off again.
             level.destroyBlock(out, false);
             h.runAfterDelay(3, () -> {
@@ -60,12 +67,17 @@ public final class NetworkRelayGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTerrainScannerRelaysBetweenItsFaces(GameTestHelper h) {
-        relay(h, ModBlocks.TERRAIN_SCANNER.get().defaultBlockState(), 2);
+        relay(h, ModBlocks.TERRAIN_SCANNER.get().defaultBlockState(), true, 2);
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aPlainBlockRelaysBetweenItsConnectors(GameTestHelper h) {
-        relay(h, Blocks.STONE.defaultBlockState(), 1);
+    public static void aPlainBlockDoesNotRelayBetweenItsConnectors(GameTestHelper h) {
+        relay(h, Blocks.STONE.defaultBlockState(), false, 0);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDeviceFromAnotherModDoesNotRelay(GameTestHelper h) {
+        relay(h, com.simibubi.create.AllBlocks.SPEEDOMETER.getDefaultState(), false, 1);
     }
 
     private static boolean sees(NetworkSnapshot snapshot, String type) {

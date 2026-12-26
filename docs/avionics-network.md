@@ -2,9 +2,11 @@
 
 The avionics network carries data only. Devices join it through the
 [Avionics Wire](avionics-wire.md): hanging wires between Wire Connectors mounted
-on their faces. **Every block relays**: all the connectors on one block are on the
-same network, whatever the block is (a device, a Table Holder or a plain block),
-so a cable can reach one face and carry on from another. There are
+on their faces. **This mod's blocks relay**: all the connectors on one of them are
+on the same network (a sensor, the computer, a table, a Table Holder, even an empty
+one), so a cable can reach one face and carry on from another. On any other block,
+from Minecraft or another mod, connectors on different faces stay apart: a single
+connector there still works as a junction for its own wires. There are
 no ports, frequencies or wireless links. The Modular Table Base, Network Bridge,
 flight sensors and the [Avionics Computer](avionics-computer.md) are endpoints (the [Table Holder](#table-holder) is a mount, not an endpoint).
 The old Avionics Cable block was removed in 0.2.0.
@@ -18,8 +20,8 @@ Joined Modular Tables are one body too: a connector on any table of a panel, or 
 the Table Holder under it, is on the network of all of them.
 
 A block only links what is mounted on itself. Connectors on two neighbouring blocks
-stay apart until a wire runs between them. Two cable runs that reach the same block,
-on any faces, are one network.
+stay apart until a wire runs between them. Two cable runs that reach the same block
+of this mod, on any faces, are one network.
 
 The `Network Bridge` is the dedicated CC:Tweaked gateway; endpoint peripherals
 remain independent.
@@ -125,7 +127,8 @@ time, without changing the other mod: today the Simulated **Velocity Sensor** (`
 `velocity.axial`, see [velocity-sensor-plan.md](velocity-sensor-plan.md)) and the Create **Speedometer**
 (`create_speedometer`, `kinetic.rpm`) and **Stressometer** (`create_stressometer`, `kinetic.stress_used`,
 `kinetic.stress_capacity`, `kinetic.stress_ratio`, `kinetic.overstressed`). A wire connector mounts on any face, so such
-a block joins the network the same way as ours.
+a block joins the network the same way as ours, but it does not relay: to carry on past it, branch from a connector's
+own wires or from one of this mod's blocks.
 
 The **System Probe** (`system_probe`) reads fluid and energy through NeoForge capabilities and publishes `system.*`
 channels. It is its own wire connector (a `WireNodeBlock` whose wire host is itself), so wires end on its cap. These sources feed the Avionics Computer's Systems alerts and the Gauge Module; see
@@ -147,8 +150,8 @@ bridge separate levels, dimensions, or sublevels.
 
 ## Test status
 
-Automated tests cover graph lines, branches, cycles, endpoints, disconnection, relaying between the faces of a device or
-plain block (`NetworkDiscoveryTest`, `NetworkRelayGameTests`), Table Holder relaying in both directions (`TableHolderNetworkTest`, and game tests with a real wire),
+Automated tests cover graph lines, branches, cycles, endpoints, disconnection, relaying between the faces of this mod's blocks
+and not through other blocks (`NetworkDiscoveryTest`, `NetworkRelayGameTests`), Table Holder relaying in both directions (`TableHolderNetworkTest`, and game tests with a real wire),
 unloaded boundaries, visit limits, rediscovery after removal/reconnection,
 typed reading invariants, bridge methods/events, and the table's lack of
 aggregate network methods. In-game validation should connect a bridge, table,

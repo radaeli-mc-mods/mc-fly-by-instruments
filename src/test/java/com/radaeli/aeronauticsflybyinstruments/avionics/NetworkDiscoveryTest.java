@@ -126,6 +126,7 @@ class NetworkDiscoveryTest {
     void aConnectorOnAPlainBlockIsAJunction() {
         var world = new FakeAccess();
         var junction = new BlockPos(5, 1, 0);
+        world.foreign.add(new BlockPos(5, 0, 0));
         world.connector(new BlockPos(0, 1, 0), ORIGIN, junction);
         world.connector(junction, new BlockPos(5, 0, 0),
                 new BlockPos(0, 1, 0), new BlockPos(9, 1, 0), new BlockPos(5, 1, 7));
@@ -276,15 +277,38 @@ class NetworkDiscoveryTest {
     }
 
     @Test
-    void aPlainBlockRelaysBetweenItsConnectorsWithoutBeingADevice() {
+    void aPlainBlockFromOutsideTheModDoesNotRelayBetweenItsConnectors() {
         BlockPos stone = new BlockPos(10, 0, 0), altimeter = new BlockPos(20, 0, 0);
         var world = relayBetween(stone, altimeter);
+        world.foreign.add(stone);
 
         var snapshot = NetworkDiscovery.discover(ORIGIN, world, 64);
 
         assertEquals(NetworkStatus.CONNECTED, snapshot.status());
-        assertEquals(1, snapshot.endpointCount());
-        assertEquals(java.util.Set.of("radar_altimeter"), types(snapshot));
+        assertEquals(0, snapshot.endpointCount());
+        assertTrue(NetworkDiscovery.discover(altimeter, world, 64).devices().isEmpty());
+    }
+
+    @Test
+    void aDeviceFromAnotherModIsOnTheNetworkButDoesNotRelay() {
+        BlockPos speedometer = new BlockPos(10, 0, 0), altimeter = new BlockPos(20, 0, 0);
+        var world = relayBetween(speedometer, altimeter);
+        world.endpoint(speedometer, "create_speedometer");
+        world.foreign.add(speedometer);
+
+        assertEquals(java.util.Set.of("create_speedometer"), types(NetworkDiscovery.discover(ORIGIN, world, 64)));
+        assertEquals(java.util.Set.of("create_speedometer"), types(NetworkDiscovery.discover(altimeter, world, 64)));
+    }
+
+    @Test
+    void anUnloadedNeighbourOfABlockThatDoesNotRelayLeavesTheNetworkComplete() {
+        BlockPos stone = new BlockPos(10, 0, 0);
+        var world = relayBetween(stone, new BlockPos(20, 0, 0));
+        world.foreign.add(stone);
+        world.unloaded.add(stone.east());
+        world.throwWhenQueryingUnloaded = true;
+
+        assertEquals(NetworkStatus.CONNECTED, NetworkDiscovery.discover(ORIGIN, world, 64).status());
     }
 
     @Test
@@ -354,6 +378,8 @@ class NetworkDiscoveryTest {
         private final Set<BlockPos> unloaded = new HashSet<>();
         private final Map<BlockPos, String> endpoints = new HashMap<>();
         private final Map<BlockPos, java.util.List<BlockPos>> docks = new HashMap<>();
+        /** Hosts that are not blocks of this mod. */
+        private final Set<BlockPos> foreign = new HashSet<>();
         private boolean throwWhenQueryingUnloaded;
         private int unloadedBlockQueries;
 
@@ -372,6 +398,10 @@ class NetworkDiscoveryTest {
         @Override public WireConnectorView wireConnector(BlockPos pos) {
             assertLoadedBeforeBlockQuery(pos);
             return connectors.get(pos);
+        }
+        @Override public boolean relays(BlockPos pos) {
+            assertLoadedBeforeBlockQuery(pos);
+            return !foreign.contains(pos);
         }
         @Override public boolean isLoaded(BlockPos pos) { return !unloaded.contains(pos); }
         @Override public String endpointType(BlockPos pos) {
