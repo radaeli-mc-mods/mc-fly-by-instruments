@@ -1,7 +1,7 @@
-# I/O Manager — fonte visual (v1, beta 6)
+# I/O Manager — fonte visual (v2, beta 6)
 
-Guia obrigatório: [guia visual v2.1](../../docs/visual-design-guide.md), seção 7 (família latão,
-o tier "smart"). Referências diretas: brass casing e stock ticker do Create.
+Guia obrigatório: [guia visual v2.1](../../docs/visual-design-guide.md), seção 7 (família andesito).
+Referências diretas: andesite casing e andesite alloy do Create.
 
 Abra `io_manager.bbmodel` no Blockbench (Java Block/Item, 1.21.1, *Box UV* desligado, resolução
 32×32). Modelado de frente para o norte; a blockstate gira pelo yaw.
@@ -12,11 +12,14 @@ Abra `io_manager.bbmodel` no Blockbench (Java Block/Item, 1.21.1, *Box UV* desli
 
 | Pista | Leitura |
 | --- | --- |
-| Material | latão na frente e no topo, andesito nas laterais |
+| Material | um só, andesito; o latão aparece apenas na moldura da tela |
 | Peça funcional | tela escura com uma lista (marcador azul e linha de pergaminho) |
+| Laterais e traseira | três fileiras de terminais; a traseira soma o socket de dados |
+| Tampa | painel rebaixado com quatro cravos |
 | Redstone | nenhum: o bloco só mostra |
-| Traseira | socket de dados 4×4 |
-| Tampa | `create:block/brass_casing` |
+
+Na v1 o bloco misturava latão e andesito, e a mistura não funcionou. As fileiras de terminais também
+separam o Manager do Network Bridge, que tem laterais lisas e grade de latão no topo.
 
 ## Peças
 
@@ -26,9 +29,8 @@ Abra `io_manager.bbmodel` no Blockbench (Java Block/Item, 1.21.1, *Box UV* desli
 
 ## Texturas
 
-`io_manager.png`, 32×32: frente `0,0–16,16`, lateral `16,0–32,16`, traseira `0,16–16,32`, fundo
-`16,16–32,32`. O topo usa `create:block/brass_casing`; para o Blockbench mostrá-la, extraia uma
-cópia local em `reference/create-textures/brass_casing.png` (fora do git).
+`io_manager.png`, 32×32, a única textura do bloco: frente `0,0–16,16`, lateral `16,0–32,16`, traseira
+`0,16–16,32`, topo e fundo `16,16–32,32`.
 
 ## Exportação
 

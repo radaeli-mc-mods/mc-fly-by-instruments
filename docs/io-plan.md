@@ -79,8 +79,11 @@ Regras:
   máximo 0,05 px no bloco, o que não se vê.
 - **Z-fighting** só existe entre faces coplanares, viradas para o mesmo lado e sobrepostas. A base da porta encontra o
   bloco com a normal oposta, e nenhuma face da porta usa `cullface`. O caso de risco é uma saliência estreita sob a
-  base, com a mesma largura dela (acontece nas laterais do Portable Engine): ajusta-se o `depth` daquela face.
+  base, com a mesma largura dela: ajusta-se o `depth` daquela face.
 - Superfície em degraus: apoia no ponto mais alto sob a base. Texels transparentes não contam como apoio.
+- Sem fresta: se uma saliência fina (tubo, poste, aba) deixa duas ou mais linhas do pé afastadas do bloco, a porta
+  desce até 4 px, até a superfície de trás, e a saliência entra nela (laterais do Portable Engine e do Altitude Sensor,
+  Navigation Table, Directional Gearshift, fundo do funil).
 - Uma porta com menos da metade do pé apoiada se desloca (`shift`), se isso ganhar apoio sem afundar mais.
 - Face proibida: onde há peça móvel (prato de bearing, volante, pás, alavanca, ponteiro) ou não há superfície. A
   colocação é recusada com uma mensagem.
