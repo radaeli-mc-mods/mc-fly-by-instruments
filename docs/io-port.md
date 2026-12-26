@@ -66,6 +66,9 @@ gerado por `tools/io-mounts/generate.py` a partir dos modelos dos jars:
 python -I tools/io-mounts/generate.py --jar <create.jar> --jar <aeronautics-bundled.jar> --jar <minecraft-client.jar>
 ```
 
+A porta apoia no ponto mais alto sob o pé. Quando só uma saliência fina segura a porta longe do bloco, o gerador a
+desce até 4 px, até a superfície de trás, para não sobrar fresta vista de lado.
+
 Rode de novo quando o Create ou o Aeronautics mudarem de versão. `IoAssetsTest` confere que todo bloco e estado da
 tabela existe, e o game test lê o catálogo em cada um deles.
 

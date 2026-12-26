@@ -151,6 +151,20 @@ class IoAssetsTest {
         assertTrue(blocks > 130, "blocks checked: " + blocks);
     }
 
+    /** The engine's two pipes must not hold a side port away from its body: that leaves a gap seen from the front. */
+    @Test
+    void aPortOnAPortableEngineSideRestsOnTheBody() throws Exception {
+        var values = json(DATA + "data_maps/block/io_mount.json").getAsJsonObject("values");
+        var states = values.getAsJsonObject("simulated:red_portable_engine").getAsJsonObject("states");
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            var entry = states.entrySet().stream().filter(e -> e.getKey().contains("facing=" + facing.getName()))
+                    .findFirst().orElseThrow().getValue().getAsString().split(" ");
+            for (Direction side : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
+                assertEquals("3", entry[side.get3DDataValue()], facing + " " + side);
+            }
+        }
+    }
+
     @Test
     void theManagerIsAFullCube() throws Exception {
         var elements = elements(model(ID + ":block/io_manager"));

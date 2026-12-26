@@ -45,18 +45,18 @@
       "face=wall,facing=west": "2 2 2 2 x 0"
     }},
     "simulated:altitude_sensor": {"states": {
-      "face=ceiling,facing=east": "2 0 1 1 2 2",
+      "face=ceiling,facing=east": "2 0 4 3 2 2",
       "face=ceiling,facing=north": "2 0 5 3 1 1",
       "face=ceiling,facing=south": "2 0 5 3 1 1",
-      "face=ceiling,facing=west": "2 0 1 1 2 2",
-      "face=floor,facing=east": "0 2 1 1 2 2",
+      "face=ceiling,facing=west": "2 0 4 3 2 2",
+      "face=floor,facing=east": "0 2 4 3 2 2",
       "face=floor,facing=north": "0 2 5 3 1 1",
       "face=floor,facing=south": "0 2 5 3 1 1",
-      "face=floor,facing=west": "0 2 1 1 2 2",
-      "face=wall,facing=east": "2 2 1 1 0 2",
+      "face=floor,facing=west": "0 2 4 3 2 2",
+      "face=wall,facing=east": "2 2 4 3 0 2",
       "face=wall,facing=north": "2 2 5 0 1 1",
-      "face=wall,facing=south": "2 2 0 3 1 1",
-      "face=wall,facing=west": "2 2 1 1 2 0"
+      "face=wall,facing=south": "2 2 0 3 4 4",
+      "face=wall,facing=west": "2 2 4 3 2 0"
     }},
     "simulated:velocity_sensor": {"states": {
       "axis_along_first=false,facing=down": "0 0 3 3 0 0",
@@ -76,12 +76,12 @@
       "": "0 x 0 0 0 0"
     }},
     "simulated:navigation_table": {"states": {
-      "facing=down": "x 0 0 0 0 0",
-      "facing=east": "0 0 0 0 0 x",
-      "facing=north": "0 0 x 0 0 0",
-      "facing=south": "0 0 0 x 0 0",
-      "facing=up": "0 x 0 0 0 0",
-      "facing=west": "0 0 0 0 x 0"
+      "facing=down": "x 0 2 2 2 2",
+      "facing=east": "2 2 2 2 0 x",
+      "facing=north": "2 2 x 0 2 2",
+      "facing=south": "2 2 0 x 2 2",
+      "facing=up": "0 x 2 2 2 2",
+      "facing=west": "2 2 2 2 x 0"
     }},
     "simulated:optical_sensor": {"states": {
       "facing=east,target=ceiling": "0 x 0 0 0 0",
@@ -117,100 +117,100 @@
       "facing=west": "0e 0e 0e 0e x 1"
     }},
     "simulated:white_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:orange_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:magenta_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:light_blue_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:yellow_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:lime_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:pink_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:gray_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:light_gray_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:cyan_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:purple_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:blue_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:brown_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:green_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:red_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:black_portable_engine": {"states": {
-      "facing=east": "0 2 0 0 1 1",
-      "facing=north": "0 2 1 1 0 0",
-      "facing=south": "0 2 1 1 0 0",
-      "facing=west": "0 2 0 0 1 1"
+      "facing=east": "0 2 3 3 1 1",
+      "facing=north": "0 2 1 1 3 3",
+      "facing=south": "0 2 1 1 3 3",
+      "facing=west": "0 2 3 3 1 1"
     }},
     "simulated:torsion_spring": {"states": {
       "facing=down": "x 1 0u 0u 0u 0u",
@@ -226,18 +226,18 @@
       "axis=z": "0 0 1 1 0 0"
     }},
     "simulated:directional_gearshift": {"states": {
-      "axis_along_first=false,facing=down": "0 0 x x 0n 0n",
-      "axis_along_first=false,facing=east": "0n 0n x x 0 0",
-      "axis_along_first=false,facing=north": "x x 0 0 0d 0d",
-      "axis_along_first=false,facing=south": "x x 0 0 0d 0d",
-      "axis_along_first=false,facing=up": "0 0 x x 0n 0n",
-      "axis_along_first=false,facing=west": "0n 0n x x 0 0",
-      "axis_along_first=true,facing=down": "0 0 0w 0w x x",
-      "axis_along_first=true,facing=east": "x x 0d 0d 0 0",
-      "axis_along_first=true,facing=north": "0w 0w 0 0 x x",
-      "axis_along_first=true,facing=south": "0w 0w 0 0 x x",
-      "axis_along_first=true,facing=up": "0 0 0w 0w x x",
-      "axis_along_first=true,facing=west": "x x 0d 0d 0 0"
+      "axis_along_first=false,facing=down": "0 0 x x 2n 2n",
+      "axis_along_first=false,facing=east": "2n 2n x x 0 0",
+      "axis_along_first=false,facing=north": "x x 0 0 2d 2d",
+      "axis_along_first=false,facing=south": "x x 0 0 2d 2d",
+      "axis_along_first=false,facing=up": "0 0 x x 2n 2n",
+      "axis_along_first=false,facing=west": "2n 2n x x 0 0",
+      "axis_along_first=true,facing=down": "0 0 2w 2w x x",
+      "axis_along_first=true,facing=east": "x x 2d 2d 0 0",
+      "axis_along_first=true,facing=north": "2w 2w 0 0 x x",
+      "axis_along_first=true,facing=south": "2w 2w 0 0 x x",
+      "axis_along_first=true,facing=up": "0 0 2w 2w x x",
+      "axis_along_first=true,facing=west": "x x 2d 2d 0 0"
     }},
     "simulated:rope_winch": {"states": {
       "axis_along_first=false,facing=down": "x 0 1 1 x x",
@@ -1178,7 +1178,7 @@
       "": "0 x 0 0 0 0"
     }},
     "minecraft:hopper": {"states": {
-      "facing=down": "0 x 0u 0u 0u 0u",
+      "facing=down": "3 x 0u 0u 0u 0u",
       "facing=east": "4 x 0u 0u 0u 0",
       "facing=north": "4 x 0 0u 0u 0u",
       "facing=south": "4 x 0u 0 0u 0u",
