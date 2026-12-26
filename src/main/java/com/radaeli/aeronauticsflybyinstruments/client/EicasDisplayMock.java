@@ -35,6 +35,10 @@ final class EicasDisplayMock {
                 ratio >= 1 ? 3 : ratio >= 0.8f ? 2 : 0);
     }
 
+    static EicasReading io(String label, float ratio) {
+        return new EicasReading("ok", SystemSource.IO, label, ratio, ratio * 15, 15, "", 0);
+    }
+
     static final EicasReading NO_DATA = new EicasReading("no_data", SystemSource.FLUID, "FUEL", 0, Double.NaN,
             Double.NaN, "", 0);
 

@@ -26,7 +26,7 @@ public final class CreativeTabSections {
     public static final List<Section> SECTIONS = List.of(
             new Section("sensors", List.of(ModBlocks.RADAR_ALTIMETER_ITEM, ModBlocks.TERRAIN_SCANNER_ITEM,
                     ModBlocks.TERRAIN_SCANNER_ADVANCED_ITEM, ModBlocks.ATTITUDE_REFERENCE_UNIT_ITEM,
-                    ModBlocks.SYSTEM_PROBE_ITEM)),
+                    ModBlocks.SYSTEM_PROBE_ITEM, ModBlocks.IO_PORT_ITEM, ModBlocks.IO_MANAGER_ITEM)),
             // The avionics suite is craftable; the Network Bridge is Experimental and creative-only.
             new Section("table_wiring", List.of(ModBlocks.MODULAR_TABLE_BASE_ITEM, ModBlocks.COPYCAT_MODULAR_TABLE_ITEM,
                     ModBlocks.TABLE_HOLDER_ITEM, ModBlocks.AVIONICS_WIRE, ModBlocks.WIRE_CONNECTOR_ITEM,

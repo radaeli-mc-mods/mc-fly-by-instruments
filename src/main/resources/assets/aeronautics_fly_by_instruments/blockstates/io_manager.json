@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "aeronautics_fly_by_instruments:block/io_manager"
+    },
+    "facing=east": {
+      "model": "aeronautics_fly_by_instruments:block/io_manager",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "aeronautics_fly_by_instruments:block/io_manager",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "aeronautics_fly_by_instruments:block/io_manager",
+      "y": 270
+    }
+  }
+}

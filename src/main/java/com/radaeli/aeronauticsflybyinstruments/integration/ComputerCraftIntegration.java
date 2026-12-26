@@ -40,6 +40,22 @@ public final class ComputerCraftIntegration {
                 (scanner, side) -> peripheral(scanner));
         event.registerBlockEntity(PeripheralCapability.get(), ModBlocks.SYSTEM_PROBE_ENTITY.get(),
                 (probe, side) -> peripheral(probe));
+        event.registerBlockEntity(PeripheralCapability.get(), ModBlocks.IO_PORT_ENTITY.get(),
+                (port, side) -> peripheral(port));
+        event.registerBlockEntity(PeripheralCapability.get(), ModBlocks.IO_MANAGER_ENTITY.get(),
+                (manager, side) -> peripheral(manager));
+    }
+
+    public static com.radaeli.aeronauticsflybyinstruments.io.IoPortPeripheral peripheral(
+            com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity port) {
+        return (com.radaeli.aeronauticsflybyinstruments.io.IoPortPeripheral) port.peripheral().getOrCreate(
+                () -> new com.radaeli.aeronauticsflybyinstruments.io.IoPortPeripheral(port));
+    }
+
+    public static com.radaeli.aeronauticsflybyinstruments.io.IoManagerPeripheral peripheral(
+            com.radaeli.aeronauticsflybyinstruments.io.IoManagerBlockEntity manager) {
+        return (com.radaeli.aeronauticsflybyinstruments.io.IoManagerPeripheral) manager.peripheral().getOrCreate(
+                () -> new com.radaeli.aeronauticsflybyinstruments.io.IoManagerPeripheral(manager));
     }
 
     public static com.radaeli.aeronauticsflybyinstruments.systems.SystemProbePeripheral peripheral(
