@@ -159,6 +159,6 @@ class AvionicsComputerPeripheralTest {
         var bound = PeripheralMethodSupplier.create(List.of()).getSelfMethods(peripheral).keySet();
         assertEquals(Set.of("getStatus", "getSensors", "getAlerts", "getConfiguration", "test",
                 "setSensitivity", "setInhibited", "getInhibited", "getSystems", "setSystemInhibited",
-                "getSystemInhibited", "playCallout"), bound);
+                "getSystemInhibited", "playCallout", "setLowAltitude"), bound);
     }
 }

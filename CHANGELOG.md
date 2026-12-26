@@ -9,8 +9,19 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.6.0-beta.6] - 2026-12-26
 
+### Added
+
+- Added a **low altitude mode** to the Avionics Computer for flying close to the ground on purpose: it keeps PULL UP, TERRAIN and SINK RATE and quiets DON'T SINK, TOO LOW, BANK ANGLE and the altitude callouts. Turn it on from the computer screen, with a Toggle Switch or with `setLowAltitude` in CC:Tweaked; a lamp can show that it is on.
+
+### Changed
+
+- Changed GPWS voice callouts to speak once per alert instead of every few seconds. An alert is spoken again only if it gets worse or comes back after 10 seconds; PULL UP still repeats, and altitude callouts are not repeated within 30 seconds.
+- Changed **Silence** on a panel to hold while alerts come and go: sound returns after 10 seconds without alerts, for a more serious GPWS alert or for a new Systems alert.
+
 ### Fixed
 
+- Fixed DON'T SINK going off after any climb in flight; it now only watches the departure from the ground.
+- Fixed hills and trees passing under an aircraft reading as a dive and calling PULL UP or SINK RATE; the GPWS now uses the aircraft's own vertical speed.
 - Fixed instrument screens on aircraft going blank with Sodium installed and no Iris, whenever other blocks such as skulls, signs or beacons were in view.
 
 ## [0.6.0-beta.5] - 2026-12-17

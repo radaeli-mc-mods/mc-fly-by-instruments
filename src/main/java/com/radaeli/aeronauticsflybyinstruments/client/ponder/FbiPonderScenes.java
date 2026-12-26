@@ -570,10 +570,10 @@ public final class FbiPonderScenes {
         s.world().modifyBlockEntity(TABLE, ModularTableBlockEntity.class, t -> t.setIndication(0, 0, "inop"));
         say(s, "alerts.inop", COMPUTER);
         s.world().modifyBlockEntity(TABLE, ModularTableBlockEntity.class, t -> t.applyBasicSetup());
-        indication(s, 3, true, true); click(s, TABLE, null, false);
+        indication(s, 2, true, true); click(s, TABLE, null, false);
         say(s, "alerts.mute", TABLE);
-        indication(s, 2, true, false);
-        beeps(s, 20, 100);
+        indication(s, 3, true, false);
+        beeps(s, 10, 100);
         say(s, "alerts.new", TABLE);
         click(s, TABLE, null, true);
         s.overlay().showControls(v(TABLE), Pointing.DOWN, 70).scroll().withItem(item("create:wrench"));
