@@ -7,6 +7,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0-beta.6] - 2026-12-26
+
 ### Fixed
 
 - Fixed instrument screens on aircraft going blank with Sodium installed and no Iris, whenever other blocks such as skulls, signs or beacons were in view.
