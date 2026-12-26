@@ -10,10 +10,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Bounded graph traversal over wire connectors (their host block plus the far end of each wire). Every block relays:
- * reaching a block over one of its connectors also follows every other connector seated on it, whatever the block is.
- * Docked devices (a table on an Avionics Computer) and joined tables are one body, so the connectors of all of them
- * belong to the same network. It never queries blocks in unloaded chunks.
+ * Bounded graph traversal over wire connectors (their host block plus the far end of each wire). This mod's blocks
+ * relay: reaching one over a connector also follows every other connector seated on it. Other blocks do not. Docked
+ * devices (a table on an Avionics Computer) and joined tables are one body, so the connectors of all of them belong to
+ * the same network. It never queries blocks in unloaded chunks.
  */
 public final class NetworkDiscovery {
     private NetworkDiscovery() {}
@@ -155,8 +155,10 @@ public final class NetworkDiscovery {
             BlockPos host = connector.host();
             if (!world.isLoaded(host)) {
                 incomplete = true;
-            } else {
+            } else if (world.relays(host)) {
                 reach(host);
+            } else {
+                count(host);
             }
             for (BlockPos far : connector.farEnds()) {
                 wireEnds++;
