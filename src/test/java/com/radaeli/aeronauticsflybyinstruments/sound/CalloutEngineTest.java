@@ -79,22 +79,49 @@ class CalloutEngineTest {
     }
 
     @Test
-    void alertsRepeatAtTheirOwnPace() {
+    void onlyPullUpKeepsRepeating() {
         assertEquals(List.of(play(Callout.PULL_UP)), tick(0, alerts(AlertChannel.PULL_UP)));
         assertEquals(List.of(), tick(CalloutEngine.PULL_UP_REPEAT_TICKS - 1, alerts(AlertChannel.PULL_UP)));
         assertEquals(List.of(play(Callout.PULL_UP)), tick(CalloutEngine.PULL_UP_REPEAT_TICKS, null));
 
         engine.reset();
         assertEquals(List.of(play(Callout.TERRAIN_TERRAIN)), tick(0, alerts(AlertChannel.TERRAIN)));
-        assertEquals(List.of(), tick(59, alerts(AlertChannel.TERRAIN)));
-        assertEquals(List.of(play(Callout.TERRAIN)), tick(60, null));
+        for (long now = 5; now <= 400; now += 5) assertEquals(List.of(), tick(now, alerts(AlertChannel.TERRAIN)));
+    }
 
-        engine.reset();
+    private static Sample warning(AlertChannel channel) {
+        return new Sample(EnumSet.of(channel), EnumSet.of(channel), OptionalDouble.empty(), Set.of(), false, false);
+    }
+
+    @Test
+    void anAlertSpeaksAgainOnlyWhenItGetsWorse() {
         assertEquals(List.of(play(Callout.BANK_ANGLE_BANK_ANGLE)), tick(0, alerts(AlertChannel.BANK_ANGLE)));
-        for (long now = 5; now <= 300; now += 5) assertEquals(List.of(), tick(now, alerts(AlertChannel.BANK_ANGLE)));
-        tick(305, alerts());
-        assertEquals(List.of(play(Callout.BANK_ANGLE_BANK_ANGLE)), tick(310, alerts(AlertChannel.BANK_ANGLE)),
-                "A new bank angle alert speaks again");
+        assertEquals(List.of(), tick(100, alerts(AlertChannel.BANK_ANGLE)));
+        assertEquals(List.of(play(Callout.BANK_ANGLE_BANK_ANGLE)), tick(105, warning(AlertChannel.BANK_ANGLE)));
+        assertEquals(List.of(), tick(200, alerts(AlertChannel.BANK_ANGLE)));
+        assertEquals(List.of(), tick(300, warning(AlertChannel.BANK_ANGLE)));
+    }
+
+    @Test
+    void anAlertThatComesBackSoonIsTheSameOne() {
+        assertEquals(List.of(play(Callout.SINK_RATE)), tick(0, alerts(AlertChannel.SINK_RATE)));
+        for (long now = 50; now <= 1000; now += 100) {
+            assertEquals(List.of(), tick(now, alerts()));
+            assertEquals(List.of(), tick(now + 50, alerts(AlertChannel.SINK_RATE)), "back at " + now);
+        }
+        tick(1100, alerts());
+        assertEquals(List.of(play(Callout.SINK_RATE)),
+                tick(1100 + CalloutEngine.QUIET_TICKS, alerts(AlertChannel.SINK_RATE)), "After a calm spell it is new");
+    }
+
+    @Test
+    void aCalloutCutShortIsSaidAgain() {
+        assertEquals(List.of(play(Callout.SINK_RATE)), tick(0, alerts(AlertChannel.SINK_RATE)));
+        assertEquals(List.of(new Stop(Callout.SINK_RATE), play(Callout.PULL_UP)),
+                tick(5, alerts(AlertChannel.SINK_RATE, AlertChannel.PULL_UP)));
+        assertEquals(List.of(), tick(10, alerts(AlertChannel.SINK_RATE)));
+        assertEquals(List.of(play(Callout.SINK_RATE)), tick(5 + CalloutDurations.ticks(Callout.PULL_UP), null));
+        for (long now = 100; now <= 300; now += 5) assertEquals(List.of(), tick(now, alerts(AlertChannel.SINK_RATE)));
     }
 
     @Test
@@ -174,7 +201,36 @@ class CalloutEngineTest {
             assertEquals(List.of(), tick(engineTime += 20, height(agl)), "at " + agl);
         }
         assertEquals(List.of(), tick(engineTime += 20, height(45)));
-        assertEquals(List.of(play(Callout.ALTITUDE_40)), tick(engineTime += 20, height(40)));
+        assertEquals(List.of(play(Callout.ALTITUDE_40)),
+                tick(engineTime += CalloutEngine.MARK_QUIET_TICKS, height(40)));
+    }
+
+    @Test
+    void aMarkIsNotRepeatedWithinThirtySeconds() {
+        tick(0, height(60));
+        assertEquals(List.of(play(Callout.ALTITUDE_20)), tick(20, height(20)));
+        for (long now = 100; now < CalloutEngine.MARK_QUIET_TICKS; now += 100) {
+            tick(now, height(40));
+            assertEquals(List.of(), tick(now + 50, height(20)), "at " + now);
+        }
+        // A lower mark is news even while the higher one is quiet.
+        assertEquals(List.of(play(Callout.ALTITUDE_10)), tick(600, height(10)));
+        tick(700, height(40));
+        assertEquals(List.of(play(Callout.ALTITUDE_20)), tick(750, height(20)));
+    }
+
+    @Test
+    void lowAltitudeModeLeavesOutTheHeightCalloutsButNotMinimums() {
+        conditions = new Conditions(settings(CalloutSettings.DEFAULT_MARKS, 15), false, false);
+        tick(0, low(60));
+        assertEquals(List.of(), tick(20, low(40)));
+        assertEquals(List.of(play(Callout.APPROACHING_MINIMUMS)), tick(40, low(25)));
+        assertEquals(List.of(), tick(100, low(19)));
+        assertEquals(List.of(play(Callout.MINIMUMS)), tick(120, low(15)));
+    }
+
+    private static Sample low(double agl) {
+        return new Sample(EnumSet.noneOf(AlertChannel.class), Set.of(), OptionalDouble.of(agl), Set.of(), false, true);
     }
 
     private long engineTime = 100;

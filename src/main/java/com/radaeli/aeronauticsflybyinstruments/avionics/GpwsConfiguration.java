@@ -11,25 +11,53 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The only player settings of the GPWS function: one global sensitivity and per-function
- * inhibits. Envelopes are fixed, as on a certified GPWS (docs/avionics-computer-plan.md).
+ * The only player settings of the GPWS function: one global sensitivity, per-function inhibits and low altitude mode.
+ * Envelopes are fixed, as on a certified GPWS (docs/avionics-computer-plan.md).
  *
  * <p>An inhibit has two independent sources: manual (computer screen or Lua) and cockpit toggle switches. A function
  * is inhibited while either holds it, so turning a switch off never arms what was silenced by hand.</p>
+ *
+ * <p>Low altitude mode is for flying low on purpose: while it is on, the functions of {@link #LOW_ALTITUDE_INHIBITS}
+ * are inhibited. It has the same two sources as an inhibit.</p>
  */
 public final class GpwsConfiguration {
+    /** What low altitude mode switches off; PULL UP, TERRAIN and SINK RATE stay. */
+    public static final Set<AlertChannel> LOW_ALTITUDE_INHIBITS =
+            Set.of(AlertChannel.DONT_SINK, AlertChannel.TOO_LOW, AlertChannel.BANK_ANGLE);
+
+    private boolean lowAltitude;
+    private boolean switchLowAltitude;
     private GpwsSensitivity sensitivity = GpwsSensitivity.NORMAL;
     private final EnumSet<AlertChannel> inhibited = EnumSet.noneOf(AlertChannel.class);
     private final EnumSet<AlertChannel> switchInhibited = EnumSet.noneOf(AlertChannel.class);
 
     public GpwsSensitivity sensitivity() { return sensitivity; }
     public boolean inhibited(AlertChannel channel) {
-        return inhibited.contains(channel) || switchInhibited.contains(channel);
+        return inhibited.contains(channel) || switchInhibited.contains(channel)
+                || lowAltitude() && LOW_ALTITUDE_INHIBITS.contains(channel);
+    }
+
+    public boolean lowAltitude() { return lowAltitude || switchLowAltitude; }
+
+    /** Manual setting. Turning the mode off by hand also overrides a switch that is holding it. */
+    public boolean setLowAltitude(boolean value) {
+        boolean before = lowAltitude();
+        lowAltitude = value;
+        if (!value) switchLowAltitude = false;
+        return before != lowAltitude();
+    }
+
+    /** Toggle switch setting; leaves the manual setting untouched. */
+    public boolean setSwitchLowAltitude(boolean value) {
+        boolean before = lowAltitude();
+        switchLowAltitude = value;
+        return before != lowAltitude();
     }
 
     public Set<AlertChannel> inhibitedChannels() {
         EnumSet<AlertChannel> effective = EnumSet.copyOf(inhibited);
         effective.addAll(switchInhibited);
+        if (lowAltitude()) effective.addAll(LOW_ALTITUDE_INHIBITS);
         return Set.copyOf(effective);
     }
 
@@ -65,6 +93,8 @@ public final class GpwsConfiguration {
         tag.putString("Sensitivity", sensitivity.name());
         tag.put("Inhibited", names(inhibited));
         tag.put("SwitchInhibited", names(switchInhibited));
+        tag.putBoolean("LowAltitude", lowAltitude);
+        tag.putBoolean("SwitchLowAltitude", switchLowAltitude);
     }
 
     private static ListTag names(Set<AlertChannel> channels) {
@@ -86,6 +116,8 @@ public final class GpwsConfiguration {
             parse(AlertChannel.class, switches.getString(index))
                     .ifPresent(channel -> configuration.setSwitchInhibited(channel, true));
         }
+        configuration.setLowAltitude(tag.getBoolean("LowAltitude"));
+        configuration.setSwitchLowAltitude(tag.getBoolean("SwitchLowAltitude"));
         return configuration;
     }
 

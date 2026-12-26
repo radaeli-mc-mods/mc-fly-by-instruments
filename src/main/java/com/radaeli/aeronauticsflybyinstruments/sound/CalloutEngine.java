@@ -2,6 +2,7 @@ package com.radaeli.aeronauticsflybyinstruments.sound;
 
 import com.radaeli.aeronauticsflybyinstruments.avionics.AlertChannel;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AlertReading;
+import com.radaeli.aeronauticsflybyinstruments.avionics.AlertSeverity;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AlertState;
 
 import java.util.ArrayList;
@@ -23,10 +24,13 @@ import java.util.TreeSet;
  * <ul>
  *   <li>One callout at a time. A queued callout of a higher {@link CalloutRank} interrupts the one playing (a
  *       {@link Stop} then a {@link Play}); otherwise it waits for {@link CalloutDurations} to run out.</li>
- *   <li>GPWS alerts speak when they start and repeat while active (PULL UP every 1.5 s, the others every 3 s; BANK
- *       ANGLE only once). SENSOR FAIL never speaks. Inhibited functions are not ACTIVE, so they never speak.</li>
- *   <li>Altitude marks speak once when the height above ground falls to the mark, and re-arm only after climbing
- *       {@link #MARK_HYSTERESIS} blocks above it. Minimums: APPROACHING at minimums + {@link #APPROACHING_OFFSET},
+ *   <li>PULL UP speaks when it starts and every 1.5 s while active. Every other GPWS alert speaks once, and again only
+ *       if it gets worse (CAUTION to WARNING). One that clears and comes back within {@link #QUIET_TICKS} is the same
+ *       alert. A callout cut short by a more urgent one is said again if it still applies. SENSOR FAIL never speaks.
+ *       Inhibited functions are not ACTIVE, so they never speak.</li>
+ *   <li>Altitude marks speak when the height above ground falls to the mark, re-arm only after climbing
+ *       {@link #MARK_HYSTERESIS} blocks above it, and are not repeated within {@link #MARK_QUIET_TICKS}. Low altitude
+ *       mode leaves them out. Minimums: APPROACHING at minimums + {@link #APPROACHING_OFFSET},
  *       then MINIMUMS, once per approach; both re-arm above minimums + offset + {@link #MINIMUMS_HYSTERESIS}.</li>
  *   <li>Height callouts more than {@link #STALE_TICKS} late are dropped.</li>
  *   <li>Panel silence mutes the GPWS alert callouts, but not PULL UP unless the server config says so. An alert first
@@ -44,19 +48,34 @@ public final class CalloutEngine {
     /** Blocks above the approaching height that start a new approach (both minimums callouts re-arm). */
     public static final int MINIMUMS_HYSTERESIS = 5;
     public static final int PULL_UP_REPEAT_TICKS = 30;
-    public static final int ALERT_REPEAT_TICKS = 60;
+    /** How long an alert must stay clear before it counts as a new one. */
+    public static final int QUIET_TICKS = 200;
+    /** How long an altitude mark stays quiet after it was said. */
+    public static final int MARK_QUIET_TICKS = 600;
     /** Most callouts waiting at once; further requests are refused. */
     public static final int MAX_QUEUE = 8;
 
     /**
-     * What the computer saw at one evaluation: the GPWS functions ACTIVE now (see {@link #activeChannels}), the height
-     * above ground (empty without a reading), the ids of the active Systems alerts and whether a self-test runs.
+     * What the computer saw at one evaluation: the GPWS functions ACTIVE now (see {@link #activeChannels}) and which of
+     * them are at WARNING, the height above ground (empty without a reading), the ids of the active Systems alerts,
+     * whether a self-test runs and whether low altitude mode is on.
      */
-    public record Sample(Set<AlertChannel> active, OptionalDouble agl, Set<String> systemAlerts, boolean testing) {
+    public record Sample(Set<AlertChannel> active, Set<AlertChannel> warnings, OptionalDouble agl,
+                         Set<String> systemAlerts, boolean testing, boolean lowAltitude) {
         public Sample {
-            active = active.isEmpty() ? EnumSet.noneOf(AlertChannel.class) : EnumSet.copyOf(active);
+            active = copy(active);
+            warnings = copy(warnings);
             agl = agl == null ? OptionalDouble.empty() : agl;
             systemAlerts = Set.copyOf(systemAlerts);
+        }
+
+        /** Cautions only, outside low altitude mode. */
+        public Sample(Set<AlertChannel> active, OptionalDouble agl, Set<String> systemAlerts, boolean testing) {
+            this(active, Set.of(), agl, systemAlerts, testing, false);
+        }
+
+        private static Set<AlertChannel> copy(Set<AlertChannel> channels) {
+            return channels.isEmpty() ? EnumSet.noneOf(AlertChannel.class) : EnumSet.copyOf(channels);
         }
     }
 
@@ -77,17 +96,16 @@ public final class CalloutEngine {
 
     private record Pending(Callout callout, CalloutRank rank, long queuedAt, long order, AlertChannel channel) {}
 
-    private record Playing(Callout callout, CalloutRank rank, long endsAt, AlertChannel channel, boolean custom) {}
+    private record Playing(Callout callout, CalloutRank rank, long endsAt, AlertChannel channel, boolean custom,
+                           int saidBefore) {}
 
-    private record AlertVoice(Callout entry, Callout repeat, int interval) {}
-
-    private static final Map<AlertChannel, AlertVoice> VOICES = new EnumMap<>(Map.of(
-            AlertChannel.PULL_UP, new AlertVoice(Callout.PULL_UP, Callout.PULL_UP, PULL_UP_REPEAT_TICKS),
-            AlertChannel.TERRAIN, new AlertVoice(Callout.TERRAIN_TERRAIN, Callout.TERRAIN, ALERT_REPEAT_TICKS),
-            AlertChannel.TOO_LOW, new AlertVoice(Callout.TOO_LOW_TERRAIN, Callout.TOO_LOW_TERRAIN, ALERT_REPEAT_TICKS),
-            AlertChannel.SINK_RATE, new AlertVoice(Callout.SINK_RATE, Callout.SINK_RATE, ALERT_REPEAT_TICKS),
-            AlertChannel.DONT_SINK, new AlertVoice(Callout.DONT_SINK, Callout.DONT_SINK, ALERT_REPEAT_TICKS),
-            AlertChannel.BANK_ANGLE, new AlertVoice(Callout.BANK_ANGLE_BANK_ANGLE, null, 0)));
+    private static final Map<AlertChannel, Callout> VOICES = new EnumMap<>(Map.of(
+            AlertChannel.PULL_UP, Callout.PULL_UP,
+            AlertChannel.TERRAIN, Callout.TERRAIN_TERRAIN,
+            AlertChannel.TOO_LOW, Callout.TOO_LOW_TERRAIN,
+            AlertChannel.SINK_RATE, Callout.SINK_RATE,
+            AlertChannel.DONT_SINK, Callout.DONT_SINK,
+            AlertChannel.BANK_ANGLE, Callout.BANK_ANGLE_BANK_ANGLE));
 
     /** GPWS functions in priority order (the order {@link CalloutRank} gives them). */
     private static final List<AlertChannel> ALERT_ORDER = List.of(AlertChannel.PULL_UP, AlertChannel.TERRAIN,
@@ -97,8 +115,14 @@ public final class CalloutEngine {
     private Playing current;
     private long order;
     private final EnumSet<AlertChannel> active = EnumSet.noneOf(AlertChannel.class);
-    private final EnumSet<AlertChannel> announced = EnumSet.noneOf(AlertChannel.class);
-    private final EnumMap<AlertChannel, Long> nextRepeat = new EnumMap<>(AlertChannel.class);
+    private final EnumSet<AlertChannel> warnings = EnumSet.noneOf(AlertChannel.class);
+    /** The level each alert was last heard at: {@link #CAUTION_LEVEL} or {@link #WARNING_LEVEL}. */
+    private final EnumMap<AlertChannel, Integer> said = new EnumMap<>(AlertChannel.class);
+    private final EnumMap<AlertChannel, Long> clearedAt = new EnumMap<>(AlertChannel.class);
+    private boolean pullUpAnnounced;
+    private long nextPullUp;
+    private final EnumMap<Callout, Long> markSaidAt = new EnumMap<>(Callout.class);
+    private boolean lowAltitude;
     private final Set<Integer> armedMarks = new TreeSet<>();
     private boolean heightKnown;
     private int armedMinimums = -1;
@@ -107,6 +131,16 @@ public final class CalloutEngine {
     private Set<String> systemAlerts = Set.of();
     private boolean systemsKnown;
     private boolean testing;
+
+    private static final int CAUTION_LEVEL = 1;
+    private static final int WARNING_LEVEL = 2;
+
+    /** The functions of {@link #activeChannels} that are at WARNING. */
+    public static Set<AlertChannel> warningChannels(Map<AlertChannel, AlertReading> alerts) {
+        Set<AlertChannel> result = activeChannels(alerts);
+        result.removeIf(channel -> alerts.get(channel).severity() != AlertSeverity.WARNING);
+        return result;
+    }
 
     /**
      * The GPWS functions that speak from a set of readings: only ACTIVE ones, so an inhibited function (one by one or
@@ -136,9 +170,9 @@ public final class CalloutEngine {
     public void reset() {
         pending.clear();
         current = null;
-        active.clear();
-        announced.clear();
-        nextRepeat.clear();
+        forgetAlerts();
+        markSaidAt.clear();
+        lowAltitude = false;
         armedMarks.clear();
         heightKnown = false;
         armedMinimums = -1;
@@ -182,23 +216,41 @@ public final class CalloutEngine {
         if (sample.testing()) {
             // The self-test drives every function to WARNING: nothing of it is a real alert.
             testing = true;
-            active.clear();
-            announced.clear();
-            nextRepeat.clear();
+            forgetAlerts();
             pending.removeIf(item -> item.channel() != null);
         } else {
             if (testing) {
                 testing = false;
                 enqueue(Callout.GPWS_TEST_OK, Callout.GPWS_TEST_OK.rank(), now, null);
             }
-            active.clear();
-            for (AlertChannel channel : sample.active()) if (VOICES.containsKey(channel)) active.add(channel);
-            announced.retainAll(active);
-            nextRepeat.keySet().retainAll(active);
-            pending.removeIf(item -> item.channel() != null && !active.contains(item.channel()));
+            takeAlerts(now, sample);
         }
+        lowAltitude = sample.lowAltitude();
+        if (lowAltitude) pending.removeIf(item -> item.rank() == CalloutRank.ALTITUDE);
         if (sample.agl().isPresent()) takeHeight(now, sample.agl().getAsDouble(), settings);
         takeSystems(now, sample.systemAlerts(), settings);
+    }
+
+    private void takeAlerts(long now, Sample sample) {
+        for (AlertChannel channel : VOICES.keySet()) {
+            boolean was = active.contains(channel);
+            boolean is = sample.active().contains(channel);
+            if (was && !is) clearedAt.put(channel, now);
+            if (!was && is && now - clearedAt.getOrDefault(channel, now) >= QUIET_TICKS) said.remove(channel);
+            if (is) active.add(channel); else active.remove(channel);
+        }
+        warnings.clear();
+        warnings.addAll(sample.warnings());
+        if (!active.contains(AlertChannel.PULL_UP)) pullUpAnnounced = false;
+        pending.removeIf(item -> item.channel() != null && !active.contains(item.channel()));
+    }
+
+    private void forgetAlerts() {
+        active.clear();
+        warnings.clear();
+        said.clear();
+        clearedAt.clear();
+        pullUpAnnounced = false;
     }
 
     private void takeHeight(long now, double agl, CalloutSettings settings) {
@@ -217,9 +269,12 @@ public final class CalloutEngine {
                 if (lowest == null || mark < lowest) lowest = mark;
             }
         }
-        if (lowest != null && !minimums) {
+        if (lowest != null && !minimums && !lowAltitude) {
             pending.removeIf(item -> item.rank() == CalloutRank.ALTITUDE);
-            Callout.altitude(lowest).ifPresent(callout -> enqueue(callout, CalloutRank.ALTITUDE, now, null));
+            Callout.altitude(lowest)
+                    .filter(callout -> !markSaidAt.containsKey(callout)
+                            || now - markSaidAt.get(callout) >= MARK_QUIET_TICKS)
+                    .ifPresent(callout -> enqueue(callout, CalloutRank.ALTITUDE, now, null));
         }
     }
 
@@ -264,16 +319,21 @@ public final class CalloutEngine {
     private void announceAlerts(long now, Conditions conditions) {
         for (AlertChannel channel : ALERT_ORDER) {
             if (!active.contains(channel) || !speaks(channel, conditions)) continue;
-            AlertVoice voice = VOICES.get(channel);
-            CalloutRank rank = voice.entry().rank();
-            if (announced.add(channel)) {
-                enqueue(voice.entry(), rank, now, channel);
-                if (voice.interval() > 0) nextRepeat.put(channel, now + voice.interval());
-            } else if (voice.interval() > 0 && now >= nextRepeat.getOrDefault(channel, Long.MAX_VALUE)) {
-                enqueue(voice.repeat(), rank, now, channel);
-                nextRepeat.put(channel, now + voice.interval());
+            Callout callout = VOICES.get(channel);
+            if (channel == AlertChannel.PULL_UP) {
+                // Imminent danger keeps calling for as long as it holds.
+                if (pullUpAnnounced && now < nextPullUp) continue;
+                pullUpAnnounced = true;
+                nextPullUp = now + PULL_UP_REPEAT_TICKS;
+            } else if (level(channel) <= said.getOrDefault(channel, 0)) {
+                continue;
             }
+            enqueue(callout, callout.rank(), now, channel);
         }
+    }
+
+    private int level(AlertChannel channel) {
+        return warnings.contains(channel) ? WARNING_LEVEL : CAUTION_LEVEL;
     }
 
     /** Whether an alert may speak now: its group is on and the panel silence does not cover it. */
@@ -313,11 +373,20 @@ public final class CalloutEngine {
         if (current != null) {
             if (!best.rank().preempts(current.rank())) return;
             actions.add(new Stop(current.callout()));
+            // Cut short, so not heard: it is owed again once the voice is free.
+            if (current.channel() != null) said.put(current.channel(), current.saidBefore());
         }
         pending.remove(best);
         boolean custom = best.rank() == CalloutRank.CUSTOM;
+        int saidBefore = 0;
+        if (best.channel() != null) {
+            saidBefore = said.getOrDefault(best.channel(), 0);
+            said.merge(best.channel(), level(best.channel()), Math::max);
+        } else if (best.rank() == CalloutRank.ALTITUDE) {
+            markSaidAt.put(best.callout(), now);
+        }
         current = new Playing(best.callout(), best.rank(), now + CalloutDurations.ticks(best.callout()),
-                best.channel(), custom);
+                best.channel(), custom, saidBefore);
         actions.add(new Play(best.callout(), custom));
     }
 

@@ -18,7 +18,8 @@ import java.util.List;
 public record AvionicsComputerScreenPayload(BlockPos position, String state, String alert, String sensitivity,
                                             String phase, String network, List<SensorLine> sensors,
                                             List<FunctionLine> functions, List<SystemLine> systems,
-                                            List<FunctionLine> systemAlerts) implements CustomPacketPayload {
+                                            List<FunctionLine> systemAlerts, boolean lowAltitude)
+        implements CustomPacketPayload {
     public static final Type<AvionicsComputerScreenPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             AeronauticsFlyByInstruments.MOD_ID, "avionics_computer_screen"));
     public static final StreamCodec<ByteBuf, AvionicsComputerScreenPayload> STREAM_CODEC = StreamCodec.of(
@@ -41,7 +42,7 @@ public record AvionicsComputerScreenPayload(BlockPos position, String state, Str
     public AvionicsComputerScreenPayload(BlockPos position, String state, String alert, String sensitivity,
                                          String phase, String network, List<SensorLine> sensors,
                                          List<FunctionLine> functions) {
-        this(position, state, alert, sensitivity, phase, network, sensors, functions, List.of(), List.of());
+        this(position, state, alert, sensitivity, phase, network, sensors, functions, List.of(), List.of(), false);
     }
 
     public AvionicsComputerScreenPayload {
@@ -91,6 +92,7 @@ public record AvionicsComputerScreenPayload(BlockPos position, String state, Str
             ByteBufCodecs.STRING_UTF8.encode(buf, line.severity());
             ByteBufCodecs.STRING_UTF8.encode(buf, line.reason());
         }
+        buf.writeBoolean(p.lowAltitude);
     }
 
     private static AvionicsComputerScreenPayload decode(ByteBuf buf) {
@@ -128,7 +130,7 @@ public record AvionicsComputerScreenPayload(BlockPos position, String state, Str
                     ByteBufCodecs.STRING_UTF8.decode(buf)));
         }
         return new AvionicsComputerScreenPayload(position, state, alert, sensitivity, phase, network, sensors,
-                functions, systems, systemAlerts);
+                functions, systems, systemAlerts, buf.readBoolean());
     }
 
     @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }

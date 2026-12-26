@@ -37,7 +37,8 @@ class PanelPayloadTest {
     @Test void avionicsComputerScreenRoundTripsSensorsAndFunctions() {
         var p=new AvionicsComputerScreenPayload(BlockPos.ZERO,"caution","terrain","normal","cruise","connected",
                 java.util.List.of(new AvionicsComputerScreenPayload.SensorLine("radar_altimeter","primary","ok",14.25,"")),
-                java.util.List.of(new AvionicsComputerScreenPayload.FunctionLine("terrain","active","caution","")));
+                java.util.List.of(new AvionicsComputerScreenPayload.FunctionLine("terrain","active","caution","")),
+                java.util.List.of(), java.util.List.of(), true);
         var buffer=Unpooled.buffer();
         try { AvionicsComputerScreenPayload.STREAM_CODEC.encode(buffer,p);
             assertEquals(p,AvionicsComputerScreenPayload.STREAM_CODEC.decode(buffer)); assertEquals(0,buffer.readableBytes());

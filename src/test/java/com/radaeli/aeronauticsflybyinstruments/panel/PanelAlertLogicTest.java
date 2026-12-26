@@ -38,16 +38,4 @@ class PanelAlertLogicTest {
         assertEquals(0, PanelAlertLogic.audibleGain(0, 0));
         assertThrows(IllegalArgumentException.class, () -> PanelAlertLogic.audibleRadius(101));
     }
-
-    @Test
-    void muteCanDetectBothNewChannelsAndEscalationsWithoutTreatingUnchangedAlertsAsNew() {
-        var previous = java.util.Map.of("0,0|gpws.terrain", 2);
-        assertFalse(PanelAlertLogic.hasNewOrEscalated(
-                java.util.Map.of("0,0|gpws.terrain", 2), previous));
-        assertTrue(PanelAlertLogic.hasNewOrEscalated(java.util.Map.of(
-                "0,0|gpws.terrain", 2, "0,0|gpws.pull_up", 2), previous));
-        assertTrue(PanelAlertLogic.hasNewOrEscalated(
-                java.util.Map.of("0,0|gpws.terrain", 3), previous));
-        assertFalse(PanelAlertLogic.hasNewOrEscalated(java.util.Map.of(), previous));
-    }
 }

@@ -8,7 +8,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** Screen request: {@code refresh}, {@code test}, {@code sensitivity} (cycle) or {@code inhibit} (toggle a function). */
+/**
+ * Screen request: {@code refresh}, {@code test}, {@code sensitivity} (cycle), {@code inhibit} (toggle a function) or
+ * {@code low_altitude} (toggle the mode).
+ */
 public record AvionicsComputerControlPayload(BlockPos position, String action, String value)
         implements CustomPacketPayload {
     public static final Type<AvionicsComputerControlPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(

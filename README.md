@@ -34,7 +34,7 @@ Everything is wired with physical **Avionics Wire**, works on moving ships and r
 
 <p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-fly-by-instruments/main/docs/gallery/media-kit/controls.png" alt="Panel controls: Toggle Switch, Pushbutton, Dial Knob" width="1600"></p>
 
-- **What it does:** **Toggle Switch** sends a Redstone Link signal (optionally inverted) or inhibits a GPWS function · **Pushbutton** silences the panel, runs the GPWS self-test, steps or clears the FMS destination, flips Navigation Display and EICAS pages or sends a Redstone Link pulse · **Dial Knob** sends an analog Redstone Link signal or sets the GPWS sensitivity, minimums, selected altitude or map scale.
+- **What it does:** **Toggle Switch** sends a Redstone Link signal (optionally inverted), inhibits a GPWS function or turns on low altitude mode · **Pushbutton** silences the panel, runs the GPWS self-test, steps or clears the FMS destination, flips Navigation Display and EICAS pages or sends a Redstone Link pulse · **Dial Knob** sends an analog Redstone Link signal or sets the GPWS sensitivity, minimums, selected altitude or map scale.
 - **Hooks up to:** Redstone Links, the panel's own instruments and CC:Tweaked.
 - **Good to know:** scroll while aiming at a Dial Knob to turn it either way.
 

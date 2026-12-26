@@ -27,6 +27,7 @@ mantém a cor mesmo apagada.
 | Systems warning / caution | Algum alerta Systems (Overstress, probes) em warning / caution ou acima | Vermelho / Âmbar |
 | Grupo ou probe Systems | `system:overstress`, `system:low_fluid`, `system:low_energy`, `system:low_items` ou o nome de um System Probe da rede | Âmbar; vermelho em warning |
 | GPWS e Systems | Qualquer alerta dos dois (`all_warning`, `all_caution`) | Vermelho / Âmbar |
+| Voo baixo (`low_altitude`, só lâmpada) | O [modo voo baixo](avionics-computer.md#modo-voo-baixo) do computador está ligado | Âmbar |
 | Lua | Estado comandado por `setLampState` via CC:Tweaked (sólido, pisca lento ou rápido, brilho 0–15) | Definida via Lua (vermelho ou âmbar) |
 
 O buzzer escolhe a quem responde: GPWS (padrão), Systems ou ambos, em atenção
@@ -37,8 +38,10 @@ atenção.
 - **Clique direito numa lâmpada apagada** ou num buzzer em silêncio: abre a
   configuração do módulo. As escolhas aplicam na hora, sem Salvar.
 - **Clique direito numa lâmpada acesa ou num buzzer tocando:** reconhece o alerta,
-  como uma Master Warning: silencia os buzzers do painel. Alerta novo ou
-  escalada reativa o som.
+  como uma Master Warning: silencia os buzzers do painel. O silêncio segura
+  enquanto os alertas vão e voltam: o som só retorna depois de 10 s sem nenhum
+  alerta, com um alerta GPWS mais grave que os ouvidos nesse intervalo (um
+  `WARNING` depois de só `CAUTION`), ou com um alerta Systems novo ou mais grave.
 - **Wrench + scroll sobre o módulo:** troca a indicação no mundo (Alerta GPWS ↔
   Atenção GPWS ↔ Systems warning ↔ Systems caution ↔ Redstone Link ↔ Lua) ou, no buzzer, o volume em passos de 10%. Um rótulo ao lado da
   mira mostra a indicação atual e a próxima. Função específica e GPWS INOP ficam
@@ -62,14 +65,14 @@ Os três funcionam em qualquer face da mesa e em painéis unidos.
 
 | Módulo | Ação ao acionar | Modos |
 | --- | --- | --- |
-| **Toggle Switch** (`switch`) | Alterna ON ↔ OFF | **Redstone Link** (15 ligado, 0 desligado; pode ser invertido), **Inibir GPWS** (uma função, como `too_low`, ou `all`, no Avionics Computer da rede da mesa), **Lua** (só estado e evento) |
+| **Toggle Switch** (`switch`) | Alterna ON ↔ OFF | **Redstone Link** (15 ligado, 0 desligado; pode ser invertido), **Inibir GPWS** (uma função, como `too_low`, ou `all`, no Avionics Computer da rede da mesa), **Voo baixo** (ligado = [modo voo baixo](avionics-computer.md#modo-voo-baixo)), **Lua** (só estado e evento) |
 | **Pushbutton** (`button`) | Pressiona e volta sozinho | **Silenciar painel** (padrão), **Autoteste GPWS** (ou teste do painel sem computador), **FMS: próximo waypoint**, **FMS: limpar destino**, **Pulso de Redstone Link** (5–40 ticks), **Lua** |
 | **Dial Knob** (`dial`) | Avança um passo (volta a 0 depois do último); scroll mirando nele gira nos dois sentidos | **Redstone Link analógico** (valor do passo, 2–15 passos), **Sensibilidade GPWS** (0 LOW, 1 NORMAL, 2 HIGH), **Minimums** (16 posições, 0–75 blocos, 5 por clique, lido pelos [Aural Warning Modules](#aural-warning-module) do painel que seguem um dial), **Lua** |
 
 - O Redstone Link usa o mesmo par de itens de frequência do Create que os
   sensores; o transmissor some da rede quando o módulo é removido, trocado de
   modo ou a mesa é descarregada.
-- Inibir GPWS e Sensibilidade agem no Avionics Computer ligado à mesa (por fio,
+- Inibir GPWS, Voo baixo e Sensibilidade agem no Avionics Computer ligado à mesa (por fio,
   Table Holder ou acoplado). Sem computador, a ação não faz nada; o Autoteste
   testa só o painel.
 - Os eventos e leituras Lua estão em [CC:Tweaked](#cctweaked)
@@ -484,9 +487,11 @@ com os padrões):
   menor posição de bloco e depois para o módulo mais acima/à esquerda. Módulos
   com volume 0 ficam fora. A tela mostra `falando` ou `em espera`.
 - **Silêncio do painel** (Pushbutton, lâmpada acesa, Lua) cala os alertas GPWS
-  repetidos no módulo que fala, mas não o PULL UP (veja
+  no módulo que fala, mas não o PULL UP (veja
   `calloutSilenceMutesPullUp` em [configuration.md](configuration.md)). Altura,
-  minimums e chime continuam. Um alerta novo tira o silêncio, como no buzzer.
+  minimums e chime continuam. O silêncio acaba como o do buzzer (ver
+  [Indicações](#indicações)): 10 s sem alertas, um alerta GPWS mais grave ou um
+  alerta Systems novo.
 - O botão **Testar voz** fala "MINIMUMS" só neste módulo, fora da fila.
 - Modelo por montagem, como o Attitude Indicator: na mesa de chão, uma caixa de
   latão em pé com a grade voltada para o piloto; na parede e no teto, a mesma
@@ -552,8 +557,8 @@ consistente com o grid e a orientação da base.
 | `getSlot(column, row)` | Estado da célula e, se ocupada, descrição do módulo |
 | `canFit(column, row, width, height)` | Se o footprint cabe e está livre |
 | `configureModule(column, row, channel, threshold)` | Configura uma lâmpada para sinais de teste locais (compatibilidade Lua) |
-| `getAvailableChannels()` | Lista `gpws.any` e os sete canais do GPWS |
-| `setIndication(column, row, indication)` | Escolhe a indicação: `warning`, `caution`, `inop`, `redstone_link`, `lua` ou `function:<canal>` (buzzer: `caution` ou `warning`) |
+| `getAvailableChannels()` | Lista `gpws.any`, os sete canais do GPWS e `mode.low_altitude` |
+| `setIndication(column, row, indication)` | Escolhe a indicação: `warning`, `caution`, `inop`, `redstone_link`, `lua`, `function:<canal>` ou `low_altitude` (buzzer: `caution` ou `warning`) |
 | `getIndications(moduleType)` | Indicações oferecidas para `lamp` ou `buzzer`, incluindo `probe:<nome>` dos System Probes da rede |
 | `setLampState(column, row, lit [, color [, blink [, intensity]]])` | Controla uma lâmpada em modo `lua`: cor (`amber`/`red`), pisca (`solid`/`slow`/`fast`) e brilho (`0..15`). Lança erro se a lâmpada não estiver em modo `lua` |
 | `clearLampState(column, row)` | Desliga a lâmpada em modo `lua` e restaura o estado inicial |

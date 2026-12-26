@@ -27,6 +27,7 @@ import java.util.Optional;
  *   <li>{@code probe:<label>}: the System Probes with that label; red at WARNING.</li>
  *   <li>{@code alt_alert}: the altitude alert of the panel's Altimeter Modules (amber): blinks while approaching the
  *       selected altitude, steady after leaving it. A caution-level advisory, not GPWS; lamps only.</li>
+ *   <li>{@code low_altitude}: low altitude mode is on (amber, steady). An indication, not an alert; lamps only.</li>
  * </ul>
  * Buzzers choose GPWS, systems or all, each for every alert or only red ones.
  */
@@ -45,6 +46,12 @@ public final class LampIndication {
     public static final String SYSTEM = "system:";
     public static final String PROBE = "probe:";
     public static final String ALT_ALERT = "alt_alert";
+    public static final String LOW_ALTITUDE = "low_altitude";
+    /**
+     * Cable signal of the Avionics Computer, on while low altitude mode is. Outside the {@code gpws.} channels, so
+     * buzzers, voices and "any" lamps never follow it.
+     */
+    public static final String LOW_ALTITUDE_CHANNEL = "mode.low_altitude";
     /** Alert channel the table derives from its Altimeter Modules: severity 1 approaching (blinks), 2 deviation. */
     public static final String ALT_ALERT_CHANNEL = "alt_alert";
     /** Alert channel the table derives from GPWS and systems together. */
@@ -70,6 +77,7 @@ public final class LampIndication {
                 if (channel.equals(SystemAlertChannel.ANY)) yield red ? SYSTEM_WARNING : SYSTEM_CAUTION;
                 if (channel.equals(ALL_CHANNEL)) yield red ? ALL_WARNING : ALL_CAUTION;
                 if (channel.equals(ALT_ALERT_CHANNEL)) yield ALT_ALERT;
+                if (channel.equals(LOW_ALTITUDE_CHANNEL)) yield LOW_ALTITUDE;
                 if (channel.startsWith(SystemAlertChannel.PROBE_PREFIX)) {
                     yield PROBE + channel.substring(SystemAlertChannel.PROBE_PREFIX.length());
                 }
@@ -122,6 +130,7 @@ public final class LampIndication {
             if (validProbe(PROBE + label) && !result.contains(PROBE + label)) result.add(PROBE + label);
         }
         result.add(ALT_ALERT);
+        result.add(LOW_ALTITUDE);
         result.add(ALL_WARNING);
         result.add(ALL_CAUTION);
         result.add(REDSTONE_LINK);
@@ -174,6 +183,7 @@ public final class LampIndication {
         if (indication.equals(CAUTION)) return Optional.of(new Fields("gpws", "gpws.any", 2));
         if (indication.equals(INOP)) return Optional.of(new Fields("gpws", "gpws.sensor_fail", 1));
         if (indication.equals(ALT_ALERT)) return Optional.of(new Fields("gpws", ALT_ALERT_CHANNEL, 1));
+        if (indication.equals(LOW_ALTITUDE)) return Optional.of(new Fields("gpws", LOW_ALTITUDE_CHANNEL, 2));
         if (indication.equals(REDSTONE_LINK)) {
             return Optional.of(new Fields(SOURCE_REDSTONE_LINK, "gpws.any", 2));
         }

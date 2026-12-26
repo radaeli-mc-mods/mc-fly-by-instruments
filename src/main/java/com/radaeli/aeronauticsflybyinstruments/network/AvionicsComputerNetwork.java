@@ -79,7 +79,8 @@ public final class AvionicsComputerNetwork {
         }
         return new AvionicsComputerScreenPayload(position.immutable(), status.level().id(), status.channelId(),
                 lower(computer.configuration().sensitivity()), lower(evaluation.phase()),
-                lower(computer.latestSample().networkStatus()), sensors, functions, systems, systemAlerts);
+                lower(computer.latestSample().networkStatus()), sensors, functions, systems, systemAlerts,
+                computer.configuration().lowAltitude());
     }
 
     private static void apply(AvionicsComputerBlockEntity computer, String action, String value) {
@@ -97,6 +98,7 @@ public final class AvionicsComputerNetwork {
                     }
                 }
             }
+            case "low_altitude" -> computer.setLowAltitude(!computer.configuration().lowAltitude());
             case "system_inhibit" -> {
                 SystemAlertChannel.byId(value).ifPresent(channel ->
                         computer.setSystemInhibited(channel, !computer.systemInhibited(channel)));

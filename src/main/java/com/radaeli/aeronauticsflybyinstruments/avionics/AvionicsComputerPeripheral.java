@@ -76,6 +76,10 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
                 .orElse(false);
     }
 
+    /** Low altitude mode: DON'T SINK, TOO LOW, BANK ANGLE and the altitude callouts stay quiet while it is on. */
+    @LuaFunction(mainThread = true)
+    public boolean setLowAltitude(boolean enabled) { return computer.setLowAltitude(enabled); }
+
     @LuaFunction(mainThread = true)
     public Object getInhibited(Optional<String> function) throws LuaException {
         if (function.isEmpty()) {
@@ -240,7 +244,7 @@ public final class AvionicsComputerPeripheral implements IPeripheral, Peripheral
         List<String> systems = computer.systemInhibitedChannels().stream()
                 .map(com.radaeli.aeronauticsflybyinstruments.systems.SystemAlertChannel::id).sorted().toList();
         return Map.of("sensitivity", lower(computer.configuration().sensitivity()), "inhibited", inhibited,
-                "systemInhibited", systems);
+                "systemInhibited", systems, "lowAltitude", computer.configuration().lowAltitude());
     }
 
     private void publish(String event, Object snapshot) {

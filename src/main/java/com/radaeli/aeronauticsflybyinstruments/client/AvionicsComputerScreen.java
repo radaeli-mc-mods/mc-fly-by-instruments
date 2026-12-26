@@ -1,5 +1,6 @@
 package com.radaeli.aeronauticsflybyinstruments.client;
 
+import com.radaeli.aeronauticsflybyinstruments.avionics.GpwsConfiguration;
 import com.radaeli.aeronauticsflybyinstruments.network.AvionicsComputerControlPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.AvionicsComputerScreenPayload;
 import net.minecraft.core.BlockPos;
@@ -62,15 +63,26 @@ public final class AvionicsComputerScreen extends HudScreen {
         }
 
         panel.section(tr(KEY + "functions"));
+        panel.row(tr(KEY + "low_altitude"), tr(KEY + (payload.lowAltitude() ? "low_altitude.on" : "low_altitude.off")),
+                payload.lowAltitude() ? HudPanel.palette().warning() : HudPanel.palette().mutedText(),
+                () -> send("low_altitude", ""));
+        panel.tooltip(tr(KEY + "low_altitude_tooltip"));
         for (var function : payload.functions()) {
-            boolean inop = function.id().equals("sensor_fail");
-            panel.row(tr(KEY + "function." + function.id()), functionValue(function), functionColor(function),
-                    inop ? null : () -> send("inhibit", function.id()));
+            // GPWS INOP cannot be inhibited, and low altitude mode holds its own functions until it is turned off.
+            boolean byMode = payload.lowAltitude() && lowAltitudeHolds(function.id());
+            boolean fixed = function.id().equals("sensor_fail") || byMode;
+            panel.row(tr(KEY + "function." + function.id()),
+                    byMode ? tr(KEY + "low_altitude.holds") : functionValue(function), functionColor(function),
+                    fixed ? null : () -> send("inhibit", function.id()));
         }
         buildSystems(panel);
         panel.buttons(List.of(tr(KEY + "sensitivity_button"), tr(KEY + "test")),
                 List.of(() -> send("sensitivity", ""), () -> send("test", "")));
         return panel;
+    }
+
+    static boolean lowAltitudeHolds(String function) {
+        return GpwsConfiguration.LOW_ALTITUDE_INHIBITS.stream().anyMatch(channel -> channel.id().equals(function));
     }
 
     /** Systems sources by name, then the systems alerts; clicking an alert group inhibits it. */
