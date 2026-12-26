@@ -243,6 +243,112 @@ class NetworkDiscoveryTest {
         assertEquals("system_probe", fromComputer.devices().getFirst().type());
     }
 
+    /** Computer (origin) wired to one face of {@code relay}; a second wire leaves another face for an altimeter. */
+    private static FakeAccess relayBetween(BlockPos relay, BlockPos altimeter) {
+        var world = new FakeAccess();
+        BlockPos atOrigin = new BlockPos(1, 0, 0), in = relay.west(), out = relay.above(), atAltimeter = altimeter.west();
+        world.connector(atOrigin, ORIGIN, in);
+        world.connector(in, relay, atOrigin);
+        world.connector(out, relay, atAltimeter);
+        world.connector(atAltimeter, altimeter, out);
+        world.endpoint(ORIGIN, "avionics_computer");
+        world.endpoint(altimeter, "radar_altimeter");
+        return world;
+    }
+
+    private static java.util.Set<String> types(NetworkSnapshot snapshot) {
+        return snapshot.devices().stream().map(NetworkDevice::type).collect(java.util.stream.Collectors.toSet());
+    }
+
+    @Test
+    void aDeviceRelaysBetweenTheConnectorsOnItsFaces() {
+        BlockPos scanner = new BlockPos(10, 0, 0), altimeter = new BlockPos(20, 0, 0);
+        var world = relayBetween(scanner, altimeter);
+        world.endpoint(scanner, "terrain_scanner");
+
+        var fromComputer = NetworkDiscovery.discover(ORIGIN, world, 64);
+        assertEquals(NetworkStatus.CONNECTED, fromComputer.status());
+        assertEquals(java.util.Set.of("terrain_scanner", "radar_altimeter"), types(fromComputer));
+        assertEquals(2, fromComputer.wireCount());
+        assertEquals(java.util.Set.of("terrain_scanner", "avionics_computer"),
+                types(NetworkDiscovery.discover(altimeter, world, 64)));
+        assertEquals(3, NetworkDiscovery.discoverFromConnector(scanner.above(), world, 64).endpointCount());
+    }
+
+    @Test
+    void aPlainBlockRelaysBetweenItsConnectorsWithoutBeingADevice() {
+        BlockPos stone = new BlockPos(10, 0, 0), altimeter = new BlockPos(20, 0, 0);
+        var world = relayBetween(stone, altimeter);
+
+        var snapshot = NetworkDiscovery.discover(ORIGIN, world, 64);
+
+        assertEquals(NetworkStatus.CONNECTED, snapshot.status());
+        assertEquals(1, snapshot.endpointCount());
+        assertEquals(java.util.Set.of("radar_altimeter"), types(snapshot));
+    }
+
+    @Test
+    void removingTheSecondConnectorOfARelaySplitsTheNetwork() {
+        BlockPos scanner = new BlockPos(10, 0, 0), altimeter = new BlockPos(20, 0, 0);
+        var world = relayBetween(scanner, altimeter);
+        world.endpoint(scanner, "terrain_scanner");
+        world.connectors.remove(scanner.above());
+        world.connector(altimeter.west(), altimeter);
+
+        assertEquals(java.util.Set.of("terrain_scanner"), types(NetworkDiscovery.discover(ORIGIN, world, 64)));
+        assertTrue(NetworkDiscovery.discover(altimeter, world, 64).devices().isEmpty());
+    }
+
+    @Test
+    void aRingThroughTwoRelaysIsVisitedOnce() {
+        var world = new FakeAccess();
+        BlockPos sensor = new BlockPos(10, 0, 0);
+        BlockPos a = new BlockPos(1, 0, 0), b = new BlockPos(0, 1, 0), c = sensor.west(), d = sensor.above();
+        world.connector(a, ORIGIN, c);
+        world.connector(c, sensor, a);
+        world.connector(b, ORIGIN, d);
+        world.connector(d, sensor, b);
+        world.endpoint(ORIGIN, "avionics_computer");
+        world.endpoint(sensor, "radar_altimeter");
+
+        var snapshot = NetworkDiscovery.discover(ORIGIN, world, 64);
+
+        assertEquals(NetworkStatus.CONNECTED, snapshot.status());
+        assertEquals(1, snapshot.endpointCount());
+        assertEquals(2, snapshot.wireCount());
+    }
+
+    @Test
+    void anUnloadedNeighbourOfARelayingBlockMakesTheNetworkIncomplete() {
+        BlockPos scanner = new BlockPos(10, 0, 0);
+        var world = relayBetween(scanner, new BlockPos(20, 0, 0));
+        world.endpoint(scanner, "terrain_scanner");
+        world.unloaded.add(scanner.east());
+        world.throwWhenQueryingUnloaded = true;
+
+        var snapshot = NetworkDiscovery.discover(ORIGIN, world, 64);
+
+        assertEquals(NetworkStatus.INCOMPLETE, snapshot.status());
+        assertTrue(snapshot.devices().isEmpty());
+    }
+
+    @Test
+    void aTableDockedOnARelayingComputerCarriesTheNetworkOn() {
+        var world = new FakeAccess();
+        BlockPos computer = new BlockPos(10, 0, 0), table = computer.above(), sensor = new BlockPos(20, 0, 0);
+        world.connector(new BlockPos(1, 0, 0), ORIGIN, computer.west());
+        world.connector(computer.west(), computer, new BlockPos(1, 0, 0));
+        world.connector(table.east(), table, sensor.west());
+        world.connector(sensor.west(), sensor, table.east());
+        world.endpoint(computer, "avionics_computer");
+        world.endpoint(table, "modular_table");
+        world.endpoint(sensor, "radar_altimeter");
+        world.dock(table, computer);
+
+        assertEquals(java.util.Set.of("avionics_computer", "modular_table", "radar_altimeter"),
+                types(NetworkDiscovery.discover(ORIGIN, world, 64)));
+    }
+
     private static final class FakeAccess implements NetworkAccess {
         private final Map<BlockPos, WireConnectorView> connectors = new HashMap<>();
         private final Set<BlockPos> unloaded = new HashSet<>();

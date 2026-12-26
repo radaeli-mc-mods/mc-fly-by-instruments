@@ -1,0 +1,98 @@
+package com.radaeli.aeronauticsflybyinstruments.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
+import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot;
+import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
+import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+/** Every block relays the network: cables on different faces of one block are the same network. */
+@GameTestHolder("aeronautics_fly_by_instruments")
+@PrefixGameTestTemplate(false)
+public final class NetworkRelayGameTests {
+    /** Computer, wired into the west face of {@code relay}; from its top a second wire reaches a Radar Altimeter. */
+    private static void relay(GameTestHelper h, BlockState relayState, int devicesSeen) {
+        var level = h.getLevel();
+        var player = player(h);
+        BlockPos computer = h.absolutePos(new BlockPos(0, 2, 3));
+        BlockPos relay = h.absolutePos(new BlockPos(3, 2, 3));
+        BlockPos altimeter = h.absolutePos(new BlockPos(6, 2, 3));
+        level.setBlockAndUpdate(computer, ModBlocks.AVIONICS_COMPUTER.get().defaultBlockState());
+        level.setBlockAndUpdate(relay, relayState);
+        level.setBlockAndUpdate(altimeter, ModBlocks.RADAR_ALTIMETER.get().defaultBlockState());
+        BlockPos atComputer = connector(h, computer, Direction.EAST);
+        BlockPos in = connector(h, relay, Direction.WEST);
+        BlockPos out = connector(h, relay, Direction.UP);
+        BlockPos atAltimeter = connector(h, altimeter, Direction.UP);
+        wire(h, player, atComputer, in);
+        wire(h, player, out, atAltimeter);
+        h.runAfterDelay(3, () -> {
+            var fromComputer = AvionicsNetworkManager.snapshot(level, computer);
+            h.assertTrue(sees(fromComputer, "radar_altimeter"), "the computer sees past the relay: " + fromComputer);
+            h.assertTrue(fromComputer.endpointCount() == devicesSeen, "devices: " + fromComputer);
+            h.assertTrue(sees(AvionicsNetworkManager.snapshot(level, altimeter), "avionics_computer"),
+                    "and the altimeter sees the computer");
+            // Breaking the second connector splits the branch off again.
+            level.destroyBlock(out, false);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(!sees(AvionicsNetworkManager.snapshot(level, computer), "radar_altimeter"), "split");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTerrainScannerRelaysBetweenItsFaces(GameTestHelper h) {
+        relay(h, ModBlocks.TERRAIN_SCANNER.get().defaultBlockState(), 2);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlainBlockRelaysBetweenItsConnectors(GameTestHelper h) {
+        relay(h, Blocks.STONE.defaultBlockState(), 1);
+    }
+
+    private static boolean sees(NetworkSnapshot snapshot, String type) {
+        return snapshot.devices().stream().anyMatch(device -> device.type().equals(type));
+    }
+
+    private static BlockPos connector(GameTestHelper h, BlockPos host, Direction face) {
+        BlockPos pos = host.relative(face);
+        h.getLevel().setBlockAndUpdate(pos, ModBlocks.WIRE_CONNECTOR.get().defaultBlockState()
+                .setValue(WireNodeBlock.FACING, face));
+        return pos;
+    }
+
+    private static void wire(GameTestHelper h, FakePlayer player, BlockPos from, BlockPos to) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.AVIONICS_WIRE.get(), 16));
+        for (BlockPos end : new BlockPos[]{from, to}) {
+            var hit = new BlockHitResult(Vec3.atCenterOf(end), Direction.UP, end, false);
+            var result = player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(),
+                    InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(result.consumesAction(), "wire click accepted at " + end);
+        }
+    }
+
+    private static FakePlayer player(GameTestHelper h) {
+        var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "relay-test"));
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(h.absolutePos(new BlockPos(3, 3, 5)).getCenter());
+        return player;
+    }
+}

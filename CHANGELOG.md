@@ -17,6 +17,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Changed GPWS voice callouts to speak once per alert instead of every few seconds. An alert is spoken again only if it gets worse or comes back after 10 seconds; PULL UP still repeats, and altitude callouts are not repeated within 30 seconds.
 - Changed **Silence** on a panel to hold while alerts come and go: sound returns after 10 seconds without alerts, for a more serious GPWS alert or for a new Systems alert.
+- Changed every block to relay the avionics network: Wire Connectors on different faces of the same device, Table Holder or plain block are now one network, so a cable can reach one face and carry on from another. In existing worlds, separate cable runs that meet on one block become one network.
 
 ### Fixed
 
