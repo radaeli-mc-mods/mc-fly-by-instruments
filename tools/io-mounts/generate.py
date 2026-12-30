@@ -257,6 +257,14 @@ add('minecraft:sculk_sensor', top)
 add('minecraft:calibrated_sculk_sensor', top)
 add('minecraft:hopper', top)
 
+
+def table_holder():
+    """This mod's holder, not in the jars: flat under the foot, beside the foot (its lower half) and never on the ball
+    joint, so the port stays clear of a tilted panel."""
+    return {f'facing={up}': ' '.join('x' if f == up else '0' if f == OPPOSITE[up] else '0' + OPPOSITE[up][0]
+                                     for f in FACES) for up in sorted(FACES)}
+
+
 # Parts that a renderer always draws and the port can stand on, per state.
 def gauge_heads(head):
     """The dial heads Create's GaugeRenderer puts on the sides of a gauge (authored facing east)."""
@@ -835,6 +843,7 @@ def main():
     parser.add_argument('--report', action='store_true', help='print one line per block and state')
     args = parser.parse_args()
     values = build(Assets(args.jar))
+    values['aeronautics_fly_by_instruments:table_holder'] = {'states': table_holder()}
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     lines = ['{', '  "values": {']

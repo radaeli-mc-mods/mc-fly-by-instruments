@@ -5,7 +5,7 @@ Base: checkout local 0.4.3, Minecraft 1.21.1 / NeoForge, consultado em 19/11/202
 Os recursos foram conferidos na documentação, nos registros e em trechos do código; esta pesquisa não incluiu uma sessão de gameplay nem uma verificação da versão disponível para download.
 
 Este é um planejamento interno de gravação, não uma página pública do mod.
-**Formato definido:** gameplay com textos curtos na tela, sem narração. Os textos estão em português. Sons do jogo e música podem acompanhar a edição; a sequência visual deve continuar compreensível com o vídeo no mudo.
+**Formato definido:** gameplay com textos curtos na tela, sem narração. Os textos na tela e a postagem são em **inglês**, para alcançar o público global do Create (decisão de 29/12/2026). Os roteiros abaixo ainda trazem os textos em português: traduza cada um antes de gravar. Sons do jogo e música podem acompanhar a edição; a sequência visual deve continuar compreensível com o vídeo no mudo.
 
 ## 1. A ideia que une a série
 
@@ -56,6 +56,8 @@ Os três primeiros formam uma primeira leva pequena e variada. Ela mostra ação
 As durações são propostas de edição. Ajuste a manobra e o ritmo para que a reação real do equipamento apareça com clareza. Cada linha da tabela representa um momento de edição; quando houver mais de um plano, o texto pode permanecer durante a troca de câmera.
 
 ### Vídeo 1 — O aviso chegou antes da montanha
+
+> Substituído por [Short 1 — PULL UP na neblina](shorts/01-pull-up.md), que usa a voz e o mapa de terreno da 0.6.
 
 **20 segundos.** Gancho: uma situação de perigo que o jogador reconhece imediatamente.
 
