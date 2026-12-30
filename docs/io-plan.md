@@ -1,6 +1,6 @@
-# I/O Port e I/O Manager: plano técnico (v0.6.0-beta.6 em diante)
+# I/O Port e I/O Manager: plano técnico (v0.6.0-beta.7 em diante)
 
-**Estado:** aprovado com ajustes (2026-12-26). A parte da `v0.6.0-beta.6` está implementada e passa nos testes;
+**Estado:** aprovado com ajustes (2026-12-26). A primeira parte da `v0.6.0-beta.7` está implementada e passa nos testes;
 falta a validação em jogo. Base: o `System Probe`, a rede de cabos
 (com o relay entre faces do PR #24, limitado aos blocos do mod) e o [plano do autopilot](autopilot-plan.md).
 
@@ -16,8 +16,8 @@ portas, suas labels e valores numa tela só.
 | Peça | `I/O Port` (`io_port`, "Terminal I/O"), ela mesma é o conector do cabo, como o System Probe |
 | Central | `I/O Manager` (`io_manager`, "Gerenciador I/O"), endpoint com tela |
 | Leitura | catálogo feito à mão, bloco a bloco; nada de despejar NBT |
-| `v0.6.0-beta.6` | porta, Manager, labels, catálogo de leitura inteiro, saída em **redstone**, CC, Gauge/EICAS, Display Link, Ponder |
-| `v0.6.0-beta.7` | saída por Redstone Link e **comando direto**: todas as interações do bloco, por qualquer face (§6.2 e §6.3) |
+| `v0.6.0-beta.7` (implementado) | porta, Manager, labels, catálogo de leitura inteiro, saída em **redstone**, CC, Gauge/EICAS, Display Link, Ponder |
+| `v0.6.0-beta.7` (a fazer) | saída por Redstone Link e **comando direto**: todas as interações do bloco, por qualquer face (§6.2 e §6.3) |
 | Encaixe | a peça afunda até a superfície do bloco, por uma tabela medida por face |
 | Autopilot | a porta substitui o `Control Servo` (§10) |
 
@@ -370,8 +370,8 @@ Swivel Bearing é o comandado; o físico pode atrasar.
 
 | Versão | Entrega |
 | :--- | :--- |
-| `v0.6.0-beta.6` | Porta e Manager com receitas e lang `en_us`/`pt_br`; encaixe `depth`/`shift`; todo o catálogo de leitura; labels; saída 0–15, liga e pulso em redstone, por tela e CC; portas como fonte do Gauge e do EICAS (`io:<label>`); Display Link; Ponder; documentação e testes. |
-| `v0.6.0-beta.7` | Saída por Redstone Link e comando direto, com os mixins do §6.3. Junto com o que a beta.7 já previa (shaders e configuração). |
+| `v0.6.0-beta.7` (implementado) | Porta e Manager com receitas e lang `en_us`/`pt_br`; encaixe `depth`/`shift`; todo o catálogo de leitura; labels; saída 0–15, liga e pulso em redstone, por tela e CC; portas como fonte do Gauge e do EICAS (`io:<label>`); Display Link; Ponder; documentação e testes. |
+| `v0.6.0-beta.7` (a fazer) | Saída por Redstone Link e comando direto, com os mixins do §6.3. Junto com o que a beta.7 já previa (shaders e configuração). |
 | `v0.7` | Autopilot sobre as portas. |
 
 **Riscos:** modelo deslocado para fora da célula pode iluminar errado ou colidir de forma estranha em sublevel (o Sable

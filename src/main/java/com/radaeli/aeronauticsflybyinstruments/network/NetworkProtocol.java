@@ -18,7 +18,7 @@ public final class NetworkProtocol {
      * and the ND Terrain button action (0.6.0-beta.5).
      * 12: the EICAS screens: readings, layout, editor, edit result and action payloads (0.6.0-beta.6).
      * 13: low altitude mode on the Avionics Computer screen and the Toggle Switch (0.6.0-beta.6).
-     * 14: I/O Port and I/O Manager screens (0.6.0-beta.6).
+     * 14: I/O Port and I/O Manager screens (0.6.0-beta.7).
      */
     public static final String VERSION = "14";
 
