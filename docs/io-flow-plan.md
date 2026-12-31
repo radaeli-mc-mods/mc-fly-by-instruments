@@ -1,7 +1,7 @@
 # Plano: fluxos no I/O Manager (editor de nodes)
 
-> **Status:** plano de 2026-12-30. F0 em andamento: [mockup](mockups/io-flow/README.md) pronto, aguardando sua aprovação. Nenhum
-> Java. Alvo da primeira entrega:
+> **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
+> dele são a especificação da F2. Próxima: F1, na R-UI Lib. Nenhum Java ainda. Alvo da primeira entrega:
 > `v0.6.0-beta.8`, com a R-UI Lib `0.16.0`.
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
@@ -48,7 +48,7 @@ gatilhos, mesa, comandos diretos, textos, organização e autopilot (F10–F17).
 | 14 | Textos | **aparecem já; o tradutor de cada caso vem em fase própria** | S |
 | 15 | Bloco da porta trocado | pinos antigos ficam como "ausentes"; nada é apagado | R |
 | 16 | Porta fora da rede | node ausente, dá para apontar para outra porta e religar o que for igual | R |
-| 17 | Node aberto e compacto | aberto mostra tudo; compacto, só o que está ligado | R |
+| 17 | Node aberto e compacto | aberto mostra as leituras principais e as ligadas, com "+ N leituras" para o resto; compacto, só o que está ligado (revisto no mockup) | S |
 | 18 | Escolher a porta | nome, bloco e labels, com destaque no mundo | R |
 | 19 | Renomear | permitido no editor (muda a decisão de 2026-12-26) | R |
 | 20 | Porta nova na rede | aparece na paleta, não na tela | R |
@@ -329,7 +329,7 @@ os maiores nos dois sentidos.
 **Regras de leitura, sem exceção:** entra pela esquerda, sai pela direita, execução sempre na primeira linha, dado sempre
 abaixo dela, o valor atual ao lado do pino.
 
-Forma **e** cor dizem o tipo, para não depender só de cor. As cores finais propostas são as do
+Forma **e** cor dizem o tipo, para não depender só de cor. As cores aprovadas são as do
 [mockup](mockups/io-flow/README.md), que trocou estas porque execução, opção e texto se confundiam:
 
 | Tipo | Forma | Fio | Primeira proposta |

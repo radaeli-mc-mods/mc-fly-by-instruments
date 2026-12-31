@@ -736,7 +736,7 @@ filete e os rebites da esquerda para a direita, a 3 ticks por quadro. Fonte em
 [`blockbench/creative-section-banner`](../blockbench/creative-section-banner/README.md). Código em
 `CreativeTabSections` (ordem e seções), `CreativeTabSectionLayout` (grade) e `CreativeTabBanners` (desenho).
 
-### 12.2 Editor de fluxos (proposta de 2026-12-31, aguarda aprovação do mockup)
+### 12.2 Editor de fluxos (decisão de 2026-12-31)
 
 Vale **só** para a tela de fluxos do I/O Manager. Referência: [mockup](mockups/io-flow/README.md), com as medidas. Tudo o que não
 está aqui segue a §12.
