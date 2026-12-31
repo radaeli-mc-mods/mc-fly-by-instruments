@@ -736,6 +736,23 @@ filete e os rebites da esquerda para a direita, a 3 ticks por quadro. Fonte em
 [`blockbench/creative-section-banner`](../blockbench/creative-section-banner/README.md). Código em
 `CreativeTabSections` (ordem e seções), `CreativeTabSectionLayout` (grade) e `CreativeTabBanners` (desenho).
 
+### 12.2 Editor de fluxos (proposta de 2026-12-31, aguarda aprovação do mockup)
+
+Vale **só** para a tela de fluxos do I/O Manager. Referência: [mockup](mockups/io-flow/README.md), com as medidas. Tudo o que não
+está aqui segue a §12.
+
+**Exceções à §12:** botões **Aplicar** e **Descartar**; um ícone de 9×9 por categoria de node; uma cor por tipo de fio.
+
+- **Leitura:** entra pela esquerda, sai pela direita; execução no cabeçalho, dado abaixo; o valor atual ao lado do pino.
+- **Tipo do pino é forma e cor:** execução seta `#F6EDD8`, número círculo `#4F8FE0`, Sim/Não losango `#D67B5B`, opção hexágono
+  `#A9D66B`, texto quadrado `#E7A6D8`. Cheio quando ligado, vazio quando livre.
+- **Erro e aviso nunca são só cor:** fio pontilhado, node tracejado, `⚠` com texto.
+- **Node aberto** mostra as leituras principais e as ligadas; "+ N leituras" abre o resto. **Compacto**, só as ligadas.
+- **Rascunho** tem rodapé listrado e valor `—`: o que ainda não roda não mostra número.
+- **Auto-organizar** nunca deixa um node no caminho de um fio de execução: ele pareceria ligado.
+- **Roda do mouse** é zoom. Um stepper dentro do node só responde à roda se o node estiver selecionado.
+- **Zoom** só em degraus de pixel inteiro.
+
 ## 13. Fontes
 
 - Jars locais: `create-1.21.1-6.0.10.jar` e

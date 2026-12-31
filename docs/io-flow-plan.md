@@ -1,6 +1,7 @@
 # Plano: fluxos no I/O Manager (editor de nodes)
 
-> **Status:** plano de 2026-12-30, aguardando sua aprovação. Nada implementado. Alvo da primeira entrega:
+> **Status:** plano de 2026-12-30. F0 em andamento: [mockup](mockups/io-flow/README.md) pronto, aguardando sua aprovação. Nenhum
+> Java. Alvo da primeira entrega:
 > `v0.6.0-beta.8`, com a R-UI Lib `0.16.0`.
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
@@ -328,9 +329,10 @@ os maiores nos dois sentidos.
 **Regras de leitura, sem exceção:** entra pela esquerda, sai pela direita, execução sempre na primeira linha, dado sempre
 abaixo dela, o valor atual ao lado do pino.
 
-Forma **e** cor dizem o tipo, para não depender só de cor:
+Forma **e** cor dizem o tipo, para não depender só de cor. As cores finais propostas são as do
+[mockup](mockups/io-flow/README.md), que trocou estas porque execução, opção e texto se confundiam:
 
-| Tipo | Forma | Fio | Cor proposta (final no mockup) |
+| Tipo | Forma | Fio | Primeira proposta |
 | :--- | :--- | :--- | :--- |
 | Execução | seta | grosso | latão `#F7CB6C` |
 | Número | círculo | fino | gema azul, clareada para o fundo escuro |

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup do editor de fluxos</title>
+<meta name="claude:search" content="Mockup clicável do editor de fluxos do I/O Manager, no estilo do n8n, para um mod de Minecraft. A pessoa liga sensores e portas com fios sobre uma grade, aplica o fluxo e vê os valores rodando numa aeronave simulada. Tela escura de ferro e latão com fonte pixelada.">
+<style>
+@font-face{font-family:Px;src:url(data:font/woff2;base64,@@FONT@@)}
+@font-face{font-family:Px;src:url(data:font/woff2;base64,@@FONTX@@);unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{color-scheme:dark;--exec:#F6EDD8;--num:#4F8FE0;--bool:#D67B5B;--opt:#A9D66B;--text:#E7A6D8;
+--ink:#F6EDD8;--mut:#B6AEA1;--dim:#868480;--brass:#CEA05A;--shade:#9E6947;--lit:#F7CB6C;--err:#E5534B;--panel:#262628;--card:#353535;--edge:#464647}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#141416;color:var(--ink)}
+body{display:flex;flex-direction:column;font:14px/1.3 system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+/* faixa do mockup: não faz parte da tela do jogo */
+#bar{display:flex;gap:6px 14px;align-items:center;padding:5px 12px;background:#e9e4d8;color:#262628;overflow-x:auto;flex:none;white-space:nowrap}
+#bar label{display:flex;gap:6px;align-items:center}#bar b{font-weight:650}
+#bar select,#bar button{height:30px;border:1px solid #9b937f;background:#fff;border-radius:4px;padding:0 8px;cursor:pointer}
+#bar>*{flex:none}#bar .sp{flex:1}
+#sim{position:fixed;z-index:9;right:12px;top:46px;width:300px;max-height:calc(100% - 60px);overflow:auto;background:#e9e4d8;color:#262628;padding:12px;border-radius:4px;box-shadow:0 6px 24px #0009;display:grid;gap:8px}
+#sim[hidden]{display:none}#sim label{display:grid;grid-template-columns:1fr auto;gap:2px 8px}#sim input[type=range]{grid-column:1/-1;width:100%;accent-color:#724731}
+#sim label.c{grid-template-columns:auto 1fr;align-items:center}#sim p{margin:0;font-size:13px;color:#5c5648}
+/* tela do jogo */
+#game{flex:1;position:relative;overflow:hidden;background:#141416}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;font:13px/11px Px,monospace;display:flex;flex-direction:column;border:1px solid var(--shade);background:var(--panel);user-select:none;-webkit-user-select:none}
+#stage button{background:#3B3B3C;border:1px solid var(--shade);height:15px;padding:0 6px;cursor:pointer;line-height:11px;white-space:nowrap}
+#stage button:hover:not(:disabled){background:#595858;border-color:var(--brass)}#stage button:disabled{color:var(--dim);border-color:var(--edge);cursor:default}
+#stage button.pri:not(:disabled){background:var(--shade);border-color:var(--lit)}#stage button.pri:hover:not(:disabled){background:#b87c55}
+#stage button.flat{border:0;background:none;padding:0 3px}#stage button.warn{border-color:var(--err);color:#ffb3ad}
+#stage :focus-visible{outline:1px solid var(--lit);outline-offset:0}#cv:focus{outline:0!important}
+#stage input{background:#1B1B1E;border:1px solid var(--edge);height:15px;padding:0 4px;width:100%;outline:0;user-select:text;-webkit-user-select:text}#stage input:focus{border-color:var(--lit)}
+#top{display:flex;gap:4px 8px;align-items:center;padding:3px 6px;background:#353535;border-bottom:1px solid var(--shade);flex-wrap:wrap}
+#top .t{white-space:nowrap}#top .sp{flex:1}
+.sock{width:7px;height:7px;background:#E4B763;border:1px solid #1B1B1E;display:inline-block;flex:none}.sock.w{background:var(--lit)}.sock.e{background:var(--err)}.sock.o{background:none;border-color:var(--mut)}
+.tabs{display:flex}#stage .tabs button{border-color:var(--edge);background:#2B2B2B;color:var(--mut)}#stage .tabs button[aria-selected=true]{border-color:var(--brass);color:var(--ink);background:#464647}
+.mut{color:var(--mut)}.wc{color:var(--lit)}.ec{color:#ff8a82}
+#strip{padding:2px 8px;background:#724731;border-bottom:1px solid var(--shade)}#strip:empty{display:none}
+#mid{flex:1;display:flex;min-height:0;position:relative}
+.side{width:142px;flex:none;background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+#L{border-right:1px solid var(--shade)}#R{border-left:1px solid var(--shade);width:162px}
+.side.shut,#R.shut{width:15px}.side.shut>*:not(.fold){display:none!important}
+#stage .fold{border:0;background:#2B2B2B;height:15px;width:100%;color:var(--mut);text-align:left;flex:none;padding:0 4px;overflow:hidden}
+.side.shut .fold{height:100%;padding:0;text-align:center;line-height:13px}.side.shut .fold span{display:none}
+.scr{overflow-y:auto;flex:1;padding:4px 6px;scrollbar-width:thin;scrollbar-color:var(--shade) #1B1B1E}
+h3{font:inherit;color:var(--brass);margin:6px 0 2px;border-bottom:1px solid var(--edge);padding-bottom:2px}h3:first-child{margin-top:0}
+.it{display:flex;gap:5px;align-items:center;padding:1px 3px;min-height:14px;cursor:pointer;border:1px solid transparent}
+.it:hover,.it.on{background:#3B3B3C;border-color:var(--shade)}.it .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.it .s{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62px}
+.ic{width:9px;height:9px;flex:none;display:block}
+#cv{flex:1;position:relative;overflow:hidden;background:#1B1B1E;touch-action:none;cursor:default;contain:strict}
+#cv.pan{cursor:grabbing}#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world svg.w{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.wv{fill:none}.wh{fill:none;stroke:transparent;stroke-width:10;pointer-events:stroke}
+.w1{opacity:.45}.w1.used{opacity:1}.w1.draft .wv{stroke-dasharray:5 3;opacity:.9}.w1.bad .wv{stroke:var(--err)!important;stroke-dasharray:2 3}
+.w1.fire .wv.x{stroke:#fff;stroke-width:4}.w1:hover,.w1.hov,.w1.sel{opacity:1}.w1.hov .wv{stroke-width:4}
+.dim .w1{opacity:.18}
+.nd{position:absolute;background:var(--panel);border:1px solid var(--edge);box-shadow:2px 2px 0 #0006}
+.nd.sel{border-color:var(--lit);outline:1px solid var(--lit)}.nd.miss{border-style:dashed;border-color:var(--lit)}.nd.er{border-color:var(--err)}
+.nd .hd{height:25px;background:#3B3B3C;border-bottom:1px solid var(--edge);display:flex;gap:5px;align-items:center;padding:0 9px;cursor:grab}
+.nd .hd .tt{flex:1;overflow:hidden}.nd .hd .tt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:11px}.nd .hd .tt div+div{color:var(--dim)}
+.rw{height:13px;display:flex;align-items:center;padding:0 9px;gap:4px;white-space:nowrap}.rw.r{justify-content:flex-end}.rw .lb{overflow:hidden;text-overflow:ellipsis;color:var(--mut)}.rw .sp{flex:1}
+.rw .vl{color:var(--ink);text-align:right;overflow:hidden;text-overflow:ellipsis}.rw.gone .lb{text-decoration:line-through}.rw .vl.no{color:var(--dim)}.rw .vl.cl{color:var(--lit)}
+.fd{border:1px solid var(--edge);background:#1B1B1E;height:12px;line-height:10px;padding:0 3px;cursor:text;min-width:20px;text-align:center}.fd:hover{border-color:var(--brass)}
+.ar{cursor:pointer;color:var(--brass);padding:0 2px}.ar:hover{color:#fff}
+.more{height:13px;padding:0 9px;color:var(--dim);cursor:pointer;text-align:right}.more:hover{color:var(--lit)}
+.ft{height:13px;padding:0 6px;border-top:1px solid var(--edge);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--lit)}.ft.d{color:var(--mut);background:repeating-linear-gradient(135deg,#353535 0 3px,#2B2B2B 3px 6px)}.ft a{text-decoration:underline;cursor:pointer}
+.pn{position:absolute;width:15px;height:13px;display:grid;place-items:center;cursor:crosshair;z-index:2}.pn svg{width:9px;height:9px;overflow:visible}
+.pn.no{opacity:.15}.pn.ok svg{filter:drop-shadow(0 0 2px #fff)}.pn.mag svg{transform:scale(1.5)}
+.pl{position:absolute;width:11px;height:11px;border:1px solid var(--shade);background:#2B2B2B;line-height:8px;text-align:center;cursor:pointer;color:var(--brass);z-index:1}.pl:hover{background:var(--shade);color:#fff}.pl::before{content:"";position:absolute;right:10px;top:3px;width:12px;height:3px;background:var(--exec);opacity:.35}
+.far .rw,.far .ft,.far .more,.far .pn,.far .pl,.far .hd .tt div+div,.far .hd .sock,.far .nt textarea{display:none}
+.far .nd .hd{height:100%;border:0;padding:0 6px;gap:6px}.far .nd .hd .ic{width:18px;height:18px}.far .nd .hd .tt div{font-size:26px;line-height:23px;height:auto;max-height:46px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--c)}
+.fr{position:absolute;border:1px solid var(--shade);background:#CEA05A12}.fr.sel{border-color:var(--lit)}.fr .ti{position:absolute;left:-1px;top:-15px;height:15px;line-height:13px;padding:0 6px;background:#724731;max-width:100%;overflow:hidden;white-space:nowrap;cursor:grab}.far .fr .ti{font-size:39px;height:42px;line-height:40px;top:-42px}
+.far .nd .hd .tt div+div{display:none}
+.gr{position:absolute;right:0;bottom:0;width:10px;height:10px;cursor:nwse-resize;border-right:3px solid var(--shade);border-bottom:3px solid var(--shade)}
+.nt{position:absolute;background:#E0D2AE;color:#3a2b1c;padding:5px 7px;white-space:pre-wrap;cursor:grab;border:1px solid #9E6947;overflow:hidden}.nt.sel{outline:2px solid var(--lit)}
+.mid{position:absolute;display:flex;gap:2px;transform:translate(-50%,-50%);z-index:4}.mid i{font-style:normal;width:13px;height:13px;border:1px solid var(--brass);background:#2B2B2B;text-align:center;line-height:10px;cursor:pointer}.mid i:hover{background:var(--shade)}
+#laz{position:absolute;border:1px solid var(--lit);background:#F7CB6C22;display:none;pointer-events:none}
+#tools{position:absolute;left:6px;bottom:6px;display:flex;gap:3px;z-index:5}
+#mm{position:absolute;right:6px;bottom:6px;width:112px;height:70px;border:1px solid var(--shade);background:#141416ee;z-index:5;cursor:pointer}#mm[hidden]{display:none}
+#toast{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--brass);padding:4px 8px;display:flex;gap:8px;align-items:center;z-index:8;max-width:92%}#toast[hidden]{display:none}
+.pop{position:absolute;background:var(--panel);border:1px solid var(--brass);z-index:20;box-shadow:3px 3px 0 #0008}
+#pick{width:196px;padding:4px}#pick .ls{max-height:190px;overflow:auto;margin-top:3px;scrollbar-width:thin;scrollbar-color:var(--shade) #1B1B1E}
+#pick .it .s{max-width:92px}
+.menu{padding:2px;min-width:140px}.menu .it b{font-weight:400;color:var(--dim)}.menu .it.off{color:var(--dim);cursor:default}
+#tip{position:absolute;z-index:30;background:#100c0ef2;border:1px solid var(--shade);padding:3px 6px;max-width:210px;pointer-events:none}#tip[hidden]{display:none}
+#ov{position:absolute;inset:0;background:#0009;z-index:25;display:grid;place-items:center}#ov[hidden]{display:none}#ov>div{background:var(--panel);border:1px solid var(--brass);padding:9px;width:300px;max-width:94%;max-height:94%;overflow:auto}#ov p{margin:3px 0}#ov .bt{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.kv{display:flex;gap:6px;min-height:13px;align-items:center}.kv .k{color:var(--mut);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kv .vl{white-space:nowrap}
+.kv .ic{width:8px;height:8px}.kv .sc{display:flex;align-items:center;gap:1px}
+#empty{position:absolute;inset:0;display:grid;place-content:center;gap:5px;text-align:center;pointer-events:none}#empty[hidden]{display:none}#empty button{pointer-events:auto;height:19px}
+#ports{flex:1;overflow:auto;padding:8px 10px;columns:250px;column-gap:14px;background:#1B1B1E}#ports[hidden]{display:none}.pc{break-inside:avoid;border:1px solid var(--edge);background:var(--panel);padding:4px 7px;margin-bottom:8px}
+.big{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){#world.an .nd,#world.an .fr,#world.an .nt{transition:left .2s,top .2s,width .2s,height .2s}.w1{transition:opacity .15s}}
+</style></head><body>
+<div id="bar"><b>Mockup</b>
+<label>Cenário <select id="sc"></select></label>
+<label>Situação <select id="st"><option value="">normal</option><option value="other">outra pessoa editando</option><option value="net">rede incompleta</option></select></label>
+<button id="simb" aria-expanded="false">Aeronave simulada</button>
+<label>Visão <select id="cvd"><option value="">comum</option><option value="protan">protanopia</option><option value="deutan">deuteranopia</option><option value="tritan">tritanopia</option></select></label>
+<label>Escala <select id="us"><option value="">auto</option><option>1</option><option>1.5</option><option>2</option><option>3</option></select></label>
+<span id="dim"></span><span class="sp"></span><claude-comment></claude-comment><claude-share></claude-share></div>
+<div id="sim" hidden></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="f-protan" color-interpolation-filters="linearRGB"><feColorMatrix values=".152 1.053 -.205 0 0 .115 .786 .099 0 0 -.004 -.048 1.052 0 0 0 0 0 1 0"/></filter><filter id="f-deutan" color-interpolation-filters="linearRGB"><feColorMatrix values=".367 .861 -.228 0 0 .28 .673 .047 0 0 -.012 .043 .969 0 0 0 0 0 1 0"/></filter><filter id="f-tritan" color-interpolation-filters="linearRGB"><feColorMatrix values="1.256 -.077 -.179 0 0 -.078 .931 .148 0 0 .005 .691 .304 0 0 0 0 0 1 0"/></filter></svg>
+<div id="game"><div id="stage">
+<div id="top"><span class="sock" id="sock"></span><span class="t">I/O Manager</span><button class="flat mut" data-act="fname" id="fname"></button>
+<span class="tabs" role="tablist"><button role="tab" data-act="tab" data-k="flow">Fluxo</button><button role="tab" data-act="tab" data-k="ports">Portas</button></span>
+<span class="sp"></span><span id="state" class="t"></span><button data-act="onoff" id="onoff"></button><button data-act="undo" id="bu" data-tip="Desfazer (Ctrl+Z)">↶</button><button data-act="redo" id="br" data-tip="Refazer (Ctrl+Y)">↷</button><button data-act="discard" id="bd">Descartar</button><button class="pri" data-act="apply" id="ba">Aplicar</button></div>
+<div id="strip"></div>
+<div id="mid">
+<div class="side" id="L"><button class="fold" data-act="foldL" data-tip="Recolher ou abrir ( [ )"><i>‹</i> <span>Adicionar</span></button><div style="padding:4px 6px 2px"><input id="pq" placeholder="buscar…" aria-label="Buscar na paleta" autocomplete="off"></div><div class="scr" id="pal"></div></div>
+<div id="cv" tabindex="0" aria-label="Fluxo"><div id="world"><div id="frs"></div><svg class="w" id="ws"></svg><div id="nds"></div><svg class="w" id="gh"></svg></div>
+<div id="empty" hidden><div>Fluxo vazio. Comece por um exemplo<br>ou clique com o botão direito para adicionar.</div><button data-act="ex" data-k="nixie">Mostrar um tanque num Nixie</button><button data-act="ex" data-k="manete">Alavanca comanda o queimador</button><button data-act="ex" data-k="agl">Segurar a altura sobre o solo</button></div>
+<div id="laz"></div><div id="tools"></div><canvas id="mm"></canvas><div id="toast" hidden></div></div>
+<div id="ports" hidden></div>
+<div class="side" id="R"><button class="fold" data-act="foldR" data-tip="Recolher ou abrir ( ] )"><i>›</i> <span>Detalhes</span></button><div class="tabs" id="rt"></div><div class="scr" id="ins"></div></div>
+</div><div id="ov" hidden></div><div id="tip" hidden></div></div></div>
+<script>
+@@JS@@
+</script></body></html>
