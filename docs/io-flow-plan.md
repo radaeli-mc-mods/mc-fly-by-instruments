@@ -1,8 +1,8 @@
 # Plano: fluxos no I/O Manager (editor de nodes)
 
 > **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
-> dele são a especificação da F2. F1 e F2 concluídas no
-> branch `feat/node-canvas` da R-UI Lib. Próxima: F3. Alvo da primeira entrega:
+> dele são a especificação da F2. F1, F2 e F3 concluídas na
+> R-UI Lib, uma PR por fase (#9, #10 e #11), para o branch `release/v0.16`. Próxima: F4. Alvo da primeira entrega:
 > `v0.6.0-beta.8`, com a R-UI Lib `0.16.0`.
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
@@ -539,7 +539,7 @@ escalas 1–4 do jogo e 1–3 próprias. As 56 imagens dos layouts antigos (7 la
 1–3 próprias, em Forge e NeoForge, com o JEI. Confere também campos, religar e soltar fio, molduras, só leitura e o modo
 Preview do playground. Desempenho com 200 nodes fica para a F4, como previsto.
 
-**Lacuna do plano:** a anotação (7.6) não tem tarefa na lib. Proposta: entrar na F3.
+A anotação (7.6), que não tinha tarefa na lib, entrou na F3.
 
 ---
 
@@ -562,6 +562,10 @@ Preview do playground. Desempenho com 200 nodes fica para a F4, como previsto.
 
 **Pronto quando:** a cena 1 pode ser montada **só com o teclado e o buscador**, e 50 passos de desfazer e refazer voltam ao
 mesmo grafo.
+
+**Resultado (2026-12-31):** a validação monta a cena 1 só com teclas simuladas, em todas as escalas, nos dois loaders. Um
+teste desfaz e refaz cada tipo de `GraphEdit`, e outro volta e avança 50 passos sorteados. Além das tarefas: anotações,
+`Enter` entra nos pinos do node, `Ctrl` + seta vai ao node vizinho, e o `Tab` também liga a um node que já está na tela.
 
 ---
 
