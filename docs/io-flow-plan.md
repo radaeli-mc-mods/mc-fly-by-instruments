@@ -1,8 +1,8 @@
 # Plano: fluxos no I/O Manager (editor de nodes)
 
 > **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
-> dele são a especificação da F2. F1 concluída no
-> branch `feat/node-canvas` da R-UI Lib. Próxima: F2. Alvo da primeira entrega:
+> dele são a especificação da F2. F1 e F2 concluídas no
+> branch `feat/node-canvas` da R-UI Lib. Próxima: F3. Alvo da primeira entrega:
 > `v0.6.0-beta.8`, com a R-UI Lib `0.16.0`.
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
@@ -534,6 +534,12 @@ escalas 1–4 do jogo e 1–3 próprias. As 56 imagens dos layouts antigos (7 la
 | 2.14 | Página "Flow editor" no playground, com um grafo de mentira |
 
 **Pronto quando:** no playground dá para montar a cena 1 do MVP com o mouse, em qualquer escala, com o visual do mockup.
+
+**Resultado (2026-12-31):** a validação monta a cena 1 com cliques simulados, a partir da tela vazia, nas escalas 1–4 do jogo e
+1–3 próprias, em Forge e NeoForge, com o JEI. Confere também campos, religar e soltar fio, molduras, só leitura e o modo
+Preview do playground. Desempenho com 200 nodes fica para a F4, como previsto.
+
+**Lacuna do plano:** a anotação (7.6) não tem tarefa na lib. Proposta: entrar na F3.
 
 ---
 
