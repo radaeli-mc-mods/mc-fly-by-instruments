@@ -1,7 +1,8 @@
 # Plano: fluxos no I/O Manager (editor de nodes)
 
 > **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
-> dele são a especificação da F2. Próxima: F1, na R-UI Lib. Nenhum Java ainda. Alvo da primeira entrega:
+> dele são a especificação da F2. F1 concluída no
+> branch `feat/node-canvas` da R-UI Lib. Próxima: F2. Alvo da primeira entrega:
 > `v0.6.0-beta.8`, com a R-UI Lib `0.16.0`.
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
@@ -503,6 +504,10 @@ paralelo. Cada tarefa cabe num commit. Toda fase termina com build e testes verd
 
 **Pronto quando:** o playground mostra menu, popover e recorte corretos nas escalas 1–4 em Forge e NeoForge, e as telas
 antigas passam na validação sem diferença.
+
+**Resultado (2026-12-31):** 49 testes unitários e 609 verificações no cliente passam em cada loader, com o JEI, nas
+escalas 1–4 do jogo e 1–3 próprias. As 56 imagens dos layouts antigos (7 layouts, 2 temas, 4 escalas) saem idênticas às da
+0.15.0. Ficou para a F4 conferir com o mouse de verdade; em português, idem.
 
 ---
 
