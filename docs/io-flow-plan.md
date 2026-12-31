@@ -2,7 +2,7 @@
 
 > **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
 > dele são a especificação da F2. F1, F2 e F3 concluídas na
-> R-UI Lib, uma PR por fase (#9, #10 e #11), para o branch `release/v0.16`. Próxima: F4. Alvo da primeira entrega:
+> R-UI Lib, F4 pronta para a sua aprovação; uma PR por fase (#9 a #12), para o branch `release/v0.16`. Alvo da primeira entrega:
 > `v0.6.0-beta.8`, com a R-UI Lib `0.16.0`.
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
@@ -586,6 +586,15 @@ teste desfaz e refaz cada tipo de `GraphEdit`, e outro volta e avança 50 passos
 | 4.11 | PR; com o seu ok, merge, que publica a 0.16.0; anotar o id do arquivo no CurseForge |
 
 **Pronto quando:** a 0.16.0 está publicada.
+
+**Resultado (2026-12-31):** 4.1 a 4.9 feitas; faltam 4.10 (a sua aprovação no playground) e 4.11 (publicar).
+
+- 4.4: ficou como no mockup, completo ou só título e ícone. O "só ligados" é o node compacto, que é do mod (F9.5).
+- 4.5: o fio não pisca para quem ligou "Ocultar relâmpagos" no jogo.
+- 4.6: medido sem placa de vídeo, com até 72 dos 200 nodes à vista: até 20 ms por quadro. Falta sentir em um PC; no
+  playground, `#` abre esse fluxo.
+- 4.8: compilam contra a 0.16.0 este mod, Create RC, More Gyroscopes e Better Radio. Easy Pressure Curve precisa do jar
+  local do Sable e não foi compilado. Da API da 0.15.0 nada saiu.
 
 ---
 
