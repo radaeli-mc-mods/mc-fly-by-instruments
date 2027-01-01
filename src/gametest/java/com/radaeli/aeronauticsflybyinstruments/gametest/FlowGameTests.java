@@ -4,6 +4,9 @@ import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.io.IoManagerBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.io.command.CommandResult;
+import com.radaeli.aeronauticsflybyinstruments.io.axis.AxisMap;
+import com.radaeli.aeronauticsflybyinstruments.io.axis.AxisOutput;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner;
 import com.radaeli.aeronauticsflybyinstruments.io.device.Device;
 import com.radaeli.aeronauticsflybyinstruments.io.device.DeviceDirectory;
 import com.radaeli.aeronauticsflybyinstruments.io.flow.Flow;
@@ -154,6 +157,78 @@ public final class FlowGameTests {
             });
             h.runAfterDelay(22, () -> {
                 h.assertTrue(!table.isModuleActive(lamp) && table.commanded(lamp, "lit") == null, "let go, it follows its own indication");
+                h.succeed();
+            });
+        });
+    }
+
+    /** Each key of a Linked Typewriter is a reading and a command; a computer is told of variables and switches. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aKeyCountsAndComputersAreTold(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos manager = at(h, 3, 1, 3), desk = at(h, 1, 1, 1);
+        level.setBlockAndUpdate(manager, ModBlocks.IO_MANAGER.get().defaultBlockState());
+        level.setBlockAndUpdate(desk.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(desk, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("simulated", "linked_typewriter")).defaultBlockState());
+        var typewriter = (dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterBlockEntity) level.getBlockEntity(desk);
+        typewriter.getTypewriterEntries().setKey(87, dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterEntries.KeyboardEntry
+                .createFromCodec(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK), net.minecraft.world.item.ItemStack.EMPTY, 87));
+        port(h, desk.above());
+        wire(h, connector(h, manager, Direction.UP), desk.above());
+        List<String> told = new java.util.ArrayList<>();
+        h.runAfterDelay(12, () -> {
+            FlowDevice keys = device(h, manager, desk.above());
+            apply(h, manager, document(List.of(new FlowNode(1, SWITCHED, 0, 0).withDevice(keys).with(CHANNEL, "key_87").with("when", "on"),
+                    new FlowNode(2, ADD, 0, 0).with(VARIABLE, "v")), new FlowWire(1, THEN, 2, RUN)));
+            var flows = manager(h, manager).flows();
+            h.runAfterDelay(4, () -> {
+                flows.tell(new com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents.Manager() {});
+                typewriter.pressKey(87);
+            });
+            h.runAfterDelay(8, () -> {
+                h.assertTrue(Double.valueOf(1).equals(flows.variables().get("v").value()), "the key was counted: " + flows.variables());
+                flows.setVariable("v", 5.0);
+                flows.setEnabled("main", false);
+                flows.tell(new com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents.Manager() {
+                    @Override public void variableChanged(String name, Object value) { told.add(name + "=" + value); }
+                    @Override public void flowSwitched(String name, boolean enabled) { told.add(name + "=" + enabled); }
+                });
+                h.assertTrue(told.equals(List.of("Count=5.0", "Test=false")), "told once: " + told);
+                h.succeed();
+            });
+        });
+    }
+
+    /** An autopilot takes the output of a running flow, in steps finer than redstone, and gives it back. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAutopilotTakesTheOutputOfAFlowAndGivesItBack(GameTestHelper h) {
+        var level = h.getLevel();
+        Rig rig = Rig.of(h);
+        rig.fill(h, 3);
+        h.runAfterDelay(12, () -> {
+            apply(h, rig.manager, rig.copies(h));
+            var line = new AxisOutput(AxisOutput.Axis.THROTTLE, device(h, rig.manager, rig.out).ref(), "redstone",
+                    AxisOutput.Signal.LEVEL, false, 0, 0, 15);
+            var map = new AxisMap(List.of(line), new CommandOwner(CommandOwner.Kind.AUTOPILOT, new java.util.UUID(7, 7), "AP"));
+            int[] sum = {0};
+            for (int tick = 8; tick < 32; tick++) {
+                int now = tick;
+                h.runAfterDelay(tick, () -> {
+                    if (now == 8) h.assertTrue(rig.output(h).outputPower() == 3, "the flow first: " + rig.output(h).outputPower());
+                    var result = map.drive(level, DeviceDirectory.of(level, rig.manager), java.util.Map.of(AxisOutput.Axis.THROTTLE, 0.7));
+                    h.assertTrue(result.get(line).accepted(), "taken from the flow: " + result);
+                    h.assertTrue(rig.output(h).outputOwner().kind() == CommandOwner.Kind.AUTOPILOT, "and kept");
+                    if (now >= 12) sum[0] += rig.output(h).outputPower();
+                });
+            }
+            h.runAfterDelay(33, () -> {
+                h.assertTrue(Math.abs(sum[0] / 20.0 - 10.5) < 0.3, "10.5 on average: " + sum[0] / 20.0);
+                map.release(level, DeviceDirectory.of(level, rig.manager));
+            });
+            h.runAfterDelay(42, () -> {
+                h.assertTrue(rig.output(h).outputPower() == 3 && rig.output(h).outputOwner().kind() == CommandOwner.Kind.FLOW,
+                        "the flow again: " + rig.output(h).outputPower());
                 h.succeed();
             });
         });

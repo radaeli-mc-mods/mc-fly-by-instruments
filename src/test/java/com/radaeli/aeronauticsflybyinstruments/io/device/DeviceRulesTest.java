@@ -113,7 +113,8 @@ class DeviceRulesTest {
         List<String> problems = new ArrayList<>();
         for (var layer : Map.of("catalog", List.of("io.device", "io.command", "io.flow", "client."),
                 "device", List.of("io.command", "io.flow", "client."),
-                "command", List.of("io.flow", "client.")).entrySet()) {
+                "command", List.of("io.axis", "io.flow", "client."),
+                "axis", List.of("io.flow", "client.")).entrySet()) {
             Path folder = io.resolve(layer.getKey());
             if (!Files.isDirectory(folder)) continue;
             try (var files = Files.walk(folder)) {

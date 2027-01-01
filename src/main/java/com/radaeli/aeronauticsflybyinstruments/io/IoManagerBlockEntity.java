@@ -5,6 +5,7 @@ import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsEndpoint;
 import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralBinding;
+import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
 import com.radaeli.aeronauticsflybyinstruments.io.flow.FlowKeeper;
 import com.radaeli.aeronauticsflybyinstruments.network.FlowNetwork;
 import net.minecraft.core.BlockPos;
@@ -19,7 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class IoManagerBlockEntity extends BlockEntity implements AvionicsEndpoint, PartialSafeNBT {
     public static final String TYPE = "io_manager";
 
-    private final PeripheralBinding<Object> peripheral = new PeripheralBinding<>(new Object());
+    private final PeripheralBinding<PeripheralEvents.Manager> peripheral =
+            new PeripheralBinding<>(new PeripheralEvents.Manager() {});
     private final FlowKeeper flows = new FlowKeeper(this);
 
     public IoManagerBlockEntity(BlockPos pos, BlockState state) {
@@ -31,7 +33,7 @@ public final class IoManagerBlockEntity extends BlockEntity implements AvionicsE
         return TYPE;
     }
 
-    public PeripheralBinding<Object> peripheral() {
+    public PeripheralBinding<PeripheralEvents.Manager> peripheral() {
         return peripheral;
     }
 
@@ -42,6 +44,7 @@ public final class IoManagerBlockEntity extends BlockEntity implements AvionicsE
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, IoManagerBlockEntity manager) {
         manager.flows.tick();
+        manager.flows.tell(manager.peripheral.events());
         FlowNetwork.tick(manager);
     }
 

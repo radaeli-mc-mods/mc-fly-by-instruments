@@ -11,6 +11,7 @@ public final class IoText {
     private IoText() {}
 
     public static String channel(String id) {
+        if (id.startsWith(KEY_COMMAND)) return I18n.get(KEY + "command.key", key(id.substring(KEY_COMMAND.length())));
         return I18n.exists(KEY + "channel." + id) ? I18n.get(KEY + "channel." + id) : id;
     }
 

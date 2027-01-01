@@ -58,6 +58,11 @@ public final class PeripheralEvents {
         default void publishOutput() {}
     }
 
+    public interface Manager {
+        default void flowSwitched(String name, boolean enabled) {}
+        default void variableChanged(String name, Object value) {}
+    }
+
     public interface Probe {
         default void publishReading() {}
         default void publishConfiguration() {}

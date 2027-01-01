@@ -56,7 +56,7 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
     /** The port's own output, listed with the host's channels so it can carry a label and be written by it. */
     public static final String OUTPUT_CHANNEL = "output";
     private static final Set<String> TEXT_CHANNELS = Set.of("block", "item", "keys", "heat_level", "mode", "phase",
-            "text", "tyre");
+            "text", "tyre", "block_id", "item_id", "tyre_id");
     /** Long enough for every diode and block to see the signal rise. */
     private static final int EVENT_PULSE_TICKS = 4;
     private static final Logger LOGGER = LogUtils.getLogger();
