@@ -7,25 +7,25 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
-
-- Added the **Table Holder** to the blocks an I/O Port reads: how far the panel it carries is tilted, to the right and up, and the tilt limit. Reading only: the port does not move the panel yet.
-
-### Changed
-
-- Marked the **I/O Port** and the **I/O Manager** as Experimental.
-- Changed the I/O Port to tell you which block it reads when you place it. On the floor beside a lever it reads the floor, so its reading never followed the lever on gauges and the EICAS; sneak and click the side of the lever instead.
-
-## [0.6.0-beta.7] - 2026-12-30
+## [0.6.0-beta.8] - 2026-12-31
 
 ### Added
 
-- Added the craftable **I/O Port**, a small piece you place on a block to read what that block has to say (a Steering Wheel's angle, a lever's position, a Stressometer's load, and many more Create, Create Aeronautics and vanilla blocks), label each reading, and drive the block with redstone from 0 to 15 from its screen or CC:Tweaked. It sinks into blocks that are not a full cube. Labelled readings feed Gauge Modules, the EICAS, Display Links and CC:Tweaked.
-- Added the craftable **I/O Manager**, which lists every I/O Port on the cable with its labelled readings and output, searchable.
+- Added the craftable, Experimental **I/O Port**, a small piece you place on a block to read what that block has to say (a Steering Wheel's angle, a lever's position, a Stressometer's load, a Table Holder's tilt, and many more Create, Create Aeronautics and vanilla blocks), label each reading, and drive the block with redstone from 0 to 15 from its screen or CC:Tweaked. It tells you which block it reads when you place it and sinks into blocks that are not a full cube. Labelled readings feed Gauge Modules, the EICAS, Display Links and CC:Tweaked.
+- Added the craftable, Experimental **I/O Manager**, which lists every I/O Port on the cable with its labelled readings and output, searchable.
+- Added an **AGL** reference to the Altimeter Module (1x1 and 2x2): the height above the ground, straight from a Radar Altimeter on the cable, with no Attitude Reference Unit needed. Also in CC:Tweaked, as `agl` in `setAltitudeReference`.
+- Added weights to every block of the mod, so they count properly on an aircraft: sensors and the Avionics Computer weigh as much as a regular block, smaller devices half, and tables, ports, probes and wire pieces a quarter.
 
 ### Changed
 
 - Changed the mod's blocks to relay the avionics network: Wire Connectors on different faces of the same sensor, computer, table or Table Holder are now one network, so a cable can reach one face and carry on from another. Blocks from Minecraft and other mods do not relay. In existing worlds, separate cable runs that meet on one of the mod's blocks become one network.
+- Changed Wire Connectors and Wire Supports to take up to eight wires each. Up to three run side by side on a support; more are drawn as one thick cable.
+- Changed breaking a Wire Support to keep its wires: they reconnect straight between the points on either side and the spare wire drops. They still drop whole if the new span would be too long, or when you break a Wire Connector.
+- Changed the Table Holder to face you, sideways as on a wall, when you sneak while placing it, even on the floor.
+
+### Fixed
+
+- Fixed table modules not finding an Attitude Reference Unit wired to a different connector of the Avionics Computer than the table.
 
 ## [0.6.0-beta.6] - 2026-12-26
 
