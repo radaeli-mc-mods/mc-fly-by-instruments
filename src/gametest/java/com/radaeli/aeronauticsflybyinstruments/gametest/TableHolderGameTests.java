@@ -286,7 +286,7 @@ public final class TableHolderGameTests {
         fit(row);
         var player = player(h);
         var wired = wire(h, row, player);
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             for (int i = 0; i < 3; i++) {
                 var table = row.table(i);
                 var source = ModularTableBlockEntity.connectedSource(level, TablePanel.of(table));
@@ -316,7 +316,7 @@ public final class TableHolderGameTests {
 
             // Without the tables the holder is a mount with nothing on it: no device, nothing connected.
             for (var pos : row.tables) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-            h.runAfterDelay(3, () -> {
+            Later.run(h, 3, () -> {
                 h.assertTrue(!WireNetwork.hostIsDevice(level, node), "an empty holder is not a device");
                 h.assertTrue(AvionicsNetworkManager.connectorSnapshot(level, wired[0]).endpointCount() == 1,
                         "only the computer is left on the network of the empty holder");
@@ -362,7 +362,7 @@ public final class TableHolderGameTests {
             var result = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
             h.assertTrue(result.consumesAction(), "wire click accepted at " + end);
         }
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             var fromSecond = AvionicsNetworkManager.snapshot(level, table);
             h.assertTrue(fromSecond.devices().stream().anyMatch(device -> device.type().equals("avionics_computer")),
                     "the second table sees the computer: " + fromSecond);

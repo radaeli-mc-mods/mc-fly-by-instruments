@@ -185,6 +185,22 @@ class FlowRuntimeTest {
         assertEquals(10.0, host.out(PORT, "redstone"), "1 + 2 + 3 + 4");
     }
 
+    /** The loop over what a scanner sees: one question per turn, and the contacts that are not there are left out. */
+    @Test
+    void aRepeatAsksAScannerAboutEachContact() {
+        host.contacts = List.of(5.0, 9.0, 20.0);
+        host.declared.add(new FlowVariable("v", "Sum", FlowType.NUMBER, "0"));
+        host.setVariable("v", 0.0);
+        int start = host.node(ON_START), repeat = host.node(REPEAT, "count", 6), scanner = host.node(DEVICE, FlowTestHost.SCANNER);
+        int add = host.node(ADD, VARIABLE, "v");
+        host.wire(start, THEN, repeat, RUN);
+        host.wire(repeat, "index", scanner, FlowPin.INPUT + "contact");
+        host.wire(repeat, BODY, add, RUN);
+        host.wire(scanner, "contact_distance", add, "amount");
+        host.start().ticks(1);
+        assertEquals(34.0, host.variable("v").value());
+    }
+
     @Test
     void aPulseEndsByItselfAndTheBlockGoesBackToWhatTheFlowHeld() {
         int start = host.node(ON_START), hold = port("redstone", 3), pulse = host.node(PULSE, PORT, "strength", 15, "ticks", 5);

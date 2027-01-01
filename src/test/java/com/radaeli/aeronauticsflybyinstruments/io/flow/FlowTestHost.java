@@ -19,13 +19,16 @@ import java.util.UUID;
 
 /** A network of made-up devices, and a small way to write flows. */
 final class FlowTestHost implements FlowHost {
-    static final FlowDevice TANK = device(1, "system_probe"), PORT = device(2, "io_port"), SECOND = device(3, "io_port");
+    static final FlowDevice TANK = device(1, "system_probe"), PORT = device(2, "io_port"), SECOND = device(3, "io_port"),
+            SCANNER = device(4, "terrain_scanner");
 
     final Map<FlowDevice, Map<String, DeviceValue>> readings = new HashMap<>();
     final Map<String, DeviceValue> variables = new HashMap<>();
     /** What each command of each device is at, as the world would have it. */
     final Map<String, Object> outputs = new HashMap<>();
     final List<String> log = new ArrayList<>();
+    /** How far each thing the scanner sees is, the nearest first. */
+    List<Double> contacts = List.of();
     int redstone;
     int steps;
     int limit = 512;
@@ -111,6 +114,11 @@ final class FlowTestHost implements FlowHost {
 
     @Override
     public DeviceSample sample(FlowDevice device) {
+        if (device.equals(SCANNER)) return DeviceSample.of(Map.of(), inputs -> {
+            int contact = (int) Math.round(inputs.getOrDefault("contact", 1.0));
+            return Map.of("contact_distance", contact <= contacts.size() ? DeviceValue.of(contacts.get(contact - 1))
+                    : DeviceValue.none(NoReading.NO_TARGET));
+        });
         var values = readings.get(device);
         return values == null ? DeviceSample.none(NoReading.OFF_NETWORK) : DeviceSample.of(Map.copyOf(values));
     }

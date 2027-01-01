@@ -81,14 +81,14 @@ public final class SystemsGameTests {
         var node = (SystemProbeBlockEntity) level.getBlockEntity(probe);
         h.assertTrue(node.isConnector() && node.routes().size() == 1, "the wire ends on the probe");
         h.assertTrue(node.wireHost().equals(probe), "the probe hosts itself");
-        h.runAfterDelay(2, () -> {
+        Later.run(h, 2, () -> {
             var devices = AvionicsNetworkManager.snapshot(level, computer).devices();
             h.assertTrue(devices.stream().anyMatch(device -> device.type().equals(SystemProbeBlockEntity.TYPE)),
                     "the computer sees the probe: " + devices);
             h.assertTrue(AvionicsNetworkManager.snapshot(level, probe).devices().stream()
                     .anyMatch(device -> device.type().equals("avionics_computer")), "the probe sees the computer");
             h.assertTrue(player.gameMode.destroyBlock(probe), "breaks the probe");
-            h.runAfterDelay(2, () -> {
+            Later.run(h, 2, () -> {
                 var far = (WireNodeBlockEntity) level.getBlockEntity(connector);
                 h.assertTrue(far.routes().isEmpty(), "breaking the probe cuts its wire");
                 h.succeed();

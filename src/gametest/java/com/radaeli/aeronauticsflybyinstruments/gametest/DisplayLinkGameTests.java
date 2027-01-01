@@ -101,7 +101,7 @@ public final class DisplayLinkGameTests {
         h.setBlock(nixie, AllBlocks.ORANGE_NIXIE_TUBE.getDefaultState());
         configure(h, radar.east(), radar, nixie, ModDisplaySources.RADAR_ALTIMETER.get(), 1);
 
-        h.runAfterDelay(SETTLE_TICKS, () -> {
+        Later.run(h, SETTLE_TICKS, () -> {
             expect(h, sign, "AGL: 3 m");
             var tube = (NixieTubeBlockEntity) h.getBlockEntity(nixie);
             String shown = tube.getFullText().getString();
@@ -109,7 +109,7 @@ public final class DisplayLinkGameTests {
             // Raising the ground must replace the reading, not freeze it.
             platform(h, 2, Blocks.STONE);
         });
-        h.runAfterDelay(SETTLE_TICKS * 2, () -> {
+        Later.run(h, SETTLE_TICKS * 2, () -> {
             expect(h, sign, "AGL: 2 m");
             h.succeed();
         });
@@ -136,7 +136,7 @@ public final class DisplayLinkGameTests {
         for (int x = 4; x <= 6; x++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
         BlockPos advancedSign = link(h, advanced, ModDisplaySources.TERRAIN_SCANNER.get(), 0);
 
-        h.runAfterDelay(SETTLE_TICKS, () -> {
+        Later.run(h, SETTLE_TICKS, () -> {
             String first = sign(h, basicSign).getFirst();
             h.assertTrue(first.equals("OBS: 2 m"), "Basic scanner shows '" + first + "'");
             String sectors = sign(h, advancedSign).getFirst();
@@ -154,13 +154,13 @@ public final class DisplayLinkGameTests {
         place(h, computer, ModBlocks.AVIONICS_COMPUTER.get());
         BlockPos gpwsSign = link(h, computer, ModDisplaySources.GPWS_STATUS.get(), 0);
 
-        h.runAfterDelay(SETTLE_TICKS, () -> {
+        Later.run(h, SETTLE_TICKS, () -> {
             expect(h, attitudeSign, "HDG 000°", "P +00° R +00°");
             expect(h, gpwsSign, "GPWS: INOP", "SENSORS: NONE", "", "");
             // The self-test must reach the sign and leave it again.
             ((AvionicsComputerBlockEntity) h.getBlockEntity(computer)).startTest();
         });
-        h.runAfterDelay(SETTLE_TICKS + 15, () -> {
+        Later.run(h, SETTLE_TICKS + 15, () -> {
             expect(h, gpwsSign, "GPWS: TEST");
             h.succeed();
         });
@@ -178,17 +178,17 @@ public final class DisplayLinkGameTests {
                 .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
         h.setBlock(board.east().south(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
                 .setValue(CreativeMotorBlock.FACING, Direction.NORTH));
-        h.runAfterDelay(2, () -> ((CreativeMotorBlockEntity) h.getBlockEntity(board.east().south()))
+        Later.run(h, 2, () -> ((CreativeMotorBlockEntity) h.getBlockEntity(board.east().south()))
                 .getBehaviour(ScrollValueBehaviour.TYPE).setValue(64));
         configure(h, computer.north(), computer, board, ModDisplaySources.GPWS_STATUS.get(), 0);
 
-        h.runAfterDelay(SETTLE_TICKS, () -> {
+        Later.run(h, SETTLE_TICKS, () -> {
             List<String> rows = board(h, board);
             h.assertTrue(rows.equals(List.of("GPWS: INOP", "SENSORS: NONE")), "Display Board shows " + rows
                     + " at speed " + ((FlapDisplayBlockEntity) h.getBlockEntity(board)).getSpeed());
             ((AvionicsComputerBlockEntity) h.getBlockEntity(computer)).startTest();
         });
-        h.runAfterDelay(SETTLE_TICKS + 15, () -> {
+        Later.run(h, SETTLE_TICKS + 15, () -> {
             List<String> rows = board(h, board);
             h.assertTrue(rows.getFirst().equals("GPWS: TEST"), "Display Board shows " + rows);
             h.succeed();
@@ -218,13 +218,13 @@ public final class DisplayLinkGameTests {
                 new FmsModuleData(UUID.randomUUID(), List.of(waypoint), waypoint.id())), "FMS on the neighbor");
         BlockPos sign = link(h, linked, ModDisplaySources.FMS.get(), 0);
 
-        h.runAfterDelay(SETTLE_TICKS, () -> {
+        Later.run(h, SETTLE_TICKS, () -> {
             List<String> shown = sign(h, sign);
             h.assertTrue(shown.get(0).equals("DST: Base"), "Destination row shows " + shown);
             h.assertTrue(shown.get(1).matches("10[0-2] m · 1[78]\\d°"), "Course row shows " + shown);
             second.selectFmsWaypoint(0, 0, null);
         });
-        h.runAfterDelay(SETTLE_TICKS * 2, () -> {
+        Later.run(h, SETTLE_TICKS * 2, () -> {
             expect(h, sign, "NO DEST", "");
             h.succeed();
         });

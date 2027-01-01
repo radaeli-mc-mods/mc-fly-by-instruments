@@ -100,7 +100,7 @@ public final class IoGameTests {
         h.assertTrue(Boolean.TRUE.equals(port.value("powered").value()), "reads the lever on");
         h.assertTrue(port.value("redstone_out").asNumber() == 15, "and its signal: " + port.value("redstone_out"));
         level.destroyBlock(lever, false);
-        h.runAfterDelay(2, () -> {
+        Later.run(h, 2, () -> {
             h.assertTrue(level.getBlockState(at).isAir(), "the port falls with its host");
             h.succeed();
         });
@@ -129,7 +129,7 @@ public final class IoGameTests {
         port.computerDetached(7);
         h.assertTrue(port.outputPower() == 9, "its computer left: safe value");
         port.setOutputEnabled(false);
-        h.runAfterDelay(8, () -> {
+        Later.run(h, 8, () -> {
             h.assertTrue(port.outputPower() == 0 && !level.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "off");
             h.succeed();
         });
@@ -157,7 +157,7 @@ public final class IoGameTests {
             var result = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
             h.assertTrue(result.consumesAction(), "wire click accepted at " + end);
         }
-        h.runAfterDelay(2, () -> {
+        Later.run(h, 2, () -> {
             h.assertTrue(IoPortBlockEntity.networkPorts(level, first).size() == 2, "both ports on one network");
             var refused = right.setLabel("level", "beacon");
             h.assertTrue(refused.status() == IoPortBlockEntity.LabelResult.Status.DUPLICATE, "same label refused");
@@ -215,12 +215,12 @@ public final class IoGameTests {
         }
         var handle = (ThrottleLeverBlockEntity) level.getBlockEntity(lever);
         handle.setSignal(3);
-        h.runAfterDelay(15, () -> {
+        Later.run(h, 15, () -> {
             int before = handle.getState();
             assertThrottle(h, table, before);
             handle.setSignal(10);
             h.assertTrue(handle.getState() != before, "the lever moved");
-            h.runAfterDelay(15, () -> {
+            Later.run(h, 15, () -> {
                 assertThrottle(h, table, handle.getState());
                 h.succeed();
             });
@@ -247,7 +247,7 @@ public final class IoGameTests {
 
         var outcome = PanelTiltControl.request(level, TablePanel.of(table), new PanelTilt(10, -5));
         h.assertTrue(outcome.ok(), "the panel tilts with a port on the foot: " + outcome);
-        h.runAfterDelay(15, () -> {
+        Later.run(h, 15, () -> {
             h.assertTrue(level.getBlockState(at).is(ModBlocks.IO_PORT.get()), "the port stays on a tilted holder");
             h.assertTrue(port.value("tilt_x").asNumber() == 10 && port.value("tilt_y").asNumber() == -5,
                     "reads the tilt: " + port.value("tilt_x") + " " + port.value("tilt_y"));

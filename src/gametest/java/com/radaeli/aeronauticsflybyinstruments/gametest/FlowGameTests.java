@@ -126,7 +126,7 @@ public final class FlowGameTests {
         BlockPos top = connector(h, manager, Direction.UP);
         wire(h, top, connector(h, desk, Direction.NORTH));
         wire(h, top, nixie.above());
-        h.runAfterDelay(12, () -> {
+        Later.run(h, 12, () -> {
             apply(h, manager, document(List.of(new FlowNode(1, INTERVAL, 0, 0).with("ticks", 1),
                             new FlowNode(2, DEVICE, 0, 0).withDevice(module(h, manager, "flight_deck_dial")),
                             new FlowNode(3, DEVICE, 0, 0).withDevice(device(h, manager, nixie.above())),
@@ -141,12 +141,12 @@ public final class FlowGameTests {
             var dial = table.inputDataAt(0, 0).orElseThrow();
             dial.setDialValue(5);
             table.configureInputModule(0, 0, dial);
-            h.runAfterDelay(4, () -> {
+            Later.run(h, 4, () -> {
                 h.assertTrue(level.getBestNeighborSignal(nixie) == 5 && !table.isModuleActive(lamp), "at 5: " + level.getBestNeighborSignal(nixie));
                 dial.setDialValue(12);
                 table.configureInputModule(0, 0, dial);
             });
-            h.runAfterDelay(8, () -> {
+            Later.run(h, 8, () -> {
                 h.assertTrue(level.getBestNeighborSignal(nixie) == 12, "at 12: " + level.getBestNeighborSignal(nixie));
                 h.assertTrue(table.isModuleActive(lamp) && table.lampColor(lamp).name().equals("RED")
                         && table.lampRenderIntensity(lamp) == 15, "the lamp is lit, in red");
@@ -155,7 +155,7 @@ public final class FlowGameTests {
                 h.assertTrue(seen.size() == 4, "the clients are told: " + seen);
                 manager(h, manager).flows().setEnabled("main", false);
             });
-            h.runAfterDelay(22, () -> {
+            Later.run(h, 22, () -> {
                 h.assertTrue(!table.isModuleActive(lamp) && table.commanded(lamp, "lit") == null, "let go, it follows its own indication");
                 h.succeed();
             });
@@ -177,16 +177,16 @@ public final class FlowGameTests {
         port(h, desk.above());
         wire(h, connector(h, manager, Direction.UP), desk.above());
         List<String> told = new java.util.ArrayList<>();
-        h.runAfterDelay(12, () -> {
+        Later.run(h, 12, () -> {
             FlowDevice keys = device(h, manager, desk.above());
             apply(h, manager, document(List.of(new FlowNode(1, SWITCHED, 0, 0).withDevice(keys).with(CHANNEL, "key_87").with("when", "on"),
                     new FlowNode(2, ADD, 0, 0).with(VARIABLE, "v")), new FlowWire(1, THEN, 2, RUN)));
             var flows = manager(h, manager).flows();
-            h.runAfterDelay(4, () -> {
+            Later.run(h, 4, () -> {
                 flows.tell(new com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents.Manager() {});
                 typewriter.pressKey(87);
             });
-            h.runAfterDelay(8, () -> {
+            Later.run(h, 8, () -> {
                 h.assertTrue(Double.valueOf(1).equals(flows.variables().get("v").value()), "the key was counted: " + flows.variables());
                 flows.setVariable("v", 5.0);
                 flows.setEnabled("main", false);
@@ -206,7 +206,7 @@ public final class FlowGameTests {
         var level = h.getLevel();
         Rig rig = Rig.of(h);
         rig.fill(h, 3);
-        h.runAfterDelay(12, () -> {
+        Later.run(h, 12, () -> {
             apply(h, rig.manager, rig.copies(h));
             var line = new AxisOutput(AxisOutput.Axis.THROTTLE, device(h, rig.manager, rig.out).ref(), "redstone",
                     AxisOutput.Signal.LEVEL, false, 0, 0, 15);
@@ -214,7 +214,7 @@ public final class FlowGameTests {
             int[] sum = {0};
             for (int tick = 8; tick < 32; tick++) {
                 int now = tick;
-                h.runAfterDelay(tick, () -> {
+                Later.run(h, tick, () -> {
                     if (now == 8) h.assertTrue(rig.output(h).outputPower() == 3, "the flow first: " + rig.output(h).outputPower());
                     var result = map.drive(level, DeviceDirectory.of(level, rig.manager), java.util.Map.of(AxisOutput.Axis.THROTTLE, 0.7));
                     h.assertTrue(result.get(line).accepted(), "taken from the flow: " + result);
@@ -222,11 +222,11 @@ public final class FlowGameTests {
                     if (now >= 12) sum[0] += rig.output(h).outputPower();
                 });
             }
-            h.runAfterDelay(33, () -> {
+            Later.run(h, 33, () -> {
                 h.assertTrue(Math.abs(sum[0] / 20.0 - 10.5) < 0.3, "10.5 on average: " + sum[0] / 20.0);
                 map.release(level, DeviceDirectory.of(level, rig.manager));
             });
-            h.runAfterDelay(42, () -> {
+            Later.run(h, 42, () -> {
                 h.assertTrue(rig.output(h).outputPower() == 3 && rig.output(h).outputOwner().kind() == CommandOwner.Kind.FLOW,
                         "the flow again: " + rig.output(h).outputPower());
                 h.succeed();
@@ -247,7 +247,7 @@ public final class FlowGameTests {
         BlockPos top = connector(h, manager, Direction.UP);
         wire(h, top, tank.above());
         wire(h, top, nixie.above());
-        h.runAfterDelay(12, () -> {
+        Later.run(h, 12, () -> {
             var applied = apply(h, manager, document(List.of(new FlowNode(1, INTERVAL, 0, 0).with("ticks", 10),
                             new FlowNode(2, DEVICE, 0, 0).withDevice(device(h, manager, tank.above())),
                             new FlowNode(3, REMAP, 0, 0),
@@ -256,7 +256,7 @@ public final class FlowGameTests {
             h.assertTrue(applied.turnedOn().size() == 1, "the port was off and is on now: " + applied.turnedOn());
             level.getCapability(Capabilities.FluidHandler.BLOCK, tank, null)
                     .fill(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 4000), IFluidHandler.FluidAction.EXECUTE);
-            h.runAfterDelay(25, () -> {
+            Later.run(h, 25, () -> {
                 int shown = level.getBestNeighborSignal(nixie);
                 h.assertTrue(shown == 8, "4 of 8 buckets is 7.5, shown " + shown);
                 h.succeed();
@@ -269,15 +269,15 @@ public final class FlowGameTests {
         var level = h.getLevel();
         Rig rig = Rig.of(h);
         rig.fill(h, 6);
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             apply(h, rig.manager, rig.copies(h));
-            h.runAfterDelay(8, () -> {
+            Later.run(h, 8, () -> {
                 h.assertTrue(rig.output(h).outputPower() == 6, "copied: " + rig.output(h).outputPower());
                 double count = (Double) manager(h, rig.manager).flows().variables().get("v").value();
                 h.assertTrue(count == 2, "ran twice: " + count);
                 var saved = manager(h, rig.manager).saveWithFullMetadata(level.registryAccess());
                 manager(h, rig.manager).loadWithComponents(saved, level.registryAccess());
-                h.runAfterDelay(5, () -> {
+                Later.run(h, 5, () -> {
                     var flows = manager(h, rig.manager).flows();
                     h.assertTrue(flows.runningCount() == 1 && (Double) flows.variables().get("v").value() == 3, "goes on: " + flows.variables());
                     h.assertTrue(rig.output(h).outputPower() == 6, "without letting go");
@@ -285,7 +285,7 @@ public final class FlowGameTests {
                     ItemStack item = drops.getFirst();
                     h.assertTrue(item.get(ModBlocks.FLOWS.get()) != null && item.get(ModBlocks.FLOWS.get()).nodes() == 4, "in the item: " + item);
                     level.removeBlock(rig.manager, false);
-                    h.runAfterDelay(13, () -> {
+                    Later.run(h, 13, () -> {
                         h.assertTrue(rig.output(h).outputPower() == 0 && rig.output(h).outputOwner() == null, "let go without its manager");
                         level.setBlockAndUpdate(rig.manager, ModBlocks.IO_MANAGER.get().defaultBlockState());
                         manager(h, rig.manager).applyComponentsFromItemStack(item);
@@ -293,7 +293,7 @@ public final class FlowGameTests {
                         BlockPos top = connector(h, rig.manager, Direction.UP);
                         wire(h, top, rig.in);
                         wire(h, top, rig.out);
-                        h.runAfterDelay(8, () -> {
+                        Later.run(h, 8, () -> {
                             h.assertTrue(rig.output(h).outputPower() == 6, "runs again where it is placed");
                             h.assertTrue(manager(h, rig.manager).flows().history().isEmpty(), "the history stays behind");
                             h.succeed();
@@ -308,11 +308,11 @@ public final class FlowGameTests {
     public static void applyingOverARunningFlowKeepsTheOutput(GameTestHelper h) {
         Rig rig = Rig.of(h);
         rig.fill(h, 5);
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             FlowDocument document = rig.copies(h);
             apply(h, rig.manager, document);
             rig.output(h).setSafeOutput(1);
-            h.runAfterDelay(6, () -> {
+            Later.run(h, 6, () -> {
                 var flows = manager(h, rig.manager).flows();
                 Flow flow = document.flows().getFirst();
                 // The same output from a timer that will not run for a minute: only what was held keeps it.
@@ -320,7 +320,7 @@ public final class FlowGameTests {
                 apply(h, rig.manager, document.with(flow.with(slower, flow.wires())));
                 h.assertTrue(rig.output(h).outputPower() == 5, "never at the safe value");
                 h.assertTrue(flows.history().size() == 2, "two versions kept: " + flows.history().size());
-                h.runAfterDelay(20, () -> {
+                Later.run(h, 20, () -> {
                     h.assertTrue(rig.output(h).outputPower() == 5, "renewed between triggers");
                     flows.setEnabled("main", false);
                     h.assertTrue(rig.output(h).outputPower() == 1, "switched off: safe value, " + rig.output(h).outputPower());
@@ -341,18 +341,18 @@ public final class FlowGameTests {
         BlockPos other = at(h, 3, 1, 6);
         h.getLevel().setBlockAndUpdate(other, ModBlocks.IO_MANAGER.get().defaultBlockState());
         wire(h, connector(h, other, Direction.UP), rig.manager.above());
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             apply(h, rig.manager, rig.copies(h));
-            h.runAfterDelay(3, () -> {
+            Later.run(h, 3, () -> {
                 apply(h, other, document(List.of(new FlowNode(1, INTERVAL, 0, 0).with("ticks", 1),
                                 new FlowNode(2, DEVICE, 0, 0).withDevice(device(h, other, rig.out)).with("redstone", 12)),
                         new FlowWire(1, THEN, 2, RUN)));
-                h.runAfterDelay(5, () -> {
+                Later.run(h, 5, () -> {
                     h.assertTrue(rig.output(h).outputPower() == 4, "the first one keeps it: " + rig.output(h).outputPower());
                     var refused = manager(h, other).flows().running("main").result("2", "redstone");
                     h.assertTrue(refused.status() == CommandResult.Status.OWNED && refused.owner().name().equals("Test"), "and the second knows: " + refused);
                     manager(h, rig.manager).flows().setEnabled("main", false);
-                    h.runAfterDelay(2, () -> {
+                    Later.run(h, 2, () -> {
                         h.assertTrue(rig.output(h).outputPower() == 12, "until it is let go: " + rig.output(h).outputPower());
                         h.succeed();
                     });
@@ -366,15 +366,15 @@ public final class FlowGameTests {
         var level = h.getLevel();
         Rig rig = Rig.of(h);
         rig.fill(h, 7);
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             apply(h, rig.manager, rig.copies(h));
-            h.runAfterDelay(6, () -> {
+            Later.run(h, 6, () -> {
                 var blocks = List.of(rig.manager, rig.manager.above(), rig.source, rig.in, rig.out, rig.out.below());
                 var aircraft = SubLevelAssemblyHelper.assembleBlocks(level, rig.manager, blocks,
                         new BoundingBox3i(at(h, 0, 1, 0), at(h, 6, 3, 6)));
                 BlockPos inside = find(aircraft.getPlot().getBoundingBox(), level);
                 h.assertTrue(inside != null, "the manager moved");
-                h.runAfterDelay(20, () -> {
+                Later.run(h, 20, () -> {
                     BlockPos out = inside.offset(rig.out.subtract(rig.manager));
                     var port = (IoPortBlockEntity) level.getBlockEntity(out);
                     h.assertTrue(port != null && port.outputPower() == 7, "still lit in the air: " + (port == null ? null : port.outputPower()));

@@ -69,7 +69,7 @@ public final class CommandGameTests {
         port.releaseOutput();
         port.setManualOutput(9);
         h.assertTrue(port.outputPower() == 15 && port.output().manual() == 9, "the screen value is only kept");
-        h.runAfterDelay(IoOutput.MAX, () -> {
+        Later.run(h, IoOutput.MAX, () -> {
             h.assertTrue(port.outputPower() == 2 && port.outputOwner() == null, "no renewal: safe value, " + port.outputPower());
             port.takeOverOutput();
             h.assertTrue(port.outputPower() == 9, "the screen takes over with its own value");
@@ -200,7 +200,7 @@ public final class CommandGameTests {
             slot++;
         }
         int reached = at;
-        h.runAfterDelay(6, () -> {
+        Later.run(h, 6, () -> {
             checks.forEach(Runnable::run);
             if (reached < all.size()) {
                 next(h, all, reached, problems);
@@ -237,12 +237,12 @@ public final class CommandGameTests {
         var motor = (com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity) level.getBlockEntity(host);
         h.assertTrue(motor.generatedSpeed.getValue() == 256, "" + motor.generatedSpeed.getValue());
         var saved = port.saveWithoutMetadata(level.registryAccess());
-        h.runAfterDelay(14, () -> {
+        Later.run(h, 14, () -> {
             h.assertTrue(motor.generatedSpeed.getValue() == 16, "back to what it was: " + motor.generatedSpeed.getValue());
             // A world saved while the flow had it comes back the same way when nobody asks again.
             motor.generatedSpeed.setValue(256);
             port.loadWithComponents(saved, level.registryAccess());
-            h.runAfterDelay(70, () -> {
+            Later.run(h, 70, () -> {
                 h.assertTrue(motor.generatedSpeed.getValue() == 16, "after a reload: " + motor.generatedSpeed.getValue());
                 h.assertTrue(port.command(FLOW, "assemble", true).status() == CommandResult.Status.UNAVAILABLE, "no such command");
                 h.succeed();
@@ -288,21 +288,21 @@ public final class CommandGameTests {
             ports.add(port);
         }
         for (int tick = 0; tick < 40; tick++) {
-            h.runAfterDelay(tick, () -> {
+            Later.run(h, tick, () -> {
                 ports.get(0).command(FLOW, "direction", -1.0);
                 ports.get(1).command(FLOW, "add", true);
                 ports.get(2).command(FLOW, "input", 9.0);
                 ports.get(3).command(FLOW, "steer", -12.0);
             });
         }
-        h.runAfterDelay(38, () -> {
+        Later.run(h, 38, () -> {
             h.assertTrue(value(ports.get(0), "direction") == -1, "the gearshift turns: " + ports.get(0).value("direction"));
             h.assertTrue(signal(h, accumulator) > 0, "the accumulator counts up");
             h.assertTrue(signal(h, inductor) > 0, "the inductor follows its input");
             var tag = level.getBlockEntity(wheel).getUpdateTag(level.registryAccess());
             h.assertTrue(tag.toString().contains("-12"), "the wheel steers and tells the clients: " + tag);
         });
-        h.runAfterDelay(60, () -> {
+        Later.run(h, 60, () -> {
             h.assertTrue(value(ports.get(0), "direction") == 0, "let go: " + ports.get(0).value("direction"));
             h.assertTrue(DirectOverrides.get(level, wheel, "steer") == null, "the wheel listens to redstone again");
             h.succeed();
@@ -333,16 +333,16 @@ public final class CommandGameTests {
         h.assertTrue(port.command(FLOW, "link", 7.0).status() == CommandResult.Status.UNAVAILABLE, "no frequency yet");
         port.setLinkItem(0, Items.REDSTONE);
         port.setLinkItem(1, Items.DIAMOND);
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             var link = ((com.simibubi.create.foundation.blockEntity.SmartBlockEntity) level.getBlockEntity(receiver))
                     .getBehaviour(com.simibubi.create.content.redstone.link.LinkBehaviour.TYPE);
             link.setFrequency(true, new net.minecraft.world.item.ItemStack(Items.REDSTONE));
             link.setFrequency(false, new net.minecraft.world.item.ItemStack(Items.DIAMOND));
             h.assertTrue(port.command(FLOW, "link", 7.0).accepted(), "transmits");
-            h.runAfterDelay(3, () -> {
+            Later.run(h, 3, () -> {
                 var heard = (com.simibubi.create.content.redstone.link.RedstoneLinkBlockEntity) level.getBlockEntity(receiver);
                 h.assertTrue(heard.getReceivedSignal() == 7, "received " + heard.getReceivedSignal());
-                h.runAfterDelay(12, () -> {
+                Later.run(h, 12, () -> {
                     h.assertTrue(heard.getReceivedSignal() == 0, "silent once the flow lets go");
                     h.succeed();
                 });
@@ -361,11 +361,11 @@ public final class CommandGameTests {
                 .setValue(BlockStateProperties.MODE_COMPARATOR, net.minecraft.world.level.block.state.properties.ComparatorMode.SUBTRACT));
         var port = port(h, pos, Direction.EAST);
         port.setOutputEnabled(true);
-        h.runAfterDelay(4, () -> {
+        Later.run(h, 4, () -> {
             h.assertTrue(signal(h, pos) == 15, "all of the back signal: " + signal(h, pos));
             h.assertTrue("side".equals(port.redstoneCommand().name()), "" + port.redstoneCommand());
             port.setManualOutput(6);
-            h.runAfterDelay(4, () -> {
+            Later.run(h, 4, () -> {
                 h.assertTrue(signal(h, pos) == 9, "less the port's 6: " + signal(h, pos));
                 h.succeed();
             });

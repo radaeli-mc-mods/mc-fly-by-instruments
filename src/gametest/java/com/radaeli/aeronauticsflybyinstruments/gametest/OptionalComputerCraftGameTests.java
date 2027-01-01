@@ -36,7 +36,7 @@ public final class OptionalComputerCraftGameTests {
         var advanced = (TerrainScannerBlockEntity) helper.getBlockEntity(new BlockPos(3, 2, 3));
         helper.assertTrue(advanced.setOpeningAngle(60), "Scanner settings must work");
 
-        helper.runAfterDelay(20, () -> {
+        Later.run(helper, 20, () -> {
             var radar = (RadarAltimeterBlockEntity) helper.getBlockEntity(new BlockPos(1, 2, 3));
             var scanner = (TerrainScannerBlockEntity) helper.getBlockEntity(new BlockPos(2, 2, 3));
             var unit = (AttitudeReferenceUnitBlockEntity) helper.getBlockEntity(new BlockPos(5, 2, 3));
