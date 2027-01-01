@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "aeronautics_fly_by_instruments:avionics_computer", "required": false },
+    { "id": "aeronautics_fly_by_instruments:radar_altimeter", "required": false },
+    { "id": "aeronautics_fly_by_instruments:terrain_scanner", "required": false },
+    { "id": "aeronautics_fly_by_instruments:terrain_scanner_advanced", "required": false }
+  ]
+}

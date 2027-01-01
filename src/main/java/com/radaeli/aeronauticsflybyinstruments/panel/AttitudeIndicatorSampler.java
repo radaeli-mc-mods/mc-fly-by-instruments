@@ -65,14 +65,7 @@ final class AttitudeIndicatorSampler {
             if (unit && found instanceof AttitudeReferenceUnitBlockEntity aru) {
                 units.add(unitSource(aru, distance, host, now, maxAge));
             } else if (found instanceof RadarAltimeterBlockEntity radar) {
-                var reading = radar.reading();
-                altimeters.add(new AttitudeIndicatorFeed.AltimeterSource(
-                        Sable.HELPER.getContaining(radar) == host,
-                        radar.sensorAvailability().isOperating(now, maxAge),
-                        radar.sensorAvailability().operating(),
-                        fresh(reading.gameTime(), now, maxAge) && reading.status() == ReadingStatus.VALID
-                                && Double.isFinite(reading.value().orElse(Double.NaN))
-                                ? OptionalDouble.of(reading.value().orElseThrow()) : OptionalDouble.empty()));
+                altimeters.add(altimeterSource(radar, host, now, maxAge));
             } else if (velocity && found instanceof VelocitySensorBlockEntity sensor) {
                 SensorReading<Double> reading = VelocitySensorEndpoint.reading(sensor, now);
                 speeds.add(new AttitudeIndicatorFeed.SpeedSource(distance,
@@ -118,6 +111,16 @@ final class AttitudeIndicatorSampler {
         var reading = aru.reading();
         return new AttitudeIndicatorFeed.AttitudeSource(distance, Sable.HELPER.getContaining(aru) == host,
                 aru.sensorAvailability().isOperating(now, maxAge) && fresh(reading.gameTime(), now, maxAge), reading);
+    }
+
+    static AttitudeIndicatorFeed.AltimeterSource altimeterSource(RadarAltimeterBlockEntity radar, Object host, long now,
+                                                                 long maxAge) {
+        var reading = radar.reading();
+        return new AttitudeIndicatorFeed.AltimeterSource(Sable.HELPER.getContaining(radar) == host,
+                radar.sensorAvailability().isOperating(now, maxAge), radar.sensorAvailability().operating(),
+                fresh(reading.gameTime(), now, maxAge) && reading.status() == ReadingStatus.VALID
+                        && Double.isFinite(reading.value().orElse(Double.NaN))
+                        ? OptionalDouble.of(reading.value().orElseThrow()) : OptionalDouble.empty());
     }
 
     static boolean fresh(long readingTime, long now, long maxAge) {

@@ -67,6 +67,39 @@ class AltitudeModuleFeedTest {
         assertTrue(Double.isNaN(sample.altitude()));
     }
 
+    private static AttitudeIndicatorFeed.AltimeterSource radar(boolean sameVessel, boolean fresh, double height) {
+        return new AttitudeIndicatorFeed.AltimeterSource(sameVessel, fresh, true,
+                Double.isNaN(height) ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(height));
+    }
+
+    @Test
+    void aboveGroundReadsTheRadarAltimeterAlone() {
+        var agl = settings(Reference.AGL, 80);
+        var sample = AltitudeModuleFeed.resolve(true, List.of(), List.of(radar(true, true, 40), radar(true, true, 12.5),
+                radar(false, true, 3), radar(true, false, 1)), agl, SEA);
+        assertEquals(AltitudeModuleFeed.Status.OK, sample.status());
+        assertEquals(Link.OK, sample.attitude());
+        assertEquals(12.5, sample.altitude(), "the lowest usable height");
+        assertTrue(Double.isNaN(sample.verticalSpeed()) && Double.isNaN(sample.rawAltitude()));
+        var withUnit = AltitudeModuleFeed.resolve(true, List.of(flying(163.5, 4)), List.of(radar(true, true, 12.5)), agl, SEA);
+        assertEquals(12.5, withUnit.altitude());
+        assertEquals(4, withUnit.verticalSpeed());
+        assertEquals(163.5, withUnit.rawAltitude());
+    }
+
+    @Test
+    void aboveGroundTellsOutOfRangeFromNoSensor() {
+        var agl = settings(Reference.AGL, 0);
+        var high = AltitudeModuleFeed.resolve(true, List.of(), List.of(radar(true, true, Double.NaN)), agl, SEA);
+        assertEquals(AltitudeModuleFeed.Status.OK, high.status());
+        assertTrue(Double.isNaN(high.altitude()));
+        // A Reference Unit does not stand in for the missing altimeter.
+        var none = AltitudeModuleFeed.resolve(true, List.of(flying(100, 0)), List.of(), agl, SEA);
+        assertEquals(AltitudeModuleFeed.Status.NO_DATA, none.status());
+        assertEquals(Link.NONE, none.attitude());
+        assertEquals(Link.STALE, AltitudeModuleFeed.resolve(true, List.of(), List.of(radar(true, false, 5)), agl, SEA).attitude());
+    }
+
     @Test
     void theNearestUsableUnitWins() {
         var sample = AltitudeModuleFeed.resolve(true, List.of(

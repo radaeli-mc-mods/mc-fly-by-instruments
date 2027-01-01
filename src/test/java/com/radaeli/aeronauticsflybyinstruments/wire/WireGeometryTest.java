@@ -78,6 +78,13 @@ class WireGeometryTest {
                 new WireGeometry.Node(new Vec3(0, 0, 0), UP),
                 new WireGeometry.Node(new Vec3(4, 0, 0), null),
                 new WireGeometry.Node(new Vec3(4, 0, 4), UP)));
+        var sections = WireGeometry.sections(List.of(
+                new WireGeometry.Node(new Vec3(0, 0, 0), UP),
+                new WireGeometry.Node(new Vec3(4, 0, 0), null),
+                new WireGeometry.Node(new Vec3(4, 0, 4), UP)));
+        assertEquals(2, sections.size(), "one piece per span");
+        assertEquals(sections.get(0).getLast(), sections.get(1).getFirst(), "that meet at the support");
+        assertEquals(line.size() + 1, sections.get(0).size() + sections.get(1).size(), "and add up to the whole line");
         for (int i = 2; i < line.size(); i++) {
             var before = line.get(i - 1).subtract(line.get(i - 2)).normalize();
             var after = line.get(i).subtract(line.get(i - 1)).normalize();

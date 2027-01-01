@@ -105,6 +105,14 @@ class AltitudeDisplayLayoutTest {
     }
 
     @Test
+    void groundOutOfRangeShowsDashesWithoutTheRedFlag() {
+        var far = new AltitudeDisplayState(Status.OK, Double.NaN, Double.NaN, Reference.AGL, 0, Alert.OFF, Unit.BLOCKS_PER_SECOND);
+        var drawn = altimeter(far, 0, false);
+        assertEquals(0, count(drawn, AltimeterDisplayLayout.RED));
+        assertEquals(0, count(drawn, AltimeterDisplayLayout.BRASS), "no needle or bug");
+    }
+
+    @Test
     void alertLightsTheRingAndTheFlagOnlyWhenLit() {
         var calm = altimeter(state(142, 0, 150, Alert.APPROACHING, Unit.BLOCKS_PER_SECOND), 0, false);
         var lit = altimeter(state(142, 0, 150, Alert.APPROACHING, Unit.BLOCKS_PER_SECOND), 0, true);

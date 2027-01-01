@@ -22,7 +22,7 @@ public final class WireAttachPoints {
         return alongNormal(facing, CONNECTOR_MOUTH).add(socketOffset);
     }
 
-    /** Wire centre on a support lane; lanes spread across the wire, centre first then either side. */
+    /** Wire centre on a support place ({@link WireRules#slot}); they spread across the wire, centre first then either side. */
     public static Vec3 support(Direction facing, int lane, Vec3 wireDirection) {
         Vec3 point = alongNormal(facing, SUPPORT_WIRE);
         if (lane == 0) return point;

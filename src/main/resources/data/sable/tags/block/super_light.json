@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "aeronautics_fly_by_instruments:modular_table_base", "required": false },
+    { "id": "aeronautics_fly_by_instruments:copycat_modular_table", "required": false },
+    { "id": "aeronautics_fly_by_instruments:system_probe", "required": false },
+    { "id": "aeronautics_fly_by_instruments:io_port", "required": false },
+    { "id": "aeronautics_fly_by_instruments:wire_connector", "required": false },
+    { "id": "aeronautics_fly_by_instruments:wire_support", "required": false }
+  ]
+}

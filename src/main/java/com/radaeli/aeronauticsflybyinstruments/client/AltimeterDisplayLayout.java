@@ -15,10 +15,11 @@ import com.radaeli.aeronauticsflybyinstruments.client.AttitudeDisplayLayout.Clip
  *   <li>the brass needle (hundreds-of-blocks hand of a real altimeter: one turn per 100 blocks);</li>
  *   <li>the four-digit drum under the hub at 1 DP, the last digit rolling to the next one;</li>
  *   <li>the brass selected-altitude bug on the rim;</li>
- *   <li>over the hub, the reference (SEA / FLD / RAW) in small figures, replaced by an amber ALT flag while the
+ *   <li>over the hub, the reference (SEA / FLD / RAW / AGL) in small figures, replaced by an amber ALT flag while the
  *   altitude alert is lit; the rim ring turns amber with it.</li>
  * </ul>
- * No data: a red INOP flag, dashes in the drum, no needle or bug: never a frozen value.
+ * No data: a red INOP flag, dashes in the drum, no needle or bug: never a frozen value. In AGL with no ground in range
+ * the sensor is fine: the same dashes, without the flag.
  *
  * <p>{@link Frame#DETAILED} (the 2x2 module, same grid on an 8 x 8 lens, so 0.5 DP text reads there) adds one thing
  * only: the selected altitude in brass figures in a box under the drum (the bug's colour), shown even without data
@@ -68,7 +69,7 @@ final class AltimeterDisplayLayout {
         for (int n = 0; n <= 8; n += 2) c.figure(Integer.toString(n), n * 36, 16);
         if (ok) c.bug(Math.floorMod(state.selectedAltitude(), 100) * 3.6);
         if (ok && alertLit) c.ring(AMBER, DIAL - 0.5f, 1, 0, 360);
-        if (!ok) c.flag("INOP", 0, 9.75f, RED, CREAM);
+        if (state.status() != AltitudeDisplayState.Status.OK) c.flag("INOP", 0, 9.75f, RED, CREAM);
         else if (alertLit) c.flag("ALT", 0, 9.75f, AMBER, LEAD);
         else c.text(state.reference().label, 0, 9.75f, 0.5f, c.sub);
         if (ok) c.needle(floorMod(state.altitude(), 100) * 3.6);

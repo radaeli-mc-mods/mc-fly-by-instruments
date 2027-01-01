@@ -40,7 +40,9 @@ public final class AltitudeModuleData {
         /** Y minus the elevation of a field the player set ("QFE"): zero on the runway. */
         FIELD,
         /** The world Y as it is. */
-        RAW;
+        RAW,
+        /** Height above the ground, read from a Radar Altimeter instead of the Attitude Reference Unit. */
+        AGL;
 
         public String id() { return name().toLowerCase(Locale.ROOT); }
 
@@ -49,18 +51,18 @@ public final class AltitudeModuleData {
             return Optional.empty();
         }
 
-        /** The world height that reads zero in this reference. */
+        /** The world height that reads zero in this reference; sea level for {@link #AGL}, which has no fixed one. */
         public int zero(int seaLevel, int fieldElevation) {
             return switch (this) {
-                case SEA -> seaLevel;
+                case SEA, AGL -> seaLevel;
                 case FIELD -> fieldElevation;
                 case RAW -> 0;
             };
         }
 
-        /** The altitude of the world height {@code y} in this reference. */
+        /** The altitude of the world height {@code y} in this reference; {@link #AGL} does not come from it. */
         public double altitude(double y, int seaLevel, int fieldElevation) {
-            return y - zero(seaLevel, fieldElevation);
+            return this == AGL ? Double.NaN : y - zero(seaLevel, fieldElevation);
         }
     }
 

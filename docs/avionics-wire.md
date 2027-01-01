@@ -32,8 +32,8 @@ block, removed after 0.2.0. Plan and decisions: [avionics-wire-plan.md](avionics
 | Longest span between two points | 24 blocks | `wireMaxSpan` |
 | Points per wire, ends included | 32 | `wireMaxPoints` |
 | Blocks of wire per item | 8 | `wireBlocksPerItem` |
-| Wires per connector | 4 | — |
-| Wires per support | 3 (side by side) | — |
+| Wires per connector | 8 | — |
+| Wires per support | 8 (up to 3 side by side, more as one thick cable) | — |
 
 Wires may pass through blocks for now. All points of a wire must be in the same
 structure: the world, or one Aeronautics ship. A wire between a ship and the
@@ -41,8 +41,11 @@ ground is not supported.
 
 ## Removing
 
-- Breaking a connector or a support removes every wire through it and drops the
-  wire back (not in creative).
+- Breaking a connector removes every wire that ends on it and drops the wire back
+  (not in creative).
+- Breaking a support, or the block it is mounted on, keeps the wires: each is
+  joined straight between the points left and the items saved drop. When the
+  joined span would pass `wireMaxSpan`, that wire is cut and dropped whole.
 - In the Wiring View, sneak + use with a Create wrench on a wire cuts only that
   wire and returns its items to the inventory.
 - Engineer's Goggles on a node show how many wires or lanes it uses and their
@@ -83,7 +86,12 @@ visit limit, no chunk loading, `INCOMPLETE` when a far end is unloaded.
   (offsets turn with `transform`). The first connector draws the wire.
 - Removal is settled one tick later: a wire is cut only if another node still
   holds it, so assembling a ship that carries every node of a wire does not
-  cut it. Nodes that load later drop routes the other end no longer has.
+  cut it. Nodes that load later take the shorter path of a wire that lost a
+  support, and drop routes whose other end is gone.
+- Each wire stays its own route in a bundle. Only the drawing changes
+  (`WirePath.span`): where more than three wires share a span, or several run
+  between two nodes that hold more than three, one of them draws a 2×2 texel
+  cable for all.
 - The wire is a 1×1 texel tube with a shallow parabolic sag (1.5% of the
   horizontal span, at most 0.3 block, so a wire along a row of blocks stays
   within their height). Only the 1 px held by the connector's gland is straight;

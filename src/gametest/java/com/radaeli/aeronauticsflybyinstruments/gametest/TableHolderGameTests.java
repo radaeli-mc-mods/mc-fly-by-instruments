@@ -96,6 +96,54 @@ public final class TableHolderGameTests {
         row.h.assertTrue(row.table(1).setModuleVariant(2, 0, "annunciator"), "annunciator look");
     }
 
+    /** On the floor in front of the player: upright when standing, turned to the player when sneaking. */
+    @GameTest(template = "empty")
+    public static void sneakingPlacesTheHolderFacingThePlayer(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos floor = h.absolutePos(new BlockPos(3, 1, 3));
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "holder-test"));
+        player.setGameMode(GameType.CREATIVE);
+        player.setPos(Vec3.atBottomCenterOf(floor.offset(0, 1, 2)));
+        player.setYRot(Direction.NORTH.toYRot());
+        player.setXRot(40);
+        for (boolean sneaking : new boolean[]{false, true}) {
+            player.setShiftKeyDown(sneaking);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.TABLE_HOLDER.get()));
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(floor).add(0, .5, 0), Direction.UP, floor, false));
+            var placed = level.getBlockState(floor.above());
+            h.assertTrue(placed.is(ModBlocks.TABLE_HOLDER.get()), "holder placed");
+            h.assertTrue(placed.getValue(TableHolderBlock.FACING) == (sneaking ? Direction.SOUTH : Direction.UP),
+                    "sneaking " + sneaking + ": " + placed);
+            level.removeBlock(floor.above(), false);
+        }
+        player.setShiftKeyDown(false);
+        h.succeed();
+    }
+
+    /** Every block of the mod has a weight of its own on a Sable aircraft. */
+    @GameTest(template = "empty")
+    public static void everyBlockHasAWeight(GameTestHelper h) {
+        var tags = new java.util.LinkedHashMap<String, Double>();
+        tags.put("normal", 1.0);
+        tags.put("light", .5);
+        tags.put("super_light", .25);
+        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            if (!id.getNamespace().equals("aeronautics_fly_by_instruments")) continue;
+            var state = block.defaultBlockState();
+            var weights = tags.entrySet().stream().filter(tag -> state.is(net.minecraft.tags.TagKey.create(
+                    net.minecraft.core.registries.Registries.BLOCK,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sable", tag.getKey())))).toList();
+            h.assertTrue(weights.size() == 1, id + " has one weight tag: " + weights);
+            double mass = dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertyHelper
+                    .getMass(h.getLevel(), h.absolutePos(BlockPos.ZERO), state);
+            h.assertTrue(Math.abs(mass - weights.getFirst().getValue()) < 1e-6, id + " weighs " + mass);
+        }
+        h.succeed();
+    }
+
     private static void overAir(GameTestHelper h, Direction facing) {
         var row = row(h, facing, null);
         for (int i = 0; i < 3; i++) h.assertTrue(row.standing(i), "table " + i + " stands on " + facing);

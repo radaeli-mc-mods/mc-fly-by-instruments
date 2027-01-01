@@ -19,15 +19,18 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 record AltitudeDisplayState(Status status, double altitude, double verticalSpeed, Reference reference,
                             int selectedAltitude, Alert alert, Unit unit) {
     enum Status {
-        /** Valid altitude: the ARU reads VALID, DEGRADED or GROUND (altitude stays valid in all three). */
+        /**
+         * The sensor answers: the ARU reads VALID, DEGRADED or GROUND (altitude stays valid in all three). In AGL the
+         * altitude is NaN while the Radar Altimeter has no ground in range.
+         */
         OK,
         /** No reference unit, incomplete network or a stale feed. */
         NO_DATA
     }
 
-    /** Altitude reference (plan: SEA default, FIELD = "QFE", RAW = world Y). Shown as SEA / FLD / RAW. */
+    /** Altitude reference (plan: SEA default, FIELD = "QFE", RAW = world Y, AGL = Radar Altimeter). */
     enum Reference {
-        SEA("SEA"), FIELD("FLD"), RAW("RAW");
+        SEA("SEA"), FIELD("FLD"), RAW("RAW"), AGL("AGL");
 
         final String label;
 
