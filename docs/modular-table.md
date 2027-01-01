@@ -175,7 +175,10 @@ o mesmo bloco de antes; painéis já montados ficam em 0°.
   `tilted`: o modelo do bloco da mesa some e o do suporte fica só com o pé; o renderer
   da mesa desenha mesa, módulos e a junta (o copo do soquete e a flange giram com o painel em
   torno do centro da esfera, com o aro do copo nesse centro para a esfera nunca soltar; a
-  esfera fica na ponta da haste; luva e haste vão do pé à esfera), em ~0,5 s de transição suave. A colisão
+  esfera fica na ponta da haste; luva e haste vão do pé à esfera), em ~0,5 s de transição suave. O servidor
+  envia só o ângulo final; cada cliente anima a partir do que está desenhando (`TiltMotion`), no
+  `AnimationClock` da R-UI Lib, que as correções de hora do servidor não movem. Ao nivelar, o estado `tilted`
+  dura 1,5 s (`PanelTilt.SETTLE_TICKS`), para a animação terminar em todos os clientes. A colisão
   da mesa inclinada é a parte da laje inclinada dentro do próprio bloco (16 caixas).
 - **Fios:** prefira o soquete do suporte; um Wire Connector na borda da mesa fica no
   bloco vizinho e impede inclinar para esse lado.

@@ -127,7 +127,7 @@ Server options live in `config/aeronautics_fly_by_instruments-server.toml` (a co
 
 - **Minecraft:** `1.21.1`
 - **Mod Loader:** NeoForge (`21.1.236+`)
-- **Required:** **Create** (`6.0.10+`), **Create Aeronautics** (`1.3+`), **Sable** (`2.0.5+`, `<2.1.0`) and **R-UI Lib** (`0.14.1+`)
+- **Required:** **Create** (`6.0.10+`), **Create Aeronautics** (`1.3+`), **Sable** (`2.0.5+`, `<2.1.0`) and **R-UI Lib** (`0.18.0+`)
 - **Optional:** **CC:Tweaked** (`1.120.0+`) for peripherals and scripts; **PonderJS** (`1.21.1-2.4.0+`) for the Ponder tutorials
 - **Environment:** Required on both **client and server**.
 

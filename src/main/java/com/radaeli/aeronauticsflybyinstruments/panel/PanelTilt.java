@@ -47,4 +47,9 @@ public record PanelTilt(int x, int y) {
 
     /** Ticks a change of tilt takes to play out. */
     public static final int ANIMATION_TICKS = 10;
+    /**
+     * Ticks a panel levelled out stays in the tilted state, drawn by its renderer: enough for every client to play the
+     * change to its end, also one that got it late or draws few frames.
+     */
+    public static final int SETTLE_TICKS = 30;
 }

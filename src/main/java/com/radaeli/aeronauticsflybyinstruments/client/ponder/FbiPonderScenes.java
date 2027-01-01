@@ -605,7 +605,7 @@ public final class FbiPonderScenes {
     }
     /**
      * Turns the panel of {@code tables} on {@code holder} from one disc y to another in 5-degree steps (the face turns
-     * north for positive y). Each step is set already settled, so the scene does not depend on the Ponder level's clock.
+     * north for positive y). A scene draws every step at once: the clock that eases a panel in the world is paused here.
      */
     private static void tilt(SceneBuilder s, BlockPos[] tables, BlockPos holder, int from, int to) {
         if (from == 0) tilted(s, tables, holder, true);
@@ -613,10 +613,8 @@ public final class FbiPonderScenes {
         for (int y = from + step; ; y += step) {
             int angle = y;
             for (BlockPos table : tables) {
-                s.world().modifyBlockEntity(table, ModularTableBlockEntity.class, t -> {
-                    long settled = t.getLevel() == null ? 0 : t.getLevel().getGameTime() - PanelTilt.ANIMATION_TICKS;
-                    t.tiltState().set(new PanelTilt(0, angle), settled, 0, java.util.List.of(holder), t.getBlockPos());
-                });
+                s.world().modifyBlockEntity(table, ModularTableBlockEntity.class, t ->
+                        t.tiltState().set(new PanelTilt(0, angle), 0, 0, java.util.List.of(holder), t.getBlockPos()));
             }
             s.idle(2);
             if (y == to) break;

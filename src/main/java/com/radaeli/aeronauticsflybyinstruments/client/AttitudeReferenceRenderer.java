@@ -62,7 +62,7 @@ public final class AttitudeReferenceRenderer implements BlockEntityRenderer<Atti
         var up = state.getValue(AttitudeReferenceUnitBlock.UP);
         // A collinear pair has no airplane in the blockstate either.
         if (!AttitudeOrientation.valid(nose, up)) return;
-        float time = level.getGameTime() % SPIN_PERIOD_TICKS + partialTick;
+        float time = (float) (AnimationTime.ticks(level, partialTick) % SPIN_PERIOD_TICKS);
         var manager = Minecraft.getInstance().getModelManager();
         var renderer = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
         // A fixed buffer of the vanilla buffer source (as the other renderers use): RenderType.cutout() is a lazily

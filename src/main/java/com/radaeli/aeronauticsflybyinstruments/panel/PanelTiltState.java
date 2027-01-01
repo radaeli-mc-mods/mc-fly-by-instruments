@@ -14,13 +14,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The tilt one table of a panel carries (every member carries the same): the set tilt, where the last change started
- * from and when, the panel fingerprint it was set for and the holders it hangs on. All of it is saved and sent to
- * clients, so every member plays the same animation from the level clock and the frame never needs a panel lookup.
+ * The tilt one table of a panel carries (every member carries the same): the set tilt, when it was set, the panel
+ * fingerprint it was set for and the holders it hangs on. All of it is saved and sent to clients, so the frame never
+ * needs a panel lookup. Each client plays the turn itself (TiltMotion).
  */
 public final class PanelTiltState {
     private PanelTilt tilt = PanelTilt.ZERO;
-    private double fromX, fromY;
     private long changedAt;
     private long signature;
     /** The holders carrying the panel, relative to this table (Sable assembly moves the whole panel). */
@@ -36,32 +35,17 @@ public final class PanelTiltState {
         return holders.stream().map(offset -> offset.offset(self)).toList();
     }
 
-    /** Whether the tilt or its animation leaves the rest pose at {@code now}. */
-    public boolean moving(double now) {
-        return !tilt.isZero() || now - changedAt < PanelTilt.ANIMATION_TICKS && (fromX != 0 || fromY != 0);
-    }
-
-    /** The disc vector shown at {@code now} (game ticks, partial allowed). */
-    public double[] shown(double now) {
-        double t = Math.clamp((now - changedAt) / PanelTilt.ANIMATION_TICKS, 0, 1);
-        double eased = t * t * (3 - 2 * t);
-        return new double[]{fromX + (tilt.x() - fromX) * eased, fromY + (tilt.y() - fromY) * eased};
-    }
-
-    public PanelTiltFrame frame(Direction facing, BlockPos self, double now) {
-        double[] shown = shown(now);
-        return new PanelTiltFrame(facing, holders(self), shown[0], shown[1]);
+    /** The frame of the panel drawn at the disc vector {@code x}, {@code y}, on its way to the tilt. */
+    public PanelTiltFrame frame(Direction facing, BlockPos self, double x, double y) {
+        return new PanelTiltFrame(facing, holders(self), x, y);
     }
 
     public PanelTiltFrame target(Direction facing, BlockPos self) {
-        return new PanelTiltFrame(facing, holders(self), tilt.x(), tilt.y());
+        return frame(facing, self, tilt.x(), tilt.y());
     }
 
-    /** Starts a change to {@code target} at {@code now}, from wherever the panel is drawn then. */
+    /** Sets the tilt to {@code target} at the server tick {@code now}. */
     public void set(PanelTilt target, long now, long signature, List<BlockPos> holders, BlockPos self) {
-        double[] shown = shown(now);
-        fromX = shown[0];
-        fromY = shown[1];
         tilt = target;
         changedAt = now;
         this.signature = signature;
@@ -116,12 +100,10 @@ public final class PanelTiltState {
     }
 
     public void save(CompoundTag tag) {
-        if (tilt.isZero() && fromX == 0 && fromY == 0 && holders.isEmpty()) return;
+        if (tilt.isZero() && holders.isEmpty()) return;
         var entry = new CompoundTag();
         entry.putInt("X", tilt.x());
         entry.putInt("Y", tilt.y());
-        entry.putDouble("FromX", fromX);
-        entry.putDouble("FromY", fromY);
         entry.putLong("ChangedAt", changedAt);
         entry.putLong("Signature", signature);
         entry.putLongArray("Holders", holders.stream().mapToLong(BlockPos::asLong).toArray());
@@ -132,15 +114,12 @@ public final class PanelTiltState {
         collision = null;
         if (!tag.contains("Tilt", Tag.TAG_COMPOUND)) {
             tilt = PanelTilt.ZERO;
-            fromX = fromY = 0;
             changedAt = signature = 0;
             holders = List.of();
             return;
         }
         var entry = tag.getCompound("Tilt");
         tilt = new PanelTilt(entry.getInt("X"), entry.getInt("Y"));
-        fromX = entry.getDouble("FromX");
-        fromY = entry.getDouble("FromY");
         changedAt = entry.getLong("ChangedAt");
         signature = entry.getLong("Signature");
         var list = new ArrayList<BlockPos>();
