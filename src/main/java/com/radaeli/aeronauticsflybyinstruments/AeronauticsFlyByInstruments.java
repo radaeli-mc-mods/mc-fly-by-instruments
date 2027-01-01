@@ -38,6 +38,7 @@ public final class AeronauticsFlyByInstruments {
         ModBlocks.ITEMS.register(modEventBus);
         ModBlocks.BLOCK_ENTITIES.register(modEventBus);
         ModBlocks.DATA_COMPONENTS.register(modEventBus);
+        com.radaeli.aeronauticsflybyinstruments.io.device.DeviceIds.register(modEventBus);
         ModBlocks.registerAliases();
         ModCreativeTabs.TABS.register(modEventBus);
         com.radaeli.aeronauticsflybyinstruments.integration.display.ModDisplaySources.register(modEventBus);
@@ -66,6 +67,7 @@ public final class AeronauticsFlyByInstruments {
             ComputerCraftIntegration.register(modEventBus);
         }
         NeoForge.EVENT_BUS.addListener(PanelNetwork::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.io.device.DeviceDirectory::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.panel.TableInteraction::onRightClick);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             PanelClient.register(modEventBus);

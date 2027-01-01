@@ -1,9 +1,9 @@
 # Plano: fluxos no I/O Manager (editor de nodes)
 
 > **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
-> dele são a especificação da F2. F1, F2 e F3 concluídas na
-> R-UI Lib, F4 pronta para a sua aprovação; uma PR por fase (#9 a #12), para o branch `release/v0.16`. Alvo da primeira entrega:
-> `v0.6.0-beta.8`, com a R-UI Lib `0.16.0`.
+> dele são a especificação da F2. F1 a F4 concluídas na R-UI Lib, no branch `release/v0.16` (PRs #9 a #12); a PR #13, para a
+> `main`, publica a `0.16.0` e espera o seu teste. F5 pronta neste mod. Alvo da primeira entrega: `v0.6.0-beta.9`, com a
+> R-UI Lib `0.16.0` (a beta.8 saiu em 2026-12-31 com outras mudanças).
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
 > [catálogo](io-flow-catalog.md). Planos que este toca: [I/O Port](io-plan.md), [autopilot](autopilot-plan.md),
@@ -22,7 +22,7 @@ aceita e quem está no comando**, e **a hora de rodar**. O autopilot da v0.7 usa
 1. Um System Probe num tanque → **Remapear** (0–100% para 0–15) → I/O Port num Nixie Tube, a cada 10 ticks.
 2. Uma I/O Port num Throttle Lever → I/O Port num Hot Air Burner, a cada 2 ticks.
 
-**Ordem:** mockup (F0) → R-UI Lib (F1–F4) → fundação, motor e Manager no mod (F5–F8) → editor e beta.8 (F9) → lógica, tempo,
+**Ordem:** mockup (F0) → R-UI Lib (F1–F4) → fundação, motor e Manager no mod (F5–F8) → editor e beta.9 (F9) → lógica, tempo,
 gatilhos, mesa, comandos diretos, textos, organização e autopilot (F10–F17).
 
 ## 1. Decisões
@@ -40,7 +40,7 @@ gatilhos, mesa, comandos diretos, textos, organização e autopilot (F10–F17).
 | 5 | Quem manda | um dono por saída; o autopilot engajado tira do fluxo e devolve; a tela sempre retoma | R |
 | 6 | Fluxo parou | a porta volta ao valor seguro sozinha | R |
 | 7 | Salvar | **botão Aplicar, com snapshots do rascunho não salvo**; exceção à §12 do guia | S |
-| 8 | Versão | beta.8, à frente do que resta da beta.7 | R |
+| 8 | Versão | beta.9 (era beta.8, que saiu antes), à frente do que resta da beta.7 | R |
 | 9 | Sensores | **todos os atuais no MVP, com 100% do contexto de cada um** | S |
 | 10 | Controles da mesa e lâmpadas | segunda leva | R |
 | 11 | System Probe | ganha id fixo, como a porta | R |
@@ -165,8 +165,9 @@ interface DeviceAdapter {
   iguais não se confundem. Se as duas se acoplarem, a posição desempata; se ainda houver dúvida, o node pede para escolher.
 - A posição é regravada sempre que o id for único, o que cobre schematics giradas ou espelhadas.
 - **Achado:** o Create só leva os dados de um bloco num schematic de survival se ele estiver na tag `create:safe_nbt` (ou
-  implementar a interface dele). Nenhum bloco do mod está. Hoje a I/O Port perde nome, labels e id nesse caso; a F5 corrige
-  isso também.
+  implementar a interface dele). Nenhum bloco do mod estava, e a I/O Port perdia nome, labels e id. Corrigido na F5: a tag
+  cobre o Manager e os sensores; a porta e a System Probe usam a interface, porque a tag copiaria também os fios, e cortar
+  um fio copiado devolveria Avionics Wire que ninguém pagou.
 
 ### 3.4 Camada 2: comandos, dono e prazo
 
@@ -306,8 +307,8 @@ os maiores nos dois sentidos.
 └───────────────┴────────────────────────────────────────┴───────────┘
 ```
 
-- **Escala própria:** a tela usa um múltiplo inteiro de pixel escolhido pelo tamanho da janela (1080p: 2, o que dá 960×540
-  unidades), sem olhar a escala da interface do jogo. Em 4 e 1080p sobrariam só 480×270.
+- **Escala:** a tela segue a escala da interface do jogo e só diminui quando não caberiam 600×320 unidades na janela
+  (`UiScreen.guiScaleWithRoom`). A primeira versão escolhia a escala pela janela e ficou minúscula no seu teste.
 - **Paleta:** dispositivos com ponto de status; os que ainda não estão na tela vêm primeiro. Arrastar ou clicar adiciona.
 - **Painel direito:** abas **Node**, **Problemas** e **Histórico**. Clicar num problema leva ao node.
 - **Tela vazia:** três exemplos prontos para inserir ("Mostrar um tanque num Nixie", por exemplo).
@@ -445,16 +446,16 @@ estes"). Ela não conhece sensor, porta nem redstone.
 | O editor é a maior tela já feita nas duas bases | mockup aprovado antes; lib em quatro fases com demonstração no playground ao fim de cada uma |
 | Desempenho com muitos fios | desenho em lote desde a F1; meta de 200 nodes e 400 fios medida na F4 |
 | O recorte novo mexe por dentro de componentes usados por 10 projetos | sem transformação, o caminho é idêntico ao de hoje, com teste de igualdade |
-| Attachment não sobreviver à montagem do Sable | teste logo na F5; plano B: guardar id por posição no Manager e reconciliar após a montagem |
+| Attachment não sobreviver à montagem do Sable | resolvido: sobrevive na ida e na volta (game test da F5) |
 | Fluxo ruim travar servidor | limites, sem ciclos, sem laço livre |
 | Mixins da F14 quebrarem com atualização | opcionais na carga, com game test, ação indisponível em vez de travar |
-| Escopo crescer antes da beta.8 | o que não está na F9 não entra na beta.8 |
+| Escopo crescer antes da beta.9 | o que não está na F9 não entra na beta.9 |
 
 ## 9. Fases
 
 ```
 F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► (merge publica a lib 0.16.0) ─┐
- └──► F5 ─► F6 ─► F7 ─► F8 ─────────────────────────────────┴─► F9 = beta.8 ─► F10 … F17
+ └──► F5 ─► F6 ─► F7 ─► F8 ─────────────────────────────────┴─► F9 = beta.9 ─► F10 … F17
 ```
 
 F1–F4 são só na R-UI Lib; F5–F8, só no mod e só no servidor. As duas trilhas não tocam os mesmos arquivos e podem andar em
@@ -621,6 +622,19 @@ teste desfaz e refaz cada tipo de `GraphEdit`, e outro volta e avança 50 passos
 
 **Pronto quando:** um teste lista uma rede com todos os sensores e confere **cada pino** do catálogo.
 
+**Resultado (2027-01-01):** 5.1 a 5.14 feitas. `DeviceGameTests` monta a rede com os nove tipos de dispositivo e confere cada
+pino, tipo, faixa, opção e nome; o teste do catálogo da porta faz o mesmo em todos os estados de todos os blocos.
+
+- 5.13: o id sobrevive a salvar e carregar, à montagem e à desmontagem em sublevel (feitas pelas funções do Sable e do
+  Simulated, sem um Physics Assembler) e ao schematic. Duas cópias na mesma rede são separadas pela posição; se a posição
+  não bate com nenhuma, a busca responde "ambígua".
+- 5.12: porta e sonda ficaram fora da tag (§3.3).
+- 5.14: a porta e a sonda medem na hora; Radar Altimeter e scanners entregam a última varredura, com a idade no pino `age`.
+  A amostra é compartilhada entre todos os Managers do mundo no mesmo tick.
+- A carência de 40 ticks é testada na regra (`DeviceRoster`), não com um chunk descarregado de verdade.
+- Corrigido no caminho: `speed_max` do Velocity Sensor saía negativo (o sensor guarda o sentido no sinal) e o velocímetro
+  ficava sem escala; `inverted` do Throttle Lever e `moving` do Elevator Pulley estavam no catálogo e não eram lidos.
+
 ---
 
 ### F6 — Mod: comandos, dono e prazo
@@ -683,7 +697,7 @@ teste desfaz e refaz cada tipo de `GraphEdit`, e outro volta e avança 50 passos
 
 ---
 
-### F9 — Mod: editor do MVP e beta.8
+### F9 — Mod: editor do MVP e beta.9
 
 **Objetivo:** o jogador faz tudo isso pela tela.
 
@@ -705,7 +719,7 @@ teste desfaz e refaz cada tipo de `GraphEdit`, e outro volta e avança 50 passos
 | 9.14 | Textos em inglês e português |
 | 9.15 | Guia visual §12.2, `docs/io-flow.md`, `io-port.md`, README, changelog, cena de Ponder |
 | 9.16 | Roteiro em jogo por mim: as duas cenas, voo, recarregar, GUI 1–4, dois jogadores |
-| 9.17 | Seu teste, ajustes, beta.8 |
+| 9.17 | Seu teste, ajustes, beta.9 |
 
 **Pronto quando:** as duas cenas da §0 funcionam em voo depois de sair e voltar ao mundo.
 
@@ -837,7 +851,7 @@ As leis de controle, os modos e a tela dele seguem no [plano do autopilot](autop
 | Versão | Fases |
 | :--- | :--- |
 | R-UI Lib 0.16.0 | F1–F4 |
-| **v0.6.0-beta.8** | F5–F9 |
+| **v0.6.0-beta.9** | F5–F9 |
 | betas seguintes da v0.6 | F10, F11, F12, F13, na ordem; o que resta da beta.7 (shaders, tela de configuração) entra entre elas |
 | depois, ainda na v0.6 ou já na v0.7 | F14, F15, F16 |
 | v0.7 | F17 junto do Autoflight Computer |
@@ -846,7 +860,6 @@ A F14 precisa sair **antes** da F17: sem comando direto, o autopilot só alcanç
 
 ## 11. Ainda não verificado
 
-- Attachments sobrevivendo à montagem do Sable (F5.13).
 - Efeito do redstone em Portable Storage Interface e Contraption Controls (F6.9).
 - Comando de ângulo do Steering Wheel com a aeronave em voo (F14.4).
 - Desempenho do desenho dos fios (F4.6).

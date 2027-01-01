@@ -107,6 +107,14 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
         return level != null && level.hasChunkAt(hostPos()) ? level.getBlockState(hostPos()) : null;
     }
 
+    /** The host as the readers take it, or null while it is not loaded or there is no block. */
+    @Nullable
+    public IoContext hostContext() {
+        BlockState state = hostState();
+        if (state == null || state.isAir()) return null;
+        return new IoContext(level, hostPos(), state, level.getBlockEntity(hostPos()), face());
+    }
+
     /** The last sample of the host, then the port's own output. */
     public List<IoValue> values() {
         List<IoValue> result = new ArrayList<>(values);
@@ -143,12 +151,8 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
         if (level == null || level.isClientSide) return;
         sampleRequested = false;
         long now = level.getGameTime();
-        BlockPos hostPos = hostPos();
-        List<IoValue> updated = List.of();
-        if (level.hasChunkAt(hostPos) && !level.getBlockState(hostPos).isAir()) {
-            var context = new IoContext(level, hostPos, level.getBlockState(hostPos), level.getBlockEntity(hostPos), face());
-            updated = IoCatalog.read(context, this::readFailed);
-        }
+        IoContext context = hostContext();
+        List<IoValue> updated = context == null ? List.of() : IoCatalog.read(context, this::readFailed);
         sampledAt = now;
         heartbeat.sampled(ReadingStatus.VALID, now);
         if (!updated.equals(values)) {

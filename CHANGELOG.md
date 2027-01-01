@@ -7,6 +7,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Added two readings to the I/O Port: whether a Throttle Lever is inverted, and whether an Elevator Pulley is moving.
+
+### Fixed
+
+- Fixed schematics printed in survival losing the settings of the mod's blocks: an I/O Port keeps its name, labels and output, a System Probe its name and limits, and the Radar Altimeter, Terrain Scanners and Attitude Reference Unit their configuration. Avionics Wire is still not copied.
+- Fixed an I/O Port on a Velocity Sensor showing the full scale as a negative number, which left its gauge without a scale.
+
 ## [0.6.0-beta.8] - 2026-12-31
 
 ### Added

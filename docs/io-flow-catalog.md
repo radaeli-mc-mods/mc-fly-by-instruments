@@ -145,7 +145,8 @@ O node da porta muda conforme o bloco em que ela está encostada. **Todo** bloco
 (`tools/io-mounts/generate.py`) está nas tabelas abaixo.
 
 **Leituras comuns.** Todo bloco: `redstone_out` e `redstone_in` (0–15). Com comparador: `comparator` (0–15). Todo bloco
-cinético: `rpm` (−256 a 256) e `overstressed`. As tabelas mostram só as leituras a mais.
+cinético: `rpm` (−256 a 256) e `overstressed`. As tabelas mostram só as leituras a mais. O estado do bloco também aparece
+quando ele tem um: `powered`, `lit`, `inverted`; os rolamentos do Aeronautics e do Offroad ainda trazem `angle` e `running`.
 
 **Saída em redstone (MVP).** É a mesma saída 0–15 que a porta já tem, mas com o **nome e o tipo certos para o bloco**: num
 Clutch o pino se chama "Desacoplar" e é Sim/Não; num burner, "Força" e vai de 0 a 15. *Pela face* quer dizer que o bloco lê
@@ -222,7 +223,8 @@ O mixin do Wheel Mount é o de **maior risco**: mexe na física das rodas, e um 
 | Bloco | Leituras | Redstone (MVP) | Comandos diretos (F14) |
 | :--- | :--- | :--- | :--- |
 | `mechanical_bearing`, `windmill_bearing`, `clockwork_bearing` | `angle` (0–360°), `running` | não lê | **D** `mode` (windmill: sentido); 🔒 **A** `assemble`, `disassemble` |
-| `mechanical_piston`, `sticky_mechanical_piston`, `gantry_carriage` | `extension` (m), `moving` | não lê | **D** `mode`; 🔒 **A** `disassemble` |
+| `mechanical_piston`, `sticky_mechanical_piston` | `extension` (m), `moving` | não lê | **D** `mode`; 🔒 **A** `disassemble` |
+| `gantry_carriage` | só as comuns (o bloco não guarda a posição) | não lê | **D** `mode`; 🔒 **A** `disassemble` |
 | `rope_pulley`, `elevator_pulley` | `rope_length` (m), `moving`; o elevador também `rope_speed` | não lê | **D** `mode`; 🔒 **A** `disassemble` |
 | `hose_pulley` | `rope_length` (m) | não lê | nenhum |
 | `rotation_speed_controller` | `target_rpm` (−256 a 256) | não lê | **D** `target_rpm` (`targetSpeed`) |
@@ -269,7 +271,8 @@ O mixin do Wheel Mount é o de **maior risco**: mexe na física das rodas, e um 
 | `comparator` | `powered`, `mode` | **Entrada** ou **Lado**, pela face | **D** `mode` |
 | `daylight_detector` | `power` (0–15), `inverted` | não lê | **D** `inverted` |
 | `furnace`, `blast_furnace`, `smoker` | `lit` | não lê | nenhum |
-| `composter`, `cauldron`, `water_cauldron`, `lava_cauldron`, `powder_snow_cauldron` | `level` | não lê | nenhum |
+| `composter`, `water_cauldron`, `powder_snow_cauldron` | `level` | não lê | nenhum |
+| `cauldron`, `lava_cauldron` | só as comuns (o nível está em `comparator`) | não lê | nenhum |
 | `beehive`, `bee_nest` | `honey` (0–5) | não lê | nenhum |
 | `respawn_anchor` | `charges` (0–4) | não lê | nenhum |
 | `jukebox` | `playing` | não lê | nenhum |

@@ -16,10 +16,9 @@ final class InstrumentReaders {
 
     static void read(IoContext context, IoSink sink) {
         if (!(context.state().getBlock() instanceof TableHolderBlock)) return;
-        PanelTilt tilt = tilt(context);
-        sink.number("tilt", "°", () -> of(tilt, PanelTilt::angle));
-        sink.number("tilt_x", "°", () -> of(tilt, PanelTilt::x));
-        sink.number("tilt_y", "°", () -> of(tilt, PanelTilt::y));
+        sink.number("tilt", "°", () -> of(tilt(context), PanelTilt::angle));
+        sink.number("tilt_x", "°", () -> of(tilt(context), PanelTilt::x));
+        sink.number("tilt_y", "°", () -> of(tilt(context), PanelTilt::y));
         sink.number("tilt_max", "°", PanelTiltControl::limit);
     }
 

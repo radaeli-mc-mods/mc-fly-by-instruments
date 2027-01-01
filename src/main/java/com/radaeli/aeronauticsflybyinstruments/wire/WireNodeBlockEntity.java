@@ -5,6 +5,7 @@ import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.api.schematic.nbt.PartialSafeNBT;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -28,7 +29,8 @@ import java.util.UUID;
  * Wire connector or support. Holds a copy of every route passing through it, relative to itself; the first
  * connector of a route draws it. No ticker: validation after loads is queued in {@link WireMaintenance}.
  */
-public class WireNodeBlockEntity extends BlockEntity implements TransformableBlockEntity, IHaveGoggleInformation {
+public class WireNodeBlockEntity extends BlockEntity implements TransformableBlockEntity, IHaveGoggleInformation,
+        PartialSafeNBT {
     private static final Codec<List<WireRoute>> ROUTES = WireRoute.CODEC.listOf();
     private List<WireRoute> routes = List.of();
     /** Client-only cache owned by the renderer, dropped whenever routes change. */
@@ -183,6 +185,16 @@ public class WireNodeBlockEntity extends BlockEntity implements TransformableBlo
         // NeoForge ignores empty block-entity update packets. Send the empty list too so removing
         // the last wire clears the client's route data and cached geometry.
         tag.put("Routes", ROUTES.encodeStart(NbtOps.INSTANCE, routes).getOrThrow());
+    }
+
+    /**
+     * What a schematic printed in survival keeps: the settings of a port or a probe, never the wires. Nobody paid for
+     * those, and cutting one gives wire back.
+     */
+    @Override
+    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+        saveAdditional(tag, registries);
+        tag.remove("Routes");
     }
 
     @Override

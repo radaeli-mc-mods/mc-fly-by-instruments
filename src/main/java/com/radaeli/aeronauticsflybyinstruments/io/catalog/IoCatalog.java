@@ -20,6 +20,21 @@ public final class IoCatalog {
 
     public static List<IoValue> read(IoContext context, Consumer<Throwable> failures) {
         IoSink sink = new IoSink(failures);
+        run(context, sink);
+        return sink.values();
+    }
+
+    /**
+     * The channels of the block, by the same readers but without fetching a value: a channel with nothing to read now
+     * is listed too. The ranges are only those the block itself states; {@code IoRanges} adds the others.
+     */
+    public static List<ChannelSpec> describe(IoContext context) {
+        IoSink sink = IoSink.describing();
+        run(context, sink);
+        return sink.specs();
+    }
+
+    private static void run(IoContext context, IoSink sink) {
         InstrumentReaders.read(context, sink);
         SimulatedReaders.read(context, sink);
         AeronauticsReaders.read(context, sink);
@@ -27,7 +42,6 @@ public final class IoCatalog {
         VanillaReaders.read(context, sink);
         kinetic(context, sink);
         redstone(context, sink);
-        return sink.values();
     }
 
     private static void kinetic(IoContext context, IoSink sink) {

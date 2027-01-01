@@ -44,7 +44,7 @@ final class AeronauticsReaders {
         } else if (entity instanceof MountedPotatoCannonBlockEntity cannon) {
             sink.flag("blocked", cannon::isBlocked);
         } else if (entity instanceof WheelMountBlockEntity wheel) {
-            sink.number("extension", "m", () -> wheel.getLerpedExtension(1));
+            sink.number("extension", "m", new ValueRange(-0.45, 0.65), () -> wheel.getLerpedExtension(1));
             sink.text("tyre", () -> wheel.getHeldItem().isEmpty() ? null : wheel.getHeldItem().getHoverName().getString());
         } else if (entity instanceof BoreheadBearingBlockEntity borehead) {
             sink.flag("active", borehead::isActive);

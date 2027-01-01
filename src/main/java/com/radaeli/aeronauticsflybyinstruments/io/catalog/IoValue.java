@@ -6,11 +6,16 @@ import java.util.Locale;
  * One piece of information an I/O Port reads off its host: the channel id, its unit (may be empty) and the value, a
  * number, a yes/no or a text, or null while the block cannot say.
  */
-public record IoValue(String channel, String unit, Object value) {
+public record IoValue(String channel, String unit, Object value, boolean failed) {
     public IoValue {
         if (value != null && !(value instanceof Double || value instanceof Boolean || value instanceof String)) {
             throw new IllegalArgumentException("Unsupported value " + value.getClass());
         }
+    }
+
+    /** A value, or null for a reading the block cannot give now (not for one that failed). */
+    public IoValue(String channel, String unit, Object value) {
+        this(channel, unit, value, false);
     }
 
     public boolean available() {

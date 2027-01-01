@@ -7,6 +7,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 
+import java.util.Collections;
+
 /**
  * What a blockstate shows on any block (vanilla or not): powered, open, lit and the like, and the levels of vanilla's
  * containers, hives, anchors, note blocks and sensors.
@@ -44,10 +46,14 @@ final class VanillaReaders {
     }
 
     private static void number(BlockState state, IoSink sink, IntegerProperty property, String channel) {
-        if (state.hasProperty(property)) sink.number(channel, "", () -> state.getValue(property));
+        if (!state.hasProperty(property)) return;
+        var values = property.getPossibleValues();
+        sink.number(channel, "", new ValueRange(Collections.min(values), Collections.max(values)), () -> state.getValue(property));
     }
 
     private static <T extends Comparable<T>> void text(BlockState state, IoSink sink, Property<T> property, String channel) {
-        if (state.hasProperty(property)) sink.text(channel, () -> property.getName(state.getValue(property)));
+        if (!state.hasProperty(property)) return;
+        var options = property.getPossibleValues().stream().map(property::getName).toList();
+        sink.option(channel, options, () -> property.getName(state.getValue(property)));
     }
 }
