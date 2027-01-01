@@ -13,7 +13,10 @@ public enum NoReading {
     /** The block of this device has no such channel, usually because it was replaced. */
     NO_CHANNEL,
     /** The device is not on the network, or its chunk is not loaded. */
-    OFF_NETWORK;
+    OFF_NETWORK,
+    /** An input of a node in a flow has no wire and no value of its own. */
+    NOT_CONNECTED,
+    DIVISION_BY_ZERO;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

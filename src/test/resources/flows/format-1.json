@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "flows": [
+    {
+      "id": "main",
+      "name": "Fuel on the panel",
+      "nodes": [
+        { "id": 1, "type": "interval", "x": 0, "y": 0, "params": { "ticks": 10.0 } },
+        { "id": 2, "type": "device", "x": 0, "y": 160,
+          "device": { "id": "00000000-0000-0001-0000-000000000001", "offset": [3, 0, -2], "type": "system_probe", "name": "Fuel" } },
+        { "id": 3, "type": "remap", "x": 260, "y": 160, "params": { "in_max": 100.0, "out_max": 15.0 } },
+        { "id": 4, "type": "device", "x": 520, "y": 0, "params": { "_title": "Gauge" }, "seen": ["<redstone:number"],
+          "device": { "id": "00000000-0000-0001-0000-000000000002", "offset": [0, 1, 0], "type": "io_port", "name": "Nixie" } },
+        { "id": 5, "type": "from_the_future", "x": 700, "y": 0, "params": { "what": "ever", "how_much": 3.5 } }
+      ],
+      "wires": ["1:then>4:run", "2:percent>3:value", "3:result>4:redstone"],
+      "frames": [{ "id": 6, "x": -16, "y": -24, "w": 760, "h": 300, "text": "Panel" }],
+      "notes": [{ "id": 7, "x": 0, "y": 320, "w": 120, "h": 48, "text": "0 to 100 %" }]
+    }
+  ],
+  "variables": [{ "id": "v1", "name": "Count", "type": "number", "initial": "3" }]
+}
