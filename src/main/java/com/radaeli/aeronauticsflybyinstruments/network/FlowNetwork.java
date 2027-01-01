@@ -314,17 +314,30 @@ public final class FlowNetwork {
         List<String> fired = new ArrayList<>();
         List<Integer> ran = new ArrayList<>();
         var directory = DeviceDirectory.of(manager.getLevel(), manager.getBlockPos());
+        // The page that lists the devices reads all of them.
+        if (id.equals("#devices")) for (Device each : directory.devices()) device(manager, directory, new FlowDevice(each.ref(), each.type(), ""), values);
         for (FlowDocument document : List.of(flows.applied(), flows.draft())) {
-            Flow flow = document.flow(id) != null ? document.flow(id) : document.subflow(id);
-            if (flow == null) continue;
-            for (FlowNode node : flow.nodes()) device(manager, directory, node.device(), values);
+            Flow drawn = document.flow(id) != null ? document.flow(id) : document.subflow(id);
+            if (drawn == null) continue;
+            for (FlowNode node : drawn.nodes()) device(manager, directory, node.device(), values);
         }
         FlowRuntime runtime = flows.running(id);
-        if (runtime != null) {
-            Flow flow = flows.applied().flow(id);
+        String place = "";
+        Flow flow = flows.applied().flow(id);
+        // A subflow shows the first place it runs in.
+        if (flow == null && flows.applied().subflow(id) != null) {
+            for (Flow each : flows.applied().flows()) {
+                FlowRuntime running = runtime == null ? flows.running(each.id()) : null;
+                if (running == null || running.plan().place(id) == null) continue;
+                runtime = running;
+                place = running.plan().place(id);
+                flow = flows.applied().subflow(id);
+            }
+        }
+        if (runtime != null && flow != null) {
             var graph = new FlowGraph(flow, FlowContext.of(flows.applied(), session.devices));
             runtime.looking(true);
-            for (FlowNode node : flow.nodes()) node(runtime, graph, node, values, fired, ran);
+            for (FlowNode node : flow.nodes()) node(runtime, place, graph, node, values, fired, ran);
             runtime.looking(false);
         }
         flows.variables().forEach((name, value) -> values.put("variable:" + name, FlowLivePayload.Live.of(value)));
@@ -341,25 +354,26 @@ public final class FlowNetwork {
                 values.put(key(there.ref()) + ">" + channel, FlowLivePayload.Live.of(value)));
     }
 
-    private static void node(FlowRuntime runtime, FlowGraph graph, FlowNode node, Map<String, FlowLivePayload.Live> values,
+    private static void node(FlowRuntime runtime, String place, FlowGraph graph, FlowNode node, Map<String, FlowLivePayload.Live> values,
                              List<String> fired, List<Integer> ran) {
         int id = node.id();
-        if (runtime.ranWithin(id, LIVE_TICKS)) ran.add(id);
+        String path = place + id;
+        if (runtime.ranWithin(path, LIVE_TICKS)) ran.add(id);
         boolean plainDevice = node.type().equals(FlowNodes.DEVICE)
                 && graph.pins(node).stream().noneMatch(pin -> pin.kind() == FlowPin.Kind.QUESTION);
         for (FlowPin pin : graph.pins(node)) {
             if (pin.type() == FlowType.FLOW) {
-                if (pin.output() && runtime.firedWithin(id, pin.id(), LIVE_TICKS)) fired.add(id + ">" + pin.id());
+                if (pin.output() && runtime.firedWithin(path, pin.id(), LIVE_TICKS)) fired.add(id + ">" + pin.id());
             } else if (pin.output()) {
-                DeviceValue value = plainDevice ? null : runtime.look(id, pin.id());
+                DeviceValue value = plainDevice ? null : runtime.look(path, pin.id());
                 if (value != null) values.put(id + ">" + pin.id(), FlowLivePayload.Live.of(value));
             } else if (pin.kind() == FlowPin.Kind.COMMAND || node.type().equals(FlowNodes.PULSE)) {
-                CommandResult result = runtime.result(id, pin.id());
+                CommandResult result = runtime.result(path, pin.id());
                 if (result != null) values.put(id + "<" + pin.id(), FlowLivePayload.Live.of(result));
             }
         }
-        if (runtime.waiting(id) > 0) {
-            values.put("wait:" + id, new FlowLivePayload.Live((double) runtime.waiting(id), null, null, null, ""));
+        if (runtime.waiting(path) > 0) {
+            values.put("wait:" + id, new FlowLivePayload.Live((double) runtime.waiting(path), null, null, null, ""));
         }
     }
 

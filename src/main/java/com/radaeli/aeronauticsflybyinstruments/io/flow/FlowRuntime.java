@@ -430,10 +430,11 @@ public final class FlowRuntime {
         results.put(step.path + "<strength", send(device, command, held.pulse));
     }
 
-    // For the screen
+    // For the screen. A node is its number, after the place of the subflow it is in
 
-    /** The value of an output of a node of the flow itself, as it is now. Nothing remembered changes. */
-    public DeviceValue look(int node, String pin) {
+    /** The value of an output of a node, as it is now. Nothing remembered changes. */
+    @Nullable
+    public DeviceValue look(String node, String pin) {
         FlowPlan.End end = plan.outlet(node, pin);
         return end == null ? null : values.output(end.step(), end.pin());
     }
@@ -444,32 +445,31 @@ public final class FlowRuntime {
     }
 
     /** The value an input has now: its wire, or what was typed. */
-    public DeviceValue lookInput(int node, String pin) {
-        FlowPlan.Step step = plan.step(Integer.toString(node));
+    public DeviceValue lookInput(String node, String pin) {
+        FlowPlan.Step step = plan.step(node);
         return step == null ? null : values.input(step, pin);
     }
 
     /** What became of the last command, or null when none was given. */
     @Nullable
-    public CommandResult result(int node, String command) {
+    public CommandResult result(String node, String command) {
         return results.get(node + "<" + command);
     }
 
     /** Whether the wire out of this pin ran in the last {@code ticks}. */
-    public boolean firedWithin(int node, String pin, int ticks) {
+    public boolean firedWithin(String node, String pin, int ticks) {
         Long at = fired.get(node + ">" + pin);
         return at != null && now - at < ticks;
     }
 
-    public boolean ranWithin(int node, int ticks) {
-        Long at = ran.get(Integer.toString(node));
+    public boolean ranWithin(String node, int ticks) {
+        Long at = ran.get(node);
         return at != null && now - at < ticks;
     }
 
     /** Ticks a Wait still has, or 0. */
-    public int waiting(int node) {
-        String path = Integer.toString(node);
-        return state.waits.stream().filter(wait -> wait.path.equals(path)).mapToInt(wait -> wait.left).findFirst().orElse(0);
+    public int waiting(String node) {
+        return state.waits.stream().filter(wait -> wait.path.equals(node)).mapToInt(wait -> wait.left).findFirst().orElse(0);
     }
 
     /** Whether the limit of steps cut a run short lately. */

@@ -13,6 +13,8 @@
 /repo/
 *.log
 libs/*.jar
+# A version of R-UI Lib that is not published yet; goes away with the release
+!libs/r-ui-lib-neoforge-*.jar
 !libs/.gitkeep
 reference/*.jar
 # Local renders of third-party assets used as visual reference

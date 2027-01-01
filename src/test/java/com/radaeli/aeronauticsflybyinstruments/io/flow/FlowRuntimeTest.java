@@ -119,7 +119,7 @@ class FlowRuntimeTest {
     }
 
     private void assertRan(int expected, int[] triggers) {
-        for (int trigger : triggers) assertEquals(trigger == expected, host.runtime.ranWithin(trigger, 1), host.nodes.get(trigger - 1).type());
+        for (int trigger : triggers) assertEquals(trigger == expected, host.runtime.ranWithin("" + trigger, 1), host.nodes.get(trigger - 1).type());
     }
 
     @Test
@@ -138,7 +138,7 @@ class FlowRuntimeTest {
         host.log.clear();
         host.ticks(20);
         host.restart(false);
-        assertEquals(20, host.runtime.waiting(wait));
+        assertEquals(20, host.runtime.waiting("" + wait));
         host.ticks(1);
         host.log.clear();
         host.ticks(18);
@@ -269,7 +269,7 @@ class FlowRuntimeTest {
         host.ticks(20);
         assertEquals(10.0, host.out(PORT, "redstone"));
         host.runtime.looking(true);
-        assertEquals(DeviceValue.of(25 / 20.0), host.runtime.look(watch, "seconds"));
+        assertEquals(DeviceValue.of(25 / 20.0), host.runtime.look("" + watch, "seconds"));
         host.runtime.looking(false);
     }
 
@@ -297,7 +297,13 @@ class FlowRuntimeTest {
         assertEquals(2.0, host.out(SECOND, "redstone"));
         assertEquals(6.0, host.out(PORT, "redstone"));
         host.runtime.looking(true);
-        assertEquals(DeviceValue.of(6), host.runtime.look(sub, "half"));
+        assertEquals(DeviceValue.of(6), host.runtime.look("" + sub, "half"));
+        String place = host.runtime.plan().place("sub");
+        assertEquals(sub + "/", place);
+        assertEquals(DeviceValue.of(12), host.runtime.look(place + 1, "x"), "what comes in is seen inside");
+        assertEquals(DeviceValue.of(0.5), host.runtime.look(place + 1, "by"), "typed on the node too");
+        assertEquals(DeviceValue.of(6), host.runtime.look(place + 2, RESULT));
+        assertTrue(host.runtime.ranWithin(place + 3, 5));
     }
 
     @Test

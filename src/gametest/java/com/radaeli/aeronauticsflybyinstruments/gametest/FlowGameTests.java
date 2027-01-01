@@ -216,7 +216,7 @@ public final class FlowGameTests {
                         new FlowWire(1, THEN, 2, RUN)));
                 h.runAfterDelay(5, () -> {
                     h.assertTrue(rig.output(h).outputPower() == 4, "the first one keeps it: " + rig.output(h).outputPower());
-                    var refused = manager(h, other).flows().running("main").result(2, "redstone");
+                    var refused = manager(h, other).flows().running("main").result("2", "redstone");
                     h.assertTrue(refused.status() == CommandResult.Status.OWNED && refused.owner().name().equals("Test"), "and the second knows: " + refused);
                     manager(h, rig.manager).flows().setEnabled("main", false);
                     h.runAfterDelay(2, () -> {

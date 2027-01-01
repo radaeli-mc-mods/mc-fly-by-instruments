@@ -55,6 +55,7 @@ public final class FlowPlan {
     private final Map<String, Step> byPath = new HashMap<>();
     /** What an output of a subflow shows: the value inside that leaves by it. */
     private final Map<String, End> outlets = new HashMap<>();
+    private final Map<String, String> places = new HashMap<>();
 
     private FlowPlan(Flow flow, FlowDocument document) {
         this.flow = flow;
@@ -66,15 +67,33 @@ public final class FlowPlan {
         var plan = new FlowPlan(flow, document);
         Scope top = plan.open(flow, null, null, "");
         plan.connect(top);
-        for (FlowNode node : flow.nodes()) {
-            Scope inside = top.inside.get(node.id());
-            if (inside == null) continue;
-            for (Flow.Port port : inside.flow.ports()) {
-                End source = port.output() && port.type() != FlowType.FLOW ? plan.leaving(inside, port.id()) : null;
-                if (source != null) plan.outlets.put(node.id() + ">" + port.id(), source);
-            }
-        }
+        plan.outlets(top);
         return plan;
+    }
+
+    /** For the screen: what the edges of a subflow show, at every depth. */
+    private void outlets(Scope scope) {
+        if (scope.parent != null) places.putIfAbsent(scope.flow.id(), scope.prefix);
+        FlowNode entry = edge(scope.flow, FlowNodes.SUBFLOW_IN);
+        for (FlowWire wire : scope.flow.wires()) {
+            if (entry == null || wire.from() != entry.id() || scope.parent == null) continue;
+            Flow.Port port = scope.flow.ports().stream().filter(each -> each.id().equals(wire.out())).findFirst().orElse(null);
+            End source = port == null || port.type() == FlowType.FLOW ? null : source(scope, wire);
+            if (source != null) outlets.put(scope.prefix + entry.id() + ">" + wire.out(), source);
+        }
+        scope.inside.forEach((id, inside) -> {
+            for (Flow.Port port : inside.flow.ports()) {
+                End source = port.output() && port.type() != FlowType.FLOW ? leaving(inside, port.id()) : null;
+                if (source != null) outlets.put(scope.prefix + id + ">" + port.id(), source);
+            }
+            outlets(inside);
+        });
+    }
+
+    /** Where a subflow is first used, to go before the numbers of its nodes, or null when it is not. */
+    @Nullable
+    public String place(String subflow) {
+        return places.get(subflow);
     }
 
     private Scope open(Flow flow, @Nullable Scope parent, @Nullable FlowNode holder, String prefix) {
@@ -192,10 +211,10 @@ public final class FlowPlan {
         return byPath.get(path);
     }
 
-    /** Where the output of a node of the flow itself comes from, or null. */
+    /** Where the output of a node comes from, or null. */
     @Nullable
-    End outlet(int node, String pin) {
-        Step step = byPath.get(Integer.toString(node));
+    End outlet(String node, String pin) {
+        Step step = byPath.get(node);
         return step != null ? new End(step, pin) : outlets.get(node + ">" + pin);
     }
 
