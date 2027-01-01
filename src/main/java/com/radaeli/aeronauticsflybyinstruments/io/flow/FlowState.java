@@ -68,6 +68,17 @@ public final class FlowState {
             this.path = path;
         }
 
+        /** The same, on a device that is somewhere else now. */
+        Held on(FlowDevice moved) {
+            var held = new Held(moved, command, path);
+            held.value = value;
+            held.pulse = pulse;
+            held.pulseLeft = pulseLeft;
+            held.pulsePath = pulsePath;
+            held.unknown = unknown;
+            return held;
+        }
+
         @Nullable
         Object now() {
             return pulse != null ? pulse : value;

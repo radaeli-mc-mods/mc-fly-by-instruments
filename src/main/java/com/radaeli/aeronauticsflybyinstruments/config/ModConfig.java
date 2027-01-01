@@ -52,6 +52,12 @@ public final class ModConfig {
     public static final ModConfigSpec.IntValue EICAS_MAX_WIDGETS_PER_PAGE = BUILDER
             .comment("Most widgets one EICAS page may hold.")
             .defineInRange("eicasMaxWidgetsPerPage", 32, 1, 64);
+    public static final ModConfigSpec.IntValue FLOW_MAX_NODES = BUILDER
+            .comment("Most nodes the flows of one I/O Manager may run, counting the inside of each subflow where it is used.")
+            .defineInRange("flowMaxNodes", 128, 1, 512);
+    public static final ModConfigSpec.IntValue FLOW_MAX_STEPS_PER_TICK = BUILDER
+            .comment("Most steps the flows of one I/O Manager run in a tick; a run that goes over it stops there.")
+            .defineInRange("flowMaxStepsPerTick", 512, 16, 8192);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModConfig() {}

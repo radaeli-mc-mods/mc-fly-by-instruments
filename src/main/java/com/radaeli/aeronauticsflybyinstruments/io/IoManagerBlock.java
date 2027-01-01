@@ -2,10 +2,18 @@ package com.radaeli.aeronauticsflybyinstruments.io;
 
 import com.mojang.serialization.MapCodec;
 import com.radaeli.aeronauticsflybyinstruments.block.AvionicsWrenchable;
-import com.radaeli.aeronauticsflybyinstruments.network.IoManagerNetwork;
+import com.radaeli.aeronauticsflybyinstruments.network.FlowNetwork;
 import com.radaeli.aeronauticsflybyinstruments.wire.AvionicsWireItem;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
+import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -26,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * I/O Manager: lists every I/O Port on its network, with their labels, values and outputs, and gives computers one
- * place to reach them by label. It only reads; each port is set up on the port itself.
+ * place to reach them by label. Its flows read and command the devices of the network.
  */
 public final class IoManagerBlock extends HorizontalDirectionalBlock implements EntityBlock, AvionicsWrenchable {
     public static final MapCodec<IoManagerBlock> CODEC = simpleCodec(IoManagerBlock::new);
@@ -68,9 +76,31 @@ public final class IoManagerBlock extends HorizontalDirectionalBlock implements 
                                                BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof IoManagerBlockEntity manager) {
-            IoManagerNetwork.open(serverPlayer, manager);
+            FlowNetwork.open(serverPlayer, manager);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide || type != ModBlocks.IO_MANAGER_ENTITY.get()) return null;
+        return (tickerLevel, pos, tickerState, entity) ->
+                IoManagerBlockEntity.serverTick(tickerLevel, pos, tickerState, (IoManagerBlockEntity) entity);
+    }
+
+    /** What the item carries, so a Manager with flows is told from an empty one. */
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        var cargo = stack.get(ModBlocks.FLOWS.get());
+        if (cargo == null) return;
+        var shown = cargo.applied().isEmpty() ? cargo.draft() : cargo.applied();
+        for (var flow : shown.flows()) {
+            if (flow.isEmpty()) continue;
+            tooltip.add(Component.translatable("tooltip.aeronautics_fly_by_instruments.io_manager.flow", flow.name(),
+                    flow.nodes().size()).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     @Nullable

@@ -6,7 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "aeronautics_fly_by_instruments:io_manager"
+          "name": "aeronautics_fly_by_instruments:io_manager",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "aeronautics_fly_by_instruments:flows"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

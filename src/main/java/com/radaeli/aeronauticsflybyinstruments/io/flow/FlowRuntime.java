@@ -72,6 +72,11 @@ public final class FlowRuntime {
         }
     }
 
+    /** Goes on from another run of the same flow, which already ran its start. */
+    void resumed() {
+        started = true;
+    }
+
     public FlowState state() {
         return state;
     }

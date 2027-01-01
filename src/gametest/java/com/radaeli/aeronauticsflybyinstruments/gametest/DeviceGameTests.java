@@ -80,17 +80,17 @@ public final class DeviceGameTests {
             "create_stressometer", GAUGE + "stress stress_capacity stress_free stress_percent",
             "io_port", "position redstone_out redstone_in output");
 
-    private static BlockPos at(GameTestHelper h, int x, int y, int z) {
+    static BlockPos at(GameTestHelper h, int x, int y, int z) {
         return h.absolutePos(new BlockPos(x, y, z));
     }
 
-    private static BlockPos connector(GameTestHelper h, BlockPos host, Direction face) {
+    static BlockPos connector(GameTestHelper h, BlockPos host, Direction face) {
         BlockPos pos = host.relative(face);
         h.getLevel().setBlockAndUpdate(pos, ModBlocks.WIRE_CONNECTOR.get().defaultBlockState().setValue(WireNodeBlock.FACING, face));
         return pos;
     }
 
-    private static void wire(GameTestHelper h, BlockPos from, BlockPos to) {
+    static void wire(GameTestHelper h, BlockPos from, BlockPos to) {
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "device-test"));
         player.setGameMode(GameType.SURVIVAL);
         player.setPos(Vec3.atCenterOf(from).add(0, 1, 0));
@@ -102,7 +102,7 @@ public final class DeviceGameTests {
         }
     }
 
-    private static void port(GameTestHelper h, BlockPos pos) {
+    static void port(GameTestHelper h, BlockPos pos) {
         h.getLevel().setBlockAndUpdate(pos, ModBlocks.IO_PORT.get().defaultBlockState().setValue(IoPortBlock.FACING, Direction.UP));
     }
 
@@ -321,7 +321,7 @@ public final class DeviceGameTests {
         return new HashSet<>(directory.devices().stream().map(Device::ref).toList());
     }
 
-    private static BlockPos find(dev.ryanhcode.sable.companion.math.BoundingBox3ic box, net.minecraft.world.level.Level level) {
+    static BlockPos find(dev.ryanhcode.sable.companion.math.BoundingBox3ic box, net.minecraft.world.level.Level level) {
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             if (level.getBlockState(pos).is(ModBlocks.IO_MANAGER.get())) return pos.immutable();
         }
