@@ -36,23 +36,38 @@ final class FlowParts {
         private final UiComponent label;
         private final UiComponent control;
 
+        private final Component name;
+
         Pair(Component label, UiComponent control) {
-            this(new Label(label).setOverflow(UiText.Overflow.ELLIPSIS, 1), control);
+            this.name = label;
+            this.label = add(new Label(label).setOverflow(UiText.Overflow.ELLIPSIS, 1));
+            this.control = add(control);
         }
 
         Pair(UiComponent left, UiComponent control) {
+            this.name = Component.empty();
             this.label = add(left);
             this.control = add(control);
         }
 
         @Override
         protected UiSize measureIntrinsic(Font font, UiTheme theme, int maxWidth, int maxHeight) {
-            return new UiSize(maxWidth, LINE).constrain(maxWidth, maxHeight);
+            return new UiSize(maxWidth, stacks(font, maxWidth) ? LINE + 11 : LINE).constrain(maxWidth, maxHeight);
+        }
+
+        /** A name too long for its half has a line of its own, and the control goes under it. */
+        private boolean stacks(Font font, int width) {
+            return font.width(name) > width * 9 / 20 - 4;
         }
 
         @Override
         protected void layoutChildren(Font font, UiTheme theme) {
             Bounds at = bounds();
+            if (stacks(font, at.width()) && at.height() > LINE) {
+                label.layout(font, theme, new Bounds(at.x(), at.y() + 2, at.width(), 9));
+                control.layout(font, theme, new Bounds(at.x(), at.y() + 11, at.width(), at.height() - 11));
+                return;
+            }
             int left = at.width() * 9 / 20;
             int inset = label instanceof Label ? 4 : 1;
             label.layout(font, theme, new Bounds(at.x(), at.y() + inset, Math.max(1, left - 4), at.height() - inset - 1));
@@ -166,6 +181,7 @@ final class FlowParts {
     static final class Entry extends TextField {
         private final Consumer<String> done;
         private String kept;
+        private Runnable enter = () -> { };
 
         Entry(Component hint, String text, int length, Consumer<String> done) {
             super(hint);
@@ -173,6 +189,12 @@ final class FlowParts {
             setMaxLength(length);
             setValue(text);
             kept = text;
+        }
+
+        /** What Enter does besides keeping the text, as in a dialog. */
+        Entry onEnter(Runnable enter) {
+            this.enter = enter;
+            return this;
         }
 
         void keep() {
@@ -192,6 +214,7 @@ final class FlowParts {
         public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
             if (keyCode != GLFW.GLFW_KEY_ENTER && keyCode != GLFW.GLFW_KEY_KP_ENTER) return super.keyPressed(keyCode, scanCode, modifiers);
             keep();
+            enter.run();
             return true;
         }
 

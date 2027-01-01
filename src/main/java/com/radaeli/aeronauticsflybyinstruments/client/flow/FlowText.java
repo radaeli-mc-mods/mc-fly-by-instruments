@@ -53,16 +53,24 @@ final class FlowText {
         return info.host().isEmpty() ? deviceType(info.type()) : I18n.get(info.host());
     }
 
-    /** Where it is from the Manager, for a nameless block that has a twin; else empty. */
+    /**
+     * Where it is, for a nameless block that has a twin; else empty. On a table, the cell; in the world, how far from
+     * the Manager it is, along the axes that tell the twins apart.
+     */
     static String where(DeviceInfo info, java.util.List<DeviceInfo> all) {
-        if (!info.name().isBlank() || all.stream().noneMatch(each -> each != info && each.name().isBlank() && !each.ref().equals(info.ref())
-                && each.type().equals(info.type()) && each.host().equals(info.host()))) return "";
+        if (!info.name().isBlank()) return "";
+        var twins = all.stream().filter(each -> !each.ref().equals(info.ref()) && each.name().isBlank()
+                && each.type().equals(info.type()) && each.host().equals(info.host())).toList();
+        if (twins.isEmpty()) return "";
         var offset = info.ref().offset();
-        String from = offset.getX() + ", " + offset.getY() + ", " + offset.getZ();
+        java.util.List<String> axes = new java.util.ArrayList<>();
+        for (var axis : net.minecraft.core.Direction.Axis.values()) {
+            if (twins.stream().anyMatch(each -> each.ref().offset().get(axis) != offset.get(axis))) axes.add(axis.getName() + " " + offset.get(axis));
+        }
+        String from = String.join(", ", axes);
         if (info.place().isEmpty()) return from;
         String cell = str("device_cell", (Object[]) info.place().split(", "));
-        return all.stream().anyMatch(each -> each != info && each.type().equals(info.type()) && each.place().equals(info.place())
-                && !each.ref().equals(info.ref())) ? cell + " (" + from + ")" : cell;
+        return twins.stream().anyMatch(each -> each.place().equals(info.place())) ? cell + " (" + from + ")" : cell;
     }
 
     /** What to tell it from the others by: the block when it has a name, or the place when it has a twin. */

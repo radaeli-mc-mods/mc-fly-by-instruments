@@ -82,7 +82,9 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
     private final NodePalette palette;
     private final FlowInspector inspector;
     private final FlowDevicesPage devicesPage;
+    private static final int NARROW = 700;
     private final SidePanels panels;
+    private boolean sized;
     private final Pages pages = new Pages();
     private final Stack middle = new Stack(Alignment.STRETCH, Alignment.STRETCH);
     private final UiComponent examples;
@@ -118,6 +120,7 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
         editor = new FlowEditor(this);
         canvas = new NodeCanvas(editor, editor);
         canvas.setRecent(recent);
+        canvas.fitReadable();
         palette = new NodePalette(canvas);
         inspector = new FlowInspector(this, editor);
         devicesPage = new FlowDevicesPage(this, editor);
@@ -201,7 +204,14 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
 
         @Override
         public UiComponent hitTest(double mouseX, double mouseY) {
-            return part.bounds().contains(mouseX, mouseY) ? super.hitTest(mouseX, mouseY) : null;
+            UiComponent hit = super.hitTest(mouseX, mouseY);
+            return hit != null && hit.isFocusable() ? hit : null;
+        }
+
+        /** What is dragged from the list falls on the canvas behind. */
+        @Override
+        public UiComponent inspectionHitTest(double mouseX, double mouseY) {
+            return null;
         }
     }
 
@@ -237,7 +247,7 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
             Button button = button(FlowText.tr("example." + example), () -> {
                 editor.insert(FlowExamples.of(example, editor.devices()), 0, 0);
                 focusCanvas();
-                canvas.fit();
+                canvas.fitReadable();
             });
             button.setPreferredSize(null, 18);
             column.add(button);
@@ -276,6 +286,11 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
         int top = BAR + (bannerText.isEmpty() ? 0 : BANNER);
         bar.layout(font, theme, new Bounds(at.x() + 4, at.y(), Math.max(0, at.width() - 8), BAR));
         banner.layout(font, theme, new Bounds(at.x() + 6, at.y() + BAR + 3, Math.max(0, at.width() - 12), bannerText.isEmpty() ? 0 : 9));
+        // On a small window the canvas comes first; the details open at the arrow.
+        if (!sized && at.width() > 0) {
+            sized = true;
+            if (at.width() < NARROW && !FOLDED[1]) panels.right().setFolded(true);
+        }
         pages.layout(font, theme, new Bounds(at.x(), at.y() + top, at.width(), Math.max(0, at.height() - top)));
     }
 
@@ -439,7 +454,7 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
         if (!editor.isSubflow()) cameFrom = editor.flowId();
         editor.show(id);
         canvas.clearSelection();
-        canvas.fit();
+        canvas.fitReadable();
         keep();
         refresh();
         inspector.rebuild();
@@ -479,12 +494,13 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
             editor.change(changed, null);
             screen.closeModal();
         };
+        name.onEnter(create);
         dialog(FlowText.tr("variable.new"), 220, 104, create, FlowText.tr("create"), new Pair(FlowText.tr("name"), name),
                 new Pair(FlowText.tr("variable.type"), kind[0]));
         screen.focus(name);
     }
 
-    private void dialog(Component title, int width, int height, Runnable action, Component label, UiComponent... parts) {
+    private Button dialog(Component title, int width, int height, Runnable action, Component label, UiComponent... parts) {
         Column column = column(parts);
         column.add(Spacer.flex());
         Row buttons = new Row(4, Alignment.END, Alignment.CENTER);
@@ -494,6 +510,7 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
         buttons.add(confirm);
         column.add(buttons);
         screen.showModal(new Modal(title, column, width, height));
+        return confirm;
     }
 
     @Override
@@ -574,10 +591,12 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
 
     private void rename() {
         Entry name = new Entry(Component.empty(), editor.flow().name(), 48, typed -> { });
-        dialog(FlowText.tr("menu.rename"), 220, 84, () -> {
+        Runnable save = () -> {
             if (!name.value().isBlank()) editor.change(editor.flow().named(name.value().strip()), null);
             screen.closeModal();
-        }, FlowText.tr("save"), new Pair(FlowText.tr("name"), name));
+        };
+        name.onEnter(save);
+        dialog(FlowText.tr("menu.rename"), 220, 84, save, FlowText.tr("save"), new Pair(FlowText.tr("name"), name));
         screen.focus(name);
     }
 
@@ -588,9 +607,17 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
             return;
         }
         String id = FlowEditing.newId(), given = clip.flows().getFirst().name();
-        FlowDocument with = editor.document().with(Flow.empty(id, given.isBlank() ? FlowText.str("new_flow", editor.document().flows().size() + 1) : given));
+        FlowDocument with = editor.document().with(Flow.empty(id, given.isBlank() ? FlowText.str("new_flow", editor.document().flows().size() + 1) : freeName(given)));
         editor.change(FlowEditing.paste(with, id, clip, 0, 0, editor.devices()).document(), null);
         openFlow(id);
+    }
+
+    /** The name itself or, when another flow has it, the name and a number. */
+    private String freeName(String wanted) {
+        var taken = editor.document().flows().stream().map(flow -> flow.name().toLowerCase(java.util.Locale.ROOT)).toList();
+        String name = wanted;
+        for (int number = 2; taken.contains(name.toLowerCase(java.util.Locale.ROOT)); number++) name = wanted + " " + number;
+        return name;
     }
 
     private void delete() {
@@ -644,10 +671,12 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
             names.add(new Line(Component.literal(FlowText.device(info)), () -> Component.literal(FlowText.detail(info, editor.devices())), null).icon(look, look.color));
         }
         names.setPreferredSize(null, Math.min(5, off.size()) * 14);
-        dialog(FlowText.tr("apply"), 260, 104 + Math.min(5, off.size()) * 14, () -> {
+        // Ctrl+S and then Enter is enough to apply.
+        Button confirm = dialog(FlowText.tr("apply"), 260, 104 + Math.min(5, off.size()) * 14, () -> {
             screen.closeModal();
             sendApply();
         }, FlowText.tr("apply"), note(FlowText.tr("turns_on")), names);
+        screen.focus(confirm);
     }
 
     private void sendApply() {

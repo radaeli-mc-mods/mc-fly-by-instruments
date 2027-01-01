@@ -9,7 +9,19 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added **flows** to the I/O Manager: a node editor where you drag the blocks on the cable onto a canvas and wire what they read to what other blocks do, such as a lever to several burners or a tank level to a Nixie Tube. Nothing changes in the world until you apply, and values show live on the nodes while it runs.
+- Added triggers to flows: at intervals, when a reading changes or crosses a limit, on a Linked Typewriter key, on redstone at the Manager, and ready-made ones for each sensor, alert and control.
+- Added logic, math, timing and variables to flows, with subflows, undo, a history of versions, examples to start from, and copying a flow as text to share it.
+- Added table switches, buttons, dials, lamps, buzzers and the FMS, and the Avionics Computer's alerts and flight phase, to flows, with no I/O Port needed.
+- Added direct commands to I/O Ports for blocks redstone cannot set, such as the exact angle of a Steering Wheel or the text on a Nixie Tube.
+- Added `getFlows`, `setFlowEnabled`, `getVariables`, `getVariable` and `setVariable` to the `io_manager` peripheral, with the `io_flow_switched` and `io_variable_changed` events.
+- Added a Ponder scene about flows to the I/O Manager.
+- Added the server settings `flowMaxNodes` and `flowMaxStepsPerTick`.
 - Added two readings to the I/O Port: whether a Throttle Lever is inverted, and whether an Elevator Pulley is moving.
+
+### Changed
+
+- Changed the required R-UI Lib to 0.17.0 or newer.
 
 ### Fixed
 

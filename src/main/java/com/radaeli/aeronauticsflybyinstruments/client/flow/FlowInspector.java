@@ -270,12 +270,12 @@ final class FlowInspector extends com.radaeli.ruilib.ui.UiContainer {
         for (FlowVariable variable : editor.document().variables()) {
             put(new Line(text(variable.name()), () -> {
                 var now = editor.live("variable:" + variable.id());
-                return now == null || now.value() == null ? Component.literal("\u2014") : text(FlowText.value(now.value(), null));
+                return now == null || now.value() == null ? text(FlowText.dataType(variable.type())) : text(FlowText.value(now.value(), null));
             }, null).tint(FbiTheme.BRASS_LIGHT));
             entry(FlowText.tr("name"), variable.name(), 32, typed -> {
                 if (!typed.isBlank()) editor.variable(new FlowVariable(variable.id(), typed.strip(), variable.type(), variable.initial()));
             });
-            entry(FlowText.tr("variable.initial", FlowText.dataType(variable.type())), variable.initial(), 64, typed ->
+            entry(FlowText.tr("variable.initial"), variable.initial(), 64, typed ->
                     editor.variable(new FlowVariable(variable.id(), variable.name(), variable.type(), typed)));
             if (!editable()) continue;
             if (editor.applied().variable(variable.id()) != null) put(button(FlowText.tr("variable.reset"), () -> desk.resetVariable(variable)));
@@ -289,11 +289,13 @@ final class FlowInspector extends com.radaeli.ruilib.ui.UiContainer {
         put(note(FlowText.tr("history_hint")));
         List<FlowStatePayload.Past> history = desk.history();
         if (history.isEmpty()) put(note(FlowText.tr("history_empty")));
+        boolean running = false;
         for (int i = 0; i < history.size(); i++) {
             FlowStatePayload.Past past = history.get(i);
             int index = i;
-            put(new Line(FlowText.tr(past.applied() ? "history.applied" : "history.draft"), () -> text(ago(past.time())), null)
+            put(new Line(FlowText.tr(!past.applied() ? "history.draft" : running ? "history.applied" : "history.running"), () -> text(ago(past.time())), null)
                     .tint(past.applied() ? FbiTheme.BRASS_LIGHT : 0));
+            running |= past.applied();
             put(note(FlowText.tr("history.by", past.player(), past.nodes())));
             Button restore = button(FlowText.tr("history.restore"), () -> desk.restore(index));
             restore.setEnabled(editable());

@@ -751,7 +751,9 @@ está aqui segue a §12.
 - **Rascunho** tem rodapé listrado e valor `—`: o que ainda não roda não mostra número.
 - **Auto-organizar** nunca deixa um node no caminho de um fio de execução: ele pareceria ligado.
 - **Roda do mouse** é zoom. Um stepper dentro do node só responde à roda se o node estiver selecionado.
-- **Zoom** só em degraus de pixel inteiro.
+- **Zoom** só em degraus de pixel inteiro. Abrir ou organizar um fluxo nunca deixa o texto menor que 2 pixels por unidade:
+  o que não cabe fica no minimapa.
+- **Nome que não cabe** ao lado do campo vai para uma linha só dele, nunca é cortado.
 
 ## 13. Fontes
 

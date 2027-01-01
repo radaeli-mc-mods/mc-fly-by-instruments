@@ -20,6 +20,8 @@ forem unidas, o Manager marca as duas e a consulta por rótulo responde "ambígu
 **Saída** (desligada por padrão): 0 a 15 no bloco encostado, como uma alavanca presa nele. O valor vem da tela ou de um
 computador; se o computador desconecta, a porta vai para o **valor seguro** (0 por padrão).
 
+Um **fluxo** do I/O Manager também comanda a saída, e enquanto ele roda o valor é dele: [io-flow.md](io-flow.md).
+
 Num schematic impresso em survival, a porta leva nome, rótulos e saída. Os fios não vão junto.
 
 Uma leitura com rótulo e valor numérico vira fonte do `Gauge Module` e do EICAS (`io:<rótulo>`). Um `Display Link` na
@@ -75,6 +77,8 @@ Eventos: `io_port_reading` e `io_port_output`.
 
 Um computador encostado no `io_manager` alcança a aeronave inteira: `list()`, `read(rótulo)`, `write(rótulo, n)` e
 `release(rótulo)`. Para escrever, o rótulo precisa estar no canal `output` de uma porta.
+
+O `io_manager` também liga fluxos e troca variáveis com eles: [io-flow.md](io-flow.md#cctweaked).
 
 ## Encaixe
 
