@@ -133,20 +133,13 @@ class PanelTiltTest {
     // --- State -------------------------------------------------------------------------------
 
     @Test
-    void stateAnimatesFromWhereThePanelWasAndKeepsHoldersRelative() {
+    void stateIsSavedAndKeepsHoldersRelative() {
         var state = new PanelTiltState();
         var table = new BlockPos(4, 70, 4);
         var holder = table.below();
         state.set(new PanelTilt(20, 0), 100, 7, List.of(holder), table);
-        assertArrayEquals(new double[]{0, 0}, state.shown(100), EPS);
-        assertArrayEquals(new double[]{10, 0}, state.shown(100 + PanelTilt.ANIMATION_TICKS / 2.0), EPS);
-        assertArrayEquals(new double[]{20, 0}, state.shown(100 + PanelTilt.ANIMATION_TICKS), EPS);
+        assertEquals(new PanelTilt(20, 0), state.tilt());
         assertEquals(List.of(holder), state.holders(table));
-        // A new setting mid-way starts from where the panel is drawn.
-        state.set(PanelTilt.ZERO, 103, 7, List.of(holder), table);
-        double from = state.shown(103)[0];
-        assertTrue(from > 0 && from < 20, "from " + from);
-        assertTrue(state.moving(104));
 
         var tag = new CompoundTag();
         state.save(tag);
@@ -154,10 +147,17 @@ class PanelTiltTest {
         loaded.load(tag);
         assertEquals(state.tilt(), loaded.tilt());
         assertEquals(7, loaded.signature());
-        assertArrayEquals(state.shown(105), loaded.shown(105), EPS);
+        assertEquals(100, loaded.changedAt());
         // Moved whole (Sable assembly): the holders move with the table.
         var moved = table.offset(1000, 0, -400);
         assertEquals(List.of(holder.offset(1000, 0, -400)), loaded.holders(moved));
+        // Levelled out, a panel still turns about the holders it was tilted on.
+        state.set(PanelTilt.ZERO, 103, 7, List.of(holder), table);
+        var level = new CompoundTag();
+        state.save(level);
+        loaded.load(level);
+        assertEquals(PanelTilt.ZERO, loaded.tilt());
+        assertEquals(List.of(holder), loaded.holders(table));
         // At rest and never tilted: nothing is saved.
         var empty = new CompoundTag();
         new PanelTiltState().save(empty);

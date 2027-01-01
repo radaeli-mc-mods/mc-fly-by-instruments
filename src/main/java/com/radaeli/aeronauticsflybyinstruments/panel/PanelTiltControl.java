@@ -42,7 +42,7 @@ public final class PanelTiltControl {
         for (var member : panel.members()) member.applyTilt(target, now, signature, holders);
     }
 
-    /** Levels the panel, each member animating about the holders it was tilted on. */
+    /** Levels the panel, each member turning about the holders it was tilted on. */
     static void levelOut(ServerLevel level, TablePanel panel) {
         long now = level.getGameTime();
         for (var member : panel.members()) {
@@ -62,7 +62,7 @@ public final class PanelTiltControl {
             if (shared == null) shared = state.tilt();
             else if (!shared.equals(state.tilt())) disagree = true;
             if (member.getBlockState().getValue(ModularTableBaseBlock.TILTED)) drawnTilted = true;
-            if (now - state.changedAt() < PanelTilt.ANIMATION_TICKS) settled = false;
+            if (now - state.changedAt() < PanelTilt.SETTLE_TICKS) settled = false;
         }
         if (!tilted) {
             if (drawnTilted && settled) setTilted(level, panel, false);

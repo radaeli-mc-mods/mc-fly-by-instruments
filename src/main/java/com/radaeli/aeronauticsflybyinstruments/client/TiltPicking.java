@@ -36,7 +36,6 @@ final class TiltPicking {
         Vec3 end = eye.add(camera.getViewVector(partialTick).scale(reach));
         double best = distance(minecraft.hitResult, eye, reach, partialTick);
         BlockHitResult picked = null;
-        double now = level.getGameTime() + partialTick;
         for (ModularTableBlockEntity table : tables) {
             if (table.getLevel() != level) continue;
             var pos = table.getBlockPos();
@@ -48,7 +47,7 @@ final class TiltPicking {
                 from = pose.transformPositionInverse(eye);
                 to = pose.transformPositionInverse(end);
             }
-            var frame = table.tiltState().frame(state.getValue(ModularTableBaseBlock.FACING), pos, now);
+            var frame = TiltMotion.frame(table);
             Vec3 a = frame.inverse(from), b = frame.inverse(to);
             var hit = ModularTableBaseBlock.flatShape(state, level, pos).clip(a, b, pos);
             if (hit == null || hit.getType() == HitResult.Type.MISS) continue;

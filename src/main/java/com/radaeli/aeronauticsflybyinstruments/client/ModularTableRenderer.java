@@ -204,8 +204,9 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
         var state = table.getBlockState();
         var facing = state.getValue(ModularTableBaseBlock.FACING);
         PanelTiltFrame frame = previewFrame;
-        if (frame == null && state.getValue(ModularTableBaseBlock.TILTED) && table.getLevel() != null) {
-            frame = table.tiltState().frame(facing, table.getBlockPos(), table.getLevel().getGameTime() + partialTick);
+        if (frame == null && table.getLevel() != null) {
+            if (state.getValue(ModularTableBaseBlock.TILTED)) frame = TiltMotion.frame(table);
+            else TiltMotion.watch(table);
         }
         if (frame != null) {
             poses.pushPose();
@@ -817,7 +818,7 @@ public final class ModularTableRenderer implements BlockEntityRenderer<ModularTa
             cells.remove(cell);
             return;
         }
-        double seconds = (level.getGameTime() + partialTick) / 20.0;
+        double seconds = AnimationTime.ticks(level, partialTick) / 20.0;
         double lockedAt = cells.computeIfAbsent(cell, ignored -> seconds);
 
         var facing = table.getBlockState().getValue(ModularTableBaseBlock.FACING);

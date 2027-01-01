@@ -21,11 +21,13 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Changed the required R-UI Lib to 0.17.0 or newer.
+- Changed the required R-UI Lib to 0.18.0 or newer.
 
 ### Fixed
 
 - Fixed schematics printed in survival losing the settings of the mod's blocks: an I/O Port keeps its name, labels and output, a System Probe its name and limits, and the Radar Altimeter, Terrain Scanners and Attitude Reference Unit their configuration. Avionics Wire is still not copied.
+- Fixed panels on a Table Holder jumping, freezing or moving backwards while they tilt on a server that lags, and made a panel that gets a new tilt halfway turn on without a jerk.
+- Fixed the spinning part of the Attitude Reference Unit and the opening of the FMS compass jumping on a server that lags.
 - Fixed an I/O Port on a Velocity Sensor showing the full scale as a negative number, which left its gauge without a scale.
 
 ## [0.6.0-beta.8] - 2026-12-31
