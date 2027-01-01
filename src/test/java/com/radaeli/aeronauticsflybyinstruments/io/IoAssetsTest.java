@@ -165,6 +165,36 @@ class IoAssetsTest {
         }
     }
 
+    /** On a holder the port sits under the foot or beside it, on its lower half, never by the ball joint. */
+    @Test
+    void aPortOnATableHolderKeepsToTheFoot() throws Exception {
+        var states = json(DATA + "data_maps/block/io_mount.json").getAsJsonObject("values")
+                .getAsJsonObject(ID + ":table_holder").getAsJsonObject("states");
+        assertEquals(6, states.size());
+        for (Direction facing : Direction.values()) {
+            String[] faces = states.get("facing=" + facing.getName()).getAsString().split(" ");
+            for (Direction face : Direction.values()) {
+                var mount = IoMounts.Mount.parse(faces[face.get3DDataValue()]);
+                if (face == facing) {
+                    assertEquals(null, mount, facing + " " + face);
+                    continue;
+                }
+                assertEquals(0, mount.depth(), facing + " " + face);
+                assertEquals(face == facing.getOpposite() ? null : facing.getOpposite(), mount.shift(), facing + " " + face);
+            }
+        }
+    }
+
+    @Test
+    void bothBlocksAreMarkedExperimental() throws Exception {
+        for (String language : new String[]{"en_us", "pt_br"}) {
+            var names = json(ROOT + "lang/" + language + ".json");
+            for (String name : new String[]{"io_port", "io_manager"}) {
+                assertTrue(names.get("block." + ID + "." + name).getAsString().endsWith("(Experimental)"), language + " " + name);
+            }
+        }
+    }
+
     @Test
     void theManagerIsAFullCube() throws Exception {
         var elements = elements(model(ID + ":block/io_manager"));

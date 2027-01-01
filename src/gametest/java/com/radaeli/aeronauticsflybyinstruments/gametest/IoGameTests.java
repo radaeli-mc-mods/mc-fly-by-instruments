@@ -2,16 +2,26 @@ package com.radaeli.aeronauticsflybyinstruments.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
+import com.radaeli.aeronauticsflybyinstruments.block.ModularTableBaseBlock;
+import com.radaeli.aeronauticsflybyinstruments.block.TableHolderBlock;
 import com.radaeli.aeronauticsflybyinstruments.io.IoMounts;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlock;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.io.IoShift;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoCatalog;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoContext;
+import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelTilt;
+import com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltControl;
+import com.radaeli.aeronauticsflybyinstruments.panel.TablePanel;
+import com.radaeli.aeronauticsflybyinstruments.systems.SystemReadings;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemSource;
+import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
+import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -159,6 +169,91 @@ public final class IoGameTests {
             h.assertTrue(source.label().equals("Hopper") && source.kind().equals(SystemSource.IO), "" + source);
             var signal = right.avionicsSignals().stream().filter(channel -> channel.name().equals("io.level")).findFirst();
             h.assertTrue(signal.isPresent() && "Hopper".equals(signal.get().metadata().get("label")), "on the network");
+            h.succeed();
+        });
+    }
+
+    /** A Table Holder on the floor with one table on it. */
+    private static ModularTableBlockEntity heldTable(GameTestHelper h, BlockPos holder) {
+        var level = h.getLevel();
+        level.setBlockAndUpdate(holder, ModBlocks.TABLE_HOLDER.get().defaultBlockState()
+                .setValue(TableHolderBlock.FACING, Direction.UP));
+        level.setBlockAndUpdate(holder.above(), ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState()
+                .setValue(ModularTableBaseBlock.FACING, Direction.UP));
+        return (ModularTableBlockEntity) level.getBlockEntity(holder.above());
+    }
+
+    /** Nothing here samples by hand: a moved lever has to reach the table's sources by the blocks' own ticks. */
+    @GameTest(template = "empty")
+    public static void aMovedThrottleLeverReachesTheTable(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos lever = h.absolutePos(new BlockPos(1, 2, 2)), at = lever.east();
+        level.setBlockAndUpdate(lever.below(), Blocks.STONE.defaultBlockState());
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("simulated", "throttle_lever"));
+        level.setBlockAndUpdate(lever, block.defaultBlockState()
+                .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        click(h, lever, Direction.EAST, new ItemStack(ModBlocks.IO_PORT_ITEM.get()));
+        h.assertTrue(level.getBlockEntity(at) instanceof IoPortBlockEntity, "the port is on the lever's side");
+        var port = (IoPortBlockEntity) level.getBlockEntity(at);
+        h.assertTrue(port.setLabel("position", "Throttle").ok(), "the lever's position takes a label");
+
+        BlockPos holder = h.absolutePos(new BlockPos(5, 2, 2)), connector = holder.south();
+        var table = heldTable(h, holder);
+        level.setBlockAndUpdate(connector, ModBlocks.WIRE_CONNECTOR.get().defaultBlockState()
+                .setValue(WireNodeBlock.FACING, Direction.SOUTH));
+        var player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "io-lever-test"));
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(at));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.AVIONICS_WIRE.get(), 16));
+        for (BlockPos end : new BlockPos[]{at, connector}) {
+            var hit = new BlockHitResult(Vec3.atCenterOf(end), Direction.UP, end, false);
+            var result = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(result.consumesAction(), "wire click accepted at " + end);
+        }
+        var handle = (ThrottleLeverBlockEntity) level.getBlockEntity(lever);
+        handle.setSignal(3);
+        h.runAfterDelay(15, () -> {
+            int before = handle.getState();
+            assertThrottle(h, table, before);
+            handle.setSignal(10);
+            h.assertTrue(handle.getState() != before, "the lever moved");
+            h.runAfterDelay(15, () -> {
+                assertThrottle(h, table, handle.getState());
+                h.succeed();
+            });
+        });
+    }
+
+    private static void assertThrottle(GameTestHelper h, ModularTableBlockEntity table, int expected) {
+        var level = h.getLevel();
+        var reading = SystemReadings.resolve("io:Throttle", table.systemSources(level, level.getGameTime()));
+        h.assertTrue("ok".equals(reading.status()) && reading.value() == expected, "expected " + expected + ": " + reading);
+    }
+
+    @GameTest(template = "empty")
+    public static void aPortOnATableHolderReadsItsTilt(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos holder = h.absolutePos(new BlockPos(3, 2, 3)), at = holder.south();
+        var table = heldTable(h, holder);
+        h.assertTrue(IoMounts.find(level, holder, level.getBlockState(holder), Direction.UP) == null, "not on the joint");
+        click(h, holder, Direction.SOUTH, new ItemStack(ModBlocks.IO_PORT_ITEM.get()));
+        h.assertTrue(level.getBlockEntity(at) instanceof IoPortBlockEntity, "the port is on the holder's foot");
+        var port = (IoPortBlockEntity) level.getBlockEntity(at);
+        port.sample();
+        h.assertTrue(port.value("tilt").asNumber() == 0, "level: " + port.value("tilt"));
+
+        var outcome = PanelTiltControl.request(level, TablePanel.of(table), new PanelTilt(10, -5));
+        h.assertTrue(outcome.ok(), "the panel tilts with a port on the foot: " + outcome);
+        h.runAfterDelay(15, () -> {
+            h.assertTrue(level.getBlockState(at).is(ModBlocks.IO_PORT.get()), "the port stays on a tilted holder");
+            h.assertTrue(port.value("tilt_x").asNumber() == 10 && port.value("tilt_y").asNumber() == -5,
+                    "reads the tilt: " + port.value("tilt_x") + " " + port.value("tilt_y"));
+            h.assertTrue(Math.abs(port.value("tilt").asNumber() - Math.hypot(10, 5)) < 1e-6, "" + port.value("tilt"));
+            h.assertTrue(port.value("tilt_max").asNumber() == PanelTiltControl.limit(), "" + port.value("tilt_max"));
+            level.setBlockAndUpdate(holder.above(), Blocks.AIR.defaultBlockState());
+            port.sample();
+            h.assertTrue(port.value("tilt").value() == null, "nothing to read without a table: " + port.value("tilt"));
             h.succeed();
         });
     }

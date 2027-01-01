@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Everything an I/O Port can say about its host: what was picked block by block (Simulated, Aeronautics and Offroad,
- * Create, Vanilla), what its blockstate shows, its shaft if it has one, and the redstone around it. A channel keeps
+ * Everything an I/O Port can say about its host: what was picked block by block (this mod, Simulated, Aeronautics and
+ * Offroad, Create, Vanilla), what its blockstate shows, its shaft if it has one, and the redstone around it. A channel keeps
  * the first value found, so the block-specific readers win over the generic ones.
  */
 public final class IoCatalog {
@@ -20,6 +20,7 @@ public final class IoCatalog {
 
     public static List<IoValue> read(IoContext context, Consumer<Throwable> failures) {
         IoSink sink = new IoSink(failures);
+        InstrumentReaders.read(context, sink);
         SimulatedReaders.read(context, sink);
         AeronauticsReaders.read(context, sink);
         CreateReaders.read(context, sink);

@@ -1183,6 +1183,14 @@
       "facing=north": "4 x 0 0u 0u 0u",
       "facing=south": "4 x 0u 0 0u 0u",
       "facing=west": "4 x 0u 0u 0 0u"
+    }},
+    "aeronautics_fly_by_instruments:table_holder": {"states": {
+      "facing=down": "x 0 0u 0u 0u 0u",
+      "facing=east": "0w 0w 0w 0w 0 x",
+      "facing=north": "0s 0s x 0 0s 0s",
+      "facing=south": "0n 0n 0 x 0n 0n",
+      "facing=up": "0 x 0d 0d 0d 0d",
+      "facing=west": "0e 0e 0e 0e x 0"
     }}
   }
 }

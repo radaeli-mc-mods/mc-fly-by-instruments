@@ -102,6 +102,9 @@ class IoLogicTest {
         assertEquals(0.25, IoRanges.scale("angle", -270, Map.of()).ratio(), 1e-9);
         assertEquals(0.5, IoRanges.scale("rpm", -128, Map.of()).ratio(), 1e-9);
         assertEquals(0.5, IoRanges.scale("level", 15, Map.of("level_min", 10.0, "level_max", 20.0)).ratio(), 1e-9);
+        assertEquals(0.5, IoRanges.scale("tilt_x", 0, Map.of("tilt_max", 45.0)).ratio(), 1e-9);
+        assertEquals(1.0, IoRanges.scale("tilt_y", 45, Map.of("tilt_max", 45.0)).ratio(), 1e-9);
+        assertEquals(0.0, IoRanges.scale("tilt", 0, Map.of("tilt_max", 45.0)).ratio(), 1e-9);
         assertNull(IoRanges.scale("altitude", 100, Map.of()));
         assertNull(IoRanges.scale("speed", 3, Map.of()), "no full scale reported");
     }

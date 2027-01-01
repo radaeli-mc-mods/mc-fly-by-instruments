@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -114,6 +115,16 @@ public final class IoPortBlock extends WireNodeBlock {
         BlockState state = defaultBlockState().setValue(FACING, face)
                 .setValue(WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
         return state.canSurvive(level, pos) ? withHost(state, level, pos) : null;
+    }
+
+    /** Tells the player which block the port reads: next to a lever, it is easy to click the floor instead. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer instanceof ServerPlayer player) {
+            player.displayClientMessage(Component.translatable("message.aeronautics_fly_by_instruments.io_port.reads",
+                    level.getBlockState(host(state, pos)).getBlock().getName()), true);
+        }
     }
 
     /** Unlike other wire nodes, a port holds on to catalogued blocks without collision, such as levers. */
