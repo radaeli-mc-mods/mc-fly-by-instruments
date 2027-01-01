@@ -216,6 +216,7 @@ public final class IoPortBlock extends WireNodeBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         boolean removed = !state.is(newState.getBlock());
+        if (!level.isClientSide && removed && level.getBlockEntity(pos) instanceof IoPortBlockEntity port) port.dismantled();
         super.onRemove(state, level, pos, newState, movedByPiston);
         // The host was powered by the port: its neighbours must hear it is gone.
         if (!level.isClientSide && removed && state.getValue(POWERED)) {

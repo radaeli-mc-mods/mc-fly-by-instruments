@@ -1,10 +1,15 @@
 package com.radaeli.aeronauticsflybyinstruments.network;
 
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.io.PortCommands;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoValue;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandSpec;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelSpatial;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -43,7 +48,22 @@ public final class IoPortNetwork {
         var output = port.output();
         return new IoPortScreenPayload(port.getBlockPos(), port.name(),
                 host == null || host.isAir() ? "" : host.getBlock().getDescriptionId(), rows, output.enabled(),
-                output.manual(), output.safe(), output.source().ordinal(), port.outputPower(), error, errorArg);
+                output.manual(), output.safe(), output.source().ordinal(), port.outputPower(), control(port),
+                error, errorArg);
+    }
+
+    private static IoPortScreenPayload.Control control(IoPortBlockEntity port) {
+        var owner = port.outputOwner();
+        var redstone = port.redstoneCommand();
+        var direct = port.commands().specs().stream().filter(spec -> !spec.id().equals(PortCommands.LINK)).toList();
+        return new IoPortScreenPayload.Control(owner == null ? -1 : owner.kind().ordinal(), owner == null ? "" : owner.name(),
+                redstone == null ? "" : redstone.name(), port.commands().enabled(), direct.size(), port.commands().assembly(),
+                direct.stream().anyMatch(CommandSpec::locked), linkItem(port, 0), linkItem(port, 1));
+    }
+
+    private static String linkItem(IoPortBlockEntity port, int slot) {
+        var item = port.commands().linkItem(slot);
+        return item == Items.AIR ? "" : BuiltInRegistries.ITEM.getKey(item).toString();
     }
 
     private static void handle(IoPortActionPayload payload, Player player) {
@@ -64,6 +84,19 @@ public final class IoPortNetwork {
             case "enabled" -> port.setOutputEnabled(payload.value() != 0);
             case "manual" -> port.setManualOutput(payload.value());
             case "safe" -> port.setSafeOutput(payload.value());
+            case "owner" -> {
+                if (payload.value() != 0) port.takeOverOutput();
+                else port.giveBackOutput();
+            }
+            case "direct" -> port.setDirectCommands(payload.value() != 0);
+            case "assembly" -> port.setAssemblyCommands(payload.value() != 0);
+            case "link" -> {
+                String[] ids = payload.text().split(" ", 2);
+                for (int slot = 0; slot < ids.length; slot++) {
+                    ResourceLocation id = ResourceLocation.tryParse(ids[slot]);
+                    port.setLinkItem(slot, id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id));
+                }
+            }
             case "refresh" -> { }
             default -> { return; }
         }

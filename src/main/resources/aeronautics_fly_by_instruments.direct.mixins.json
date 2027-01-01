@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.radaeli.aeronauticsflybyinstruments.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DirectionalGearshiftMixin",
+    "RedstoneAccumulatorMixin",
+    "RedstoneInductorMixin",
+    "WheelMountBlockMixin",
+    "WheelMountMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
