@@ -235,6 +235,12 @@ Tudo vem do blockstate ou do comparador, API estável (🟢).
 | Observer, Target, Lamp, Piston, Door, Trapdoor, Hopper | ligado, aberto, estendido | face cheia: 0 |
 | Pó de redstone, placas de pressão, trilho detector (fora) | força | sem onde encostar: ler pela porta no bloco de baixo |
 
+### 5.7 Este mod
+
+| Bloco | Informação | Encaixe |
+| :--- | :--- | :--- |
+| Table Holder | inclinação do painel (total, X, Y) e limite; só leitura, escrever fica para depois | pé: laterais ↓, embaixo 0; lado da junta ✕ |
+
 ## 6. Saída
 
 ### 6.1 Beta.6: redstone

@@ -119,7 +119,7 @@ Server options live in `config/aeronautics_fly_by_instruments-server.toml` (a co
 <p align="center" style="background-color: #f7f1e8; text-align: center; padding-top: 6px;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-fly-by-instruments/main/docs/gallery/section-titles/whats_next.png" alt="WHAT'S NEXT?" width="240"></p>
 
 - **Autoflight:** an autopilot that flies your ship by working the controls you already built and mapped (throttle, pitch, yaw), instead of moving the ship by itself. It is still being designed.
-- **EICAS Screen Tile** and the creative-only **Avionics Network Bridge** are **Experimental**: they work, but may change between versions.
+- **EICAS Screen Tile**, **I/O Port**, **I/O Manager** and the creative-only **Avionics Network Bridge** are **Experimental**: they work, but may change between versions.
 
 ---
 

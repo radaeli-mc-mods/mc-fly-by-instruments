@@ -7,6 +7,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Added the **Table Holder** to the blocks an I/O Port reads: how far the panel it carries is tilted, to the right and up, and the tilt limit. Reading only: the port does not move the panel yet.
+
+### Changed
+
+- Marked the **I/O Port** and the **I/O Manager** as Experimental.
+- Changed the I/O Port to tell you which block it reads when you place it. On the floor beside a lever it reads the floor, so its reading never followed the lever on gauges and the EICAS; sneak and click the side of the lever instead.
+
 ## [0.6.0-beta.7] - 2026-12-30
 
 ### Added

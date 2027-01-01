@@ -36,6 +36,9 @@ public final class IoRanges {
             case "rope_length" -> upTo(value, numbers.get("rope_max"));
             case "burn_time" -> upTo(value, numbers.get("burn_time_total"));
             case "balloon_volume" -> upTo(value, numbers.get("balloon_capacity"));
+            case "tilt" -> upTo(value, numbers.get("tilt_max"));
+            case "tilt_x", "tilt_y" -> numbers.containsKey("tilt_max")
+                    ? fill(value, -numbers.get("tilt_max"), numbers.get("tilt_max")) : null;
             case "angle" -> numbers.containsKey("angle_limit")
                     ? fill(value, -numbers.get("angle_limit"), numbers.get("angle_limit"))
                     : fill(((value % 360) + 360) % 360, 0, 360);

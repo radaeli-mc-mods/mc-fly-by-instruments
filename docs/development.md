@@ -68,7 +68,8 @@ The three sensors (`radar_altimeter`, `terrain_scanner` and
 Avionics Wire, Wire Connector, Wire Support, Attitude Reference Unit and
 Attitude Indicator) has recipes and no Experimental
 mark in its names. The Network Bridge remains **Experimental**, has no recipe
-and is only available from the creative tab or `/give`.
+and is only available from the creative tab or `/give`. The EICAS Screen Tile, the
+I/O Port and the I/O Manager are **Experimental** in their names, with recipes.
 
 ## Documentation
 

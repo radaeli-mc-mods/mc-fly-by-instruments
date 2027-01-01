@@ -1,5 +1,7 @@
 # I/O Port e I/O Manager
 
+Os dois são marcados **Experimental** no nome (com receita).
+
 A **I/O Port** ("Terminal I/O") se encosta num bloco, lê o que aquele bloco sabe dizer e, se você quiser, o comanda com
 redstone. O **I/O Manager** ("Gerenciador I/O") lista todas as portas do cabo numa tela só. O desenho completo e o que
 vem na beta.7 estão no [plano](io-plan.md).
@@ -7,7 +9,8 @@ vem na beta.7 estão no [plano](io-plan.md).
 ## Usar
 
 1. Coloque a porta numa face do bloco. Se o bloco reage ao clique (alavanca, volante), **agache**. Ela só entra em faces
-   do catálogo ou em faces cheias, e afunda nos blocos que não são um cubo.
+   do catálogo ou em faces cheias, e afunda nos blocos que não são um cubo. Ao colocar, uma mensagem diz **qual bloco
+   ela lê**: no chão ao lado de uma alavanca, ela lê o chão, não a alavanca.
 2. Clique nela com a mão vazia: nome, bloco encostado, todas as leituras ao vivo, rótulos e saída.
 3. Ligue o `Avionics Wire` na própria porta.
 
@@ -26,6 +29,20 @@ Cada bloco tem os seus (ângulo, posição, altura, stress...; a lista por bloco
 são genéricos: `redstone_out` (o que o bloco dá para a porta), `redstone_in` (o que chega nele, sem contar a porta) e
 `comparator`. `output` é a saída da própria porta. Na rede, cada canal é publicado como `io.<canal>`, com o rótulo nos
 metadados.
+
+### Table Holder
+
+A porta encosta no pé do suporte (nas laterais ou embaixo; na flange e na junta, não) e lê a inclinação ajustada do
+painel que ele carrega, a mesma do `getPanelTilt()`:
+
+| Canal | Valor |
+| :--- | :--- |
+| `tilt` | ângulo total, em graus |
+| `tilt_x` | para a direita (negativo: esquerda) |
+| `tilt_y` | para cima, ou norte em mesa de chão ou teto (negativo: o contrário) |
+| `tilt_max` | limite da configuração; dá a escala às barras |
+
+Sem mesa no suporte, os três primeiros ficam indisponíveis. É só leitura: a porta ainda não inclina o painel.
 
 ## CC:Tweaked
 
