@@ -46,6 +46,7 @@ final class AeronauticsReaders {
         } else if (entity instanceof WheelMountBlockEntity wheel) {
             sink.number("extension", "m", new ValueRange(-0.45, 0.65), () -> wheel.getLerpedExtension(1));
             sink.text("tyre", () -> wheel.getHeldItem().isEmpty() ? null : wheel.getHeldItem().getHoverName().getString());
+            sink.text("tyre_id", () -> SimulatedReaders.itemId(wheel.getHeldItem()));
         } else if (entity instanceof BoreheadBearingBlockEntity borehead) {
             sink.flag("active", borehead::isActive);
             sink.flag("stalled", borehead::isStalled);

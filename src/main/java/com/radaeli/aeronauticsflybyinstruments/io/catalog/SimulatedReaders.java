@@ -22,11 +22,17 @@ import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySenso
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
 /** Create: Simulated's controls, sensors and mechanisms. */
-final class SimulatedReaders {
+public final class SimulatedReaders {
+    /** A key of a typewriter is a channel and a command of its own, by its keyboard code. */
+    public static final String KEY_PREFIX = "key_";
+
     private SimulatedReaders() {
     }
 
@@ -42,6 +48,8 @@ final class SimulatedReaders {
         } else if (entity instanceof LinkedTypewriterBlockEntity typewriter) {
             sink.text("keys", () -> keys(typewriter.getPressedKeys()));
             sink.flag("in_use", typewriter::isInUse);
+            typewriter.getTypewriterEntries().getKeyMap().keySet().stream().sorted().forEach(key ->
+                    sink.flag(KEY_PREFIX + key, () -> typewriter.getPressedKeys().contains(key)));
         } else if (entity instanceof PhysicsAssemblerBlockEntity assembler) {
             sink.flag("assembled", () -> Sable.HELPER.getContaining(assembler) != null);
         } else if (entity instanceof AltitudeSensorBlockEntity altitude) {
@@ -62,11 +70,14 @@ final class SimulatedReaders {
             sink.number("relative_angle", "°", table::getRelativeAngle);
             sink.number("distance", "m", table::distanceToTarget);
             sink.text("item", () -> table.getHeldItem().isEmpty() ? null : table.getHeldItem().getHoverName().getString());
+            sink.text("item_id", () -> itemId(table.getHeldItem()));
         } else if (entity instanceof OpticalSensorBlockEntity optical) {
             sink.flag("hit", optical::hasHit);
             sink.number("distance", "m", () -> optical.hasHit() ? optical.getRayDistance() : null);
             sink.text("block", () -> optical.hasHit() && optical.getHitBlock() != null
                     ? optical.getHitBlock().getName().getString() : null);
+            sink.text("block_id", () -> optical.hasHit() && optical.getHitBlock() != null
+                    ? BuiltInRegistries.BLOCK.getKey(optical.getHitBlock()).toString() : null);
             sink.number("range", "m", optical::getRange);
         } else if (entity instanceof LaserSensorBlockEntity sensor) {
             sink.number("power", "", () -> sensor.currentPower);
@@ -113,6 +124,11 @@ final class SimulatedReaders {
     }
 
     /** Key codes as the letters and digits they are (GLFW uses ASCII for them), others by number. */
+    /** Null for an empty hand: the id of an item is the same in every language. */
+    static String itemId(ItemStack stack) {
+        return stack.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+    }
+
     private static String keys(List<Integer> codes) {
         return codes.stream()
                 .map(code -> code >= 'A' && code <= 'Z' || code >= '0' && code <= '9'

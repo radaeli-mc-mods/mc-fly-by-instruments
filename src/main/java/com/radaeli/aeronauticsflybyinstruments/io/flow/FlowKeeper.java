@@ -1,6 +1,7 @@
 package com.radaeli.aeronauticsflybyinstruments.io.flow;
 
 import com.radaeli.aeronauticsflybyinstruments.config.ModConfig;
+import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.io.command.CommandKind;
 import com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner;
@@ -240,6 +241,23 @@ public final class FlowKeeper {
         @Override
         public boolean spend() {
             return steps-- > 0;
+        }
+    }
+
+    private final Map<String, Object> toldVariables = new HashMap<>();
+    private final Map<String, Boolean> toldFlows = new HashMap<>();
+
+    /** Tells the computers what changed since the last tick: a variable once, however often it was written. */
+    public void tell(PeripheralEvents.Manager events) {
+        for (FlowVariable variable : applied.variables()) {
+            DeviceValue now = variables.get(variable.id());
+            if (now == null || !now.available() || now.value().equals(toldVariables.get(variable.id()))) continue;
+            boolean first = toldVariables.put(variable.id(), now.value()) == null;
+            if (!first) events.variableChanged(variable.name(), now.value());
+        }
+        for (Flow flow : applied.flows()) {
+            Boolean before = toldFlows.put(flow.id(), flow.enabled());
+            if (before != null && before != flow.enabled()) events.flowSwitched(flow.name(), flow.enabled());
         }
     }
 

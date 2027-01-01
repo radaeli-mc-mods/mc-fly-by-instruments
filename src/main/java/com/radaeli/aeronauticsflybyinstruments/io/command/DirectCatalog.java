@@ -309,7 +309,7 @@ public final class DirectCatalog {
     }
 
     /** Prefix of the command of one key of a Linked Typewriter; the GLFW code follows. */
-    public static final String KEY_PREFIX = "key_";
+    public static final String KEY_PREFIX = com.radaeli.aeronauticsflybyinstruments.io.catalog.SimulatedReaders.KEY_PREFIX;
 
     private Level level() {
         return context.level();
