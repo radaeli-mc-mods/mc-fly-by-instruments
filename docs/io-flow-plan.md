@@ -2,7 +2,7 @@
 
 > **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
 > dele são a especificação da F2. F1 a F4 concluídas na R-UI Lib, no branch `release/v0.16` (PRs #9 a #12); a PR #13, para a
-> `main`, publica a `0.16.0` e espera o seu teste. F5 pronta neste mod. Alvo da primeira entrega: `v0.6.0-beta.9`, com a
+> `main`, publica a `0.16.0` e espera o seu teste. F5 pronta neste mod (PR #28). Alvo da primeira entrega: `v0.6.0-beta.9`, com a
 > R-UI Lib `0.16.0` (a beta.8 saiu em 2026-12-31 com outras mudanças).
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
