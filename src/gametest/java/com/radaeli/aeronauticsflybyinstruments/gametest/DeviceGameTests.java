@@ -158,7 +158,7 @@ public final class DeviceGameTests {
         port(h, lever.above());
         wire(h, connector(h, manager, Direction.WEST), lever.above());
 
-        h.runAfterDelay(12, () -> {
+        Later.run(h, 12, () -> {
             var directory = DeviceDirectory.of(level, manager);
             h.assertTrue(directory.status() == NetworkStatus.CONNECTED && !directory.holding(), "" + directory.status());
             Set<String> covered = new HashSet<>(PINS.keySet());
@@ -194,7 +194,7 @@ public final class DeviceGameTests {
         BlockPos top = connector(h, manager, Direction.UP);
         wire(h, top, connector(h, first, Direction.NORTH));
         wire(h, top, connector(h, computer, Direction.UP));
-        h.runAfterDelay(12, () -> {
+        Later.run(h, 12, () -> {
             var directory = DeviceDirectory.of(level, manager);
             List<String> problems = new ArrayList<>();
             h.assertTrue(directory.devices().stream().map(Device::type).sorted().toList()
@@ -298,19 +298,19 @@ public final class DeviceGameTests {
         level.setBlockAndUpdate(host, Blocks.COMPOSTER.defaultBlockState());
         port(h, host.above());
         wire(h, connector(h, manager, Direction.UP), host.above());
-        h.runAfterDelay(2, () -> {
+        Later.run(h, 2, () -> {
             var device = only(h, DeviceDirectory.of(level, manager), "io_port");
             h.assertTrue(number(h, DeviceDirectory.of(level, manager).sample(level, device), "level") == 0, "empty");
             level.setBlockAndUpdate(host, Blocks.COMPOSTER.defaultBlockState().setValue(BlockStateProperties.LEVEL_COMPOSTER, 5));
-            h.runAfterDelay(1, () -> {
+            Later.run(h, 1, () -> {
                 h.assertTrue(number(h, DeviceDirectory.of(level, manager).sample(level, device), "level") == 5, "read on the spot");
                 level.setBlockAndUpdate(host, Blocks.REDSTONE_LAMP.defaultBlockState());
-                h.runAfterDelay(1, () -> {
+                Later.run(h, 1, () -> {
                     var directory = DeviceDirectory.of(level, manager);
                     h.assertTrue(directory.sample(level, device).value("level").missing() == NoReading.NO_CHANNEL, "another block now");
                     h.assertTrue(directory.reads(level, device).stream().anyMatch(spec -> spec.id().equals("lit")), "and its channels");
                     level.destroyBlock(host.above(), false);
-                    h.runAfterDelay(1, () -> {
+                    Later.run(h, 1, () -> {
                         var after = DeviceDirectory.of(level, manager);
                         h.assertTrue(after.sample(level, device).value("lit").missing() == NoReading.OFF_NETWORK, "gone");
                         h.assertTrue(after.find(device.ref()).status() == DeviceRef.Status.MISSING, "" + after.devices());
@@ -352,18 +352,18 @@ public final class DeviceGameTests {
         BlockPos top = connector(h, manager, Direction.UP);
         BlockPos atRadar = connector(h, radar, Direction.UP), atGauge = connector(h, gauge, Direction.UP);
         for (BlockPos end : List.of(atRadar, atGauge, lamp.above())) wire(h, top, end);
-        h.runAfterDelay(2, () -> {
+        Later.run(h, 2, () -> {
             var before = refs(DeviceDirectory.of(level, manager));
             h.assertTrue(before.size() == 3, "three devices: " + before);
             var blocks = List.of(manager, radar, gauge, lamp, lamp.above(), top, atRadar, atGauge);
             var aircraft = SubLevelAssemblyHelper.assembleBlocks(level, manager, blocks, new BoundingBox3i(gauge, atRadar.south()));
             BlockPos inside = find(aircraft.getPlot().getBoundingBox(), level);
             h.assertTrue(inside != null && level.getBlockState(manager).isAir(), "the blocks moved");
-            h.runAfterDelay(3, () -> {
+            Later.run(h, 3, () -> {
                 h.assertTrue(refs(DeviceDirectory.of(level, inside)).equals(before), "on the aircraft: "
                         + refs(DeviceDirectory.of(level, inside)) + " not " + before);
                 SimAssemblyHelper.disassembleSubLevel(level, aircraft, inside, manager, Rotation.NONE, false);
-                h.runAfterDelay(3, () -> {
+                Later.run(h, 3, () -> {
                     h.assertTrue(level.getBlockState(manager).is(ModBlocks.IO_MANAGER.get()), "back in the world");
                     h.assertTrue(refs(DeviceDirectory.of(level, manager)).equals(before), "and again: "
                             + refs(DeviceDirectory.of(level, manager)) + " not " + before);
@@ -411,7 +411,7 @@ public final class DeviceGameTests {
         wire(h, top, lamp.above());
         wire(h, top, tank.above());
         wire(h, top, connector(h, radar, Direction.UP));
-        h.runAfterDelay(2, () -> {
+        Later.run(h, 2, () -> {
             var originals = refs(DeviceDirectory.of(level, manager));
             h.assertTrue(originals.size() == 3, "three devices: " + originals);
             // The copy stands 6 blocks to the east, for the ports and the probe on hosts of their own.
@@ -429,7 +429,7 @@ public final class DeviceGameTests {
             wire(h, top, copy.getBlockPos());
             wire(h, top, probe.getBlockPos());
             wire(h, top, connector(h, radar.east(6), Direction.UP));
-            h.runAfterDelay(2, () -> {
+            Later.run(h, 2, () -> {
                 var directory = DeviceDirectory.of(level, manager);
                 h.assertTrue(directory.devices().size() == 6, "six devices: " + directory.devices());
                 for (DeviceRef ref : originals) {

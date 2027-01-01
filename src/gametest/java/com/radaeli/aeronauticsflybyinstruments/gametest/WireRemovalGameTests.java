@@ -74,7 +74,7 @@ public final class WireRemovalGameTests {
     private static void breakEndpoint(GameTestHelper h, int endpoint, GameType mode) {
         var f = setup(h, mode);
         h.assertTrue(f.player.gameMode.destroyBlock(f.positions.get(endpoint)), "player breaks endpoint");
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             f.assertRemoved();
             f.assertRefund(mode == GameType.CREATIVE ? 0 : WireMaintenance.refund(f.route).getCount());
             h.succeed();
@@ -100,7 +100,7 @@ public final class WireRemovalGameTests {
     public static void destinationHostDestroyed(GameTestHelper h) {
         var f = setup(h, GameType.SURVIVAL);
         h.getLevel().destroyBlock(f.positions.getLast().below(), false);
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             f.assertRemoved();
             f.assertRefund(WireMaintenance.refund(f.route).getCount());
             h.succeed();
@@ -145,7 +145,7 @@ public final class WireRemovalGameTests {
             if (host) h.getLevel().destroyBlock(pos.below(), false);
             else h.assertTrue(f.player.gameMode.destroyBlock(pos), "player breaks support " + index);
         }
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             var left = new java.util.ArrayList<>(f.positions);
             for (int index : broken) left.remove(f.positions.get(index));
             WireRoute joined = null;
@@ -191,7 +191,7 @@ public final class WireRemovalGameTests {
         var f = line(h, GameType.SURVIVAL, 3);
         f.player.gameMode.destroyBlock(f.positions.get(1));
         f.player.gameMode.destroyBlock(f.positions.getLast());
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             f.assertRemoved();
             f.assertRefund(WireMaintenance.refund(f.route).getCount());
             h.succeed();
@@ -224,7 +224,7 @@ public final class WireRemovalGameTests {
         h.assertTrue(client.hasRoute(f.route.id()), "initial packet installs the wire on the client");
         client.renderCache = new Object();
         f.player.gameMode.destroyBlock(f.positions.getLast());
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             f.assertRemoved();
             client.onDataPacket(null, (ClientboundBlockEntityDataPacket) origin.getUpdatePacket(), h.getLevel().registryAccess());
             h.assertTrue(client.routes().isEmpty() && client.farEnds().isEmpty(), "removal packet clears client wire data");

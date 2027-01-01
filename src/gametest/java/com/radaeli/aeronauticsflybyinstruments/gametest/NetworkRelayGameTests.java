@@ -50,7 +50,7 @@ public final class NetworkRelayGameTests {
         BlockPos atAltimeter = connector(h, altimeter, Direction.UP);
         wire(h, player, atComputer, in);
         wire(h, player, out, atAltimeter);
-        h.runAfterDelay(3, () -> {
+        Later.run(h, 3, () -> {
             var fromComputer = AvionicsNetworkManager.snapshot(level, computer);
             var fromAltimeter = AvionicsNetworkManager.snapshot(level, altimeter);
             h.assertTrue(fromComputer.endpointCount() == devicesSeen, "devices: " + fromComputer);
@@ -62,7 +62,7 @@ public final class NetworkRelayGameTests {
             }
             // Breaking the second connector splits the branch off again.
             level.destroyBlock(out, false);
-            h.runAfterDelay(3, () -> {
+            Later.run(h, 3, () -> {
                 h.assertTrue(!sees(AvionicsNetworkManager.snapshot(level, computer), "radar_altimeter"), "split");
                 h.succeed();
             });
@@ -111,7 +111,7 @@ public final class NetworkRelayGameTests {
         wire(h, player, back, connector(h, tablePos, Direction.NORTH));
         var table = (ModularTableBlockEntity) level.getBlockEntity(tablePos);
         h.assertTrue(table.placeSpanning("altimeter", 0, 0, 1, 1, null), "altimeter module installed");
-        h.runAfterDelay(50, () -> {
+        Later.run(h, 50, () -> {
             var network = AvionicsNetworkManager.snapshot(level, tablePos);
             h.assertTrue(sees(network, "attitude_reference_unit"), "the table sees the unit: " + network);
             h.assertTrue(sees(network, "radar_altimeter"), "and the altimeter: " + network);

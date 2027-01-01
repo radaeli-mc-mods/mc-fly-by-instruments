@@ -66,7 +66,7 @@ public final class PanelInputGameTests {
                 .setValue(RedstoneLinkBlock.RECEIVER, true).setValue(BlockStateProperties.FACING, Direction.UP));
         var link = (RedstoneLinkBlockEntity) h.getLevel().getBlockEntity(pos);
         link.loadWithComponents(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess());
-        h.runAfterDelay(2, () -> {
+        Later.run(h, 2, () -> {
             var behaviour = BlockEntityBehaviour.get(link, LinkBehaviour.TYPE);
             h.assertTrue(behaviour != null, "the receiver has its link");
             behaviour.setFrequency(true, pair.first());
@@ -91,23 +91,23 @@ public final class PanelInputGameTests {
             data.setFrequencies(pair(Items.DIAMOND, Items.EMERALD));
         });
         var receiver = receiver(h, pair(Items.DIAMOND, Items.EMERALD));
-        h.runAfterDelay(5, () -> {
+        Later.run(h, 5, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 0, "off switch sends nothing");
             table.activateInputModule(0, 0, null);
         });
-        h.runAfterDelay(15, () -> {
+        Later.run(h, 15, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 15, "on switch sends 15, got " + receiver.getReceivedSignal());
             configure(h, table, 0, 0, data -> data.setInverted(true));
         });
-        h.runAfterDelay(25, () -> {
+        Later.run(h, 25, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 0, "inverted on switch sends nothing");
             table.activateInputModule(0, 0, null);
         });
-        h.runAfterDelay(35, () -> {
+        Later.run(h, 35, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 15, "inverted off switch sends 15");
             h.assertTrue(table.removeModuleStack(0, 0).is(ModBlocks.SWITCH_MODULE.get()), "switch removed");
         });
-        h.runAfterDelay(45, () -> {
+        Later.run(h, 45, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 0, "a removed switch leaves the link");
             h.succeed();
         });
@@ -123,10 +123,10 @@ public final class PanelInputGameTests {
             data.setFrequencies(pair(Items.GOLD_INGOT, Items.IRON_INGOT));
         });
         var receiver = receiver(h, pair(Items.GOLD_INGOT, Items.IRON_INGOT));
-        h.runAfterDelay(5, () -> table.activateInputModule(1, 1, null));
-        h.runAfterDelay(12, () -> h.assertTrue(receiver.getReceivedSignal() == 15,
+        Later.run(h, 5, () -> table.activateInputModule(1, 1, null));
+        Later.run(h, 12, () -> h.assertTrue(receiver.getReceivedSignal() == 15,
                 "pressed button sends 15, got " + receiver.getReceivedSignal()));
-        h.runAfterDelay(45, () -> {
+        Later.run(h, 45, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 0, "the pulse ends, got " + receiver.getReceivedSignal());
             h.succeed();
         });
@@ -142,15 +142,15 @@ public final class PanelInputGameTests {
             data.setFrequencies(pair(Items.LAPIS_LAZULI, Items.REDSTONE));
         });
         var receiver = receiver(h, pair(Items.LAPIS_LAZULI, Items.REDSTONE));
-        h.runAfterDelay(5, () -> {
+        Later.run(h, 5, () -> {
             for (int i = 0; i < 7; i++) table.activateInputModule(2, 2, null);
         });
-        h.runAfterDelay(15, () -> {
+        Later.run(h, 15, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 7, "dial at 7 sends 7, got " + receiver.getReceivedSignal());
             // Scrolling moves one step per notch whatever the delta, and stops at the ends instead of wrapping.
             for (int i = 0; i < 3; i++) h.assertTrue(table.stepDialModule(2, 2, -120), "dial stepped back");
         });
-        h.runAfterDelay(25, () -> {
+        Later.run(h, 25, () -> {
             h.assertTrue(receiver.getReceivedSignal() == 4, "dial at 4 sends 4, got " + receiver.getReceivedSignal());
             h.succeed();
         });
@@ -169,7 +169,7 @@ public final class PanelInputGameTests {
             data.setDialAction(PanelInputData.DialAction.GPWS_SENSITIVITY);
             data.setDialValue(1);
         });
-        h.runAfterDelay(5, () -> {
+        Later.run(h, 5, () -> {
             table.activateInputModule(0, 0, null);
             h.assertTrue(computer.configuration().inhibited(AlertChannel.TOO_LOW), "switch on inhibits Too Low");
             h.assertTrue(!computer.configuration().inhibited(AlertChannel.SINK_RATE), "other functions stay armed");

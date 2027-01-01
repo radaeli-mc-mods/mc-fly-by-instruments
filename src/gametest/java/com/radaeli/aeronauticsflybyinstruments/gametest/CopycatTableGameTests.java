@@ -450,7 +450,7 @@ public final class CopycatTableGameTests {
         }
         h.assertTrue(((WireNodeBlockEntity) level.getBlockEntity(onHolder)).routes().size() == 1, "the wire ends on the holder");
 
-        h.runAfterDelay(60, () -> {
+        Later.run(h, 60, () -> {
             probe.sample();
             // No table has a wire of its own: only the holder does.
             h.assertTrue(AvionicsNetworkManager.snapshot(level, row.tables[0]).status() == NetworkStatus.CONNECTED,
