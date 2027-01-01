@@ -197,6 +197,11 @@ public final class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireNodeBlockEntity>> WIRE_NODE_ENTITY =
             BLOCK_ENTITIES.register("wire_node", () -> BlockEntityType.Builder.of(
                     WireNodeBlockEntity::new, WIRE_CONNECTOR.get(), WIRE_SUPPORT.get()).build(null));
+    /** The flows of an I/O Manager that was picked up. Absent on an empty one. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.radaeli.aeronauticsflybyinstruments.io.flow.FlowCargo>> FLOWS =
+            DATA_COMPONENTS.registerComponentType("flows", builder -> builder
+                    .persistent(com.radaeli.aeronauticsflybyinstruments.io.flow.FlowCargo.CODEC)
+                    .networkSynchronized(com.radaeli.aeronauticsflybyinstruments.io.flow.FlowCargo.STREAM_CODEC).cacheEncoding());
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WireRouteInProgress>> WIRE_ROUTE =
             DATA_COMPONENTS.registerComponentType("wire_route", builder -> builder
                     .persistent(WireRouteInProgress.CODEC).networkSynchronized(WireRouteInProgress.STREAM_CODEC));

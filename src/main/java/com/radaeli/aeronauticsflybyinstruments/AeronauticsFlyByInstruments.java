@@ -60,6 +60,7 @@ public final class AeronauticsFlyByInstruments {
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.SystemProbeNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.IoPortNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.IoManagerNetwork::registerPayloads);
+        modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.FlowNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.io.IoMounts::register);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.GaugeNetwork::registerPayloads);
         modEventBus.addListener(com.radaeli.aeronauticsflybyinstruments.network.CalloutNetwork::registerPayloads);
@@ -83,6 +84,7 @@ public final class AeronauticsFlyByInstruments {
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.AltitudeDisplayClient::onLoggingOut);
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.TurnCoordinatorDisplayClient::onLoggingOut);
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.EicasClient::onLoggingOut);
+            NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.EicasSourceHighlight::onRenderLevel);
             // Display calibration under shader packs; also in production, where the packs are played.
             NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.DisplayDebugCommands::register);
             if (!FMLEnvironment.production) {
@@ -92,7 +94,6 @@ public final class AeronauticsFlyByInstruments {
                 modEventBus.addListener(TerrainScannerDebug::registerKeyMapping);
                 NeoForge.EVENT_BUS.addListener(TerrainScannerDebug::onClientTick);
                 NeoForge.EVENT_BUS.addListener(TerrainScannerDebug::onRenderLevel);
-                NeoForge.EVENT_BUS.addListener(com.radaeli.aeronauticsflybyinstruments.client.EicasSourceHighlight::onRenderLevel);
             }
         }
         LOGGER.info("Aeronautics: Fly by Instruments loaded");
