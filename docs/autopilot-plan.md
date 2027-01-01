@@ -54,6 +54,10 @@ leis de controle (§4) ou pelo Lua (§7). A tradução de comando para redstone 
 
 ## 2. Mapa de controles
 
+> **Já existe (2026-12-31), no pacote `io.axis`:** `AxisMap` comanda qualquer bloco da rede de fluxos como dono `AUTOPILOT`
+> e o devolve ao sair; `AxisOutput` faz nível, meio a meio, pulsado e liga/desliga; `PilotWatch` percebe o piloto. Com isso o
+> transporte pode ser uma I/O Port ou um comando direto, além de Redstone Link e faces. Faltam o bloco, as leis e a tela.
+
 Cada **saída mapeada** é: eixo, sentido, tipo de sinal, transporte e faixa.
 
 ### Tipos de sinal

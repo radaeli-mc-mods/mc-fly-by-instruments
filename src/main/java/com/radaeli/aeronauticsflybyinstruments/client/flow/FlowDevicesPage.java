@@ -123,7 +123,8 @@ final class FlowDevicesPage extends UiContainer {
     private void fill(DeviceInfo info) {
         boolean port = info.type().equals("io_port"), editable = !editor.readOnly();
         detail.add(heading(Component.literal(FlowText.device(info))));
-        detail.add(note(Component.literal(FlowText.deviceType(info.type()) + (port && !info.host().isEmpty() ? " \u00B7 " + FlowText.block(info) : ""))));
+        String kind = FlowText.deviceType(info.type());
+        if (port || !kind.equals(FlowText.device(info))) detail.add(note(Component.literal(kind + (port && !info.host().isEmpty() ? " \u00B7 " + FlowText.block(info) : ""))));
         List<String> flows = new ArrayList<>();
         for (List<Flow> all : List.of(editor.document().flows(), editor.document().subflows())) {
             for (Flow flow : all) {

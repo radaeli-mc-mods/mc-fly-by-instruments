@@ -32,11 +32,11 @@
   - **Terreno (TAWS) no Navigation Display** (beta.5): mapa de terreno no `ARC`, calculado no cliente a partir do heightmap `MOTION_BLOCKING` dos chunks carregados (`sensor/terrain/TerrainGrid`, `client/NavTerrainClient`), liberado por um Terrain Scanner na rede; cores por folga em relação à mesa, escala 125, auto pop-up com bezel vermelho em `TERRAIN`/`PULL UP`. O Avionics Computer ganha o look-ahead de terreno pelo mesmo heightmap (`avionics/GpwsTerrainLookahead`) e os scanners ganham varredura intercalada rotativa com memória curta (`sensor/TerrainScanMemory`). Ver [modular-table.md](modular-table.md#navigation-display-terreno-taws), [avionics-computer.md](avionics-computer.md#look-ahead-de-terreno) e [terrain-scanner.md](terrain-scanner.md#varredura-rotativa-e-memória).
   - **Displays sob shader** (calibrado no Complementary): com um shader pack do Iris ativo, os displays dos módulos desenham com o shader do feixe do beacon (`client/DisplayRenderTypes.BEACON`, programa `gbuffers_beaconbeam`), sem luz e com blend normal; assim o sol não lava a tela e a luz colorida (ACT) não a tinge. O brilho segue a luz do céu, de 0.75 de dia a 0.6 de noite. O Iris é lido por reflexão (`client/ShaderCompat`), sem dependência de build. Calibração temporária, sem salvar: tela de debug na tecla `+` (só no ambiente de desenvolvimento) (`client/DisplayCalibrationScreen`: pass, brilho de dia e de noite, gama) e `/fbi_display pass auto|flat|lightning|beacon`, `brightness [day|night] <0.05..2>`, `gamma <0.5..3>` e `status`.
 - [I/O Port e I/O Manager: encaixe, leituras, rótulos, saída e API CC:Tweaked](io-port.md) ([plano](io-plan.md))
-- [Plano: fluxos no I/O Manager, o editor de nodes (em andamento)](io-flow-plan.md) ([catálogo de leituras, comandos, nodes e gatilhos](io-flow-catalog.md), [mockup clicável](mockups/io-flow/README.md))
+- [Fluxos no I/O Manager: o editor de nodes, quem manda em cada bloco e API CC:Tweaked](io-flow.md) ([plano](io-flow-plan.md), [catálogo de leituras, comandos, nodes e gatilhos](io-flow-catalog.md), [mockup clicável](mockups/io-flow/README.md))
 - [EICAS Modular: tiles que se fundem em telas de widgets, editor, páginas e CAS](eicas.md) ([plano](eicas-plan.md))
 - [Plano da v0.7 "Autoflight": autopilot modular por mapeamento de controles (design, não implementado)](autopilot-plan.md)
 - [PRD e roadmap](../PRD.md)
 
-- [Ponder: tutoriais (20 cenas, 3 de atitude, 2 de sistemas, 1 dos controles do painel) e requisitos opcionais](ponder.md)
+- [Ponder: tutoriais (21 cenas, 3 de atitude, 2 de sistemas, 1 dos controles do painel) e requisitos opcionais](ponder.md)
 - [Ponder: integração e validação de desenvolvimento](ponder-development.md)
 - [Configurações de servidor / Server configuration](configuration.md)

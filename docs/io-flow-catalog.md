@@ -6,7 +6,7 @@ Anexo do [plano dos fluxos no I/O Manager](io-flow-plan.md). Aqui está **o que*
 **De onde vêm os dados.** Leituras: código do mod (branch `release/v0.6`, 2026-12-30). Comandos: bytecode dos jars do Create
 6.0.10, Simulated, Aeronautics e Offroad 1.3.2. Uma varredura nesses jars mostrou **quais** blocos leem redstone e se leem
 nível (0–15) ou só ligado/desligado; é daí que sai a coluna de redstone, e "não lê" quer dizer que nenhuma leitura apareceu.
-Nada foi testado em jogo: o **efeito** de cada sinal é conferido bloco a bloco pelos game tests da F6. *A confirmar* marca o
+O **efeito** de cada sinal é conferido pelos game tests. *A confirmar* marca o
 que o código não deixou claro.
 
 ## 1. Tipos de valor
@@ -246,7 +246,7 @@ O mixin do Wheel Mount é o de **maior risco**: mexe na física das rodas, e um 
 | `fluid_tank`, `steam_engine` | `boiler_heat`, `boiler_water`, `boiler_engines` | não lê | nenhum |
 | `copper_backtank`, `netherite_backtank` | `air` | não lê | nenhum |
 | `basin`, `depot`, `item_drain`, `spout`, `item_vault` | só as comuns (o conteúdo é do System Probe) | não lê | nenhum |
-| `portable_storage_interface` | só as comuns | **Desligar** Sim/Não (*efeito a confirmar*) | nenhum |
+| `portable_storage_interface` | só as comuns | **Parar transferência** Sim/Não | nenhum |
 
 ### 3.7 Create: redstone e controle
 
@@ -259,7 +259,7 @@ O mixin do Wheel Mount é o de **maior risco**: mexe na física das rodas, e um 
 | `pulse_repeater`, `pulse_extender`, `pulse_timer` | `powered` | **Entrada**, pela face | **D** `delay` (valor de rolagem) |
 | `powered_latch`, `powered_toggle_latch` | `powered` | **Armar** ou **Soltar**, pela face | nenhum |
 | `content_observer` | `powered` | não lê | nenhum |
-| `contraption_controls` | só as comuns | **Desativar** Sim/Não (*efeito a confirmar*) | nenhum |
+| `contraption_controls` | só as comuns | **Desativar** Sim/Não | nenhum |
 | `sticker` | `extended` | **Alternar** (pulso) | nenhum |
 
 ### 3.8 Vanilla
@@ -267,7 +267,7 @@ O mixin do Wheel Mount é o de **maior risco**: mexe na física das rodas, e um 
 | Bloco | Leituras | Redstone (MVP) | Comandos diretos (F14) |
 | :--- | :--- | :--- | :--- |
 | `lever` | `powered` | não lê | **M** `powered` (`pull`) |
-| `repeater` | `powered`, `locked`, `delay` | **Entrada** ou **Travar**, pela face | **D** `delay` 1–4 |
+| `repeater` | `powered`, `locked`, `delay` | **Entrada** ou **Travar**, pela face (só vale vindo de outro repetidor ou comparador) | **D** `delay` 1–4 |
 | `comparator` | `powered`, `mode` | **Entrada** ou **Lado**, pela face | **D** `mode` |
 | `daylight_detector` | `power` (0–15), `inverted` | não lê | **D** `inverted` |
 | `furnace`, `blast_furnace`, `smoker` | `lit` | não lê | nenhum |

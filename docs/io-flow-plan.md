@@ -1,9 +1,8 @@
 # Plano: fluxos no I/O Manager (editor de nodes)
 
-> **Status:** plano de 2026-12-30. F0 concluída: [mockup](mockups/io-flow/README.md) aprovado em 2026-12-31; as medidas
-> dele são a especificação da F2. F1 a F4 concluídas na R-UI Lib, no branch `release/v0.16` (PRs #9 a #12); a PR #13, para a
-> `main`, publica a `0.16.0` e espera o seu teste. F5 pronta neste mod (PR #28). Alvo da primeira entrega: `v0.6.0-beta.9`, com a
-> R-UI Lib `0.16.0` (a beta.8 saiu em 2026-12-31 com outras mudanças).
+> **Status:** F0 a F16 implementadas, com a R-UI Lib `0.17.0` (F1–F4 saíram na `0.16.0`). Da F17 estão prontos o dono
+> `AUTOPILOT`, o mapa de eixos, os sinais alternados e a intervenção do piloto (`io.axis`); a 17.5 (nodes de modo e alvo)
+> espera o bloco do autopilot existir. Como usar: [io-flow.md](io-flow.md). O que falta conferir em jogo está na seção 11.
 >
 > O contexto de cada sensor, de cada bloco da I/O Port, de cada node e de cada gatilho está no
 > [catálogo](io-flow-catalog.md). Planos que este toca: [I/O Port](io-plan.md), [autopilot](autopilot-plan.md),
@@ -860,6 +859,7 @@ A F14 precisa sair **antes** da F17: sem comando direto, o autopilot só alcanç
 
 ## 11. Ainda não verificado
 
-- Efeito do redstone em Portable Storage Interface e Contraption Controls (F6.9).
-- Comando de ângulo do Steering Wheel com a aeronave em voo (F14.4).
-- Desempenho do desenho dos fios (F4.6).
+- Em voo, com a aeronave montada: fluxo rodando e comando de ângulo do Steering Wheel (F14.4).
+- Dois jogadores com o editor aberto em clientes reais, e um servidor dedicado.
+- CC:Tweaked com um computador em jogo (os métodos e eventos só têm game test).
+- Desempenho com fluxos perto do limite de 128 nodes.

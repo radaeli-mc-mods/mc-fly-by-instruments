@@ -107,6 +107,7 @@ public final class FbiPonderScenes {
         // Aircraft systems: both scenes open from the System Probe and from the Gauge Module.
         entry(event, "system_probe", FbiPonderScenes::systemProbe, SYSTEMS);
         entry(event, "gauge", FbiPonderScenes::gauge, SYSTEMS);
+        entry(event, "io_flow", FbiPonderScenes::ioFlow, "io_manager");
         entry(event, "io_port", FbiPonderScenes::ioPort, IO);
     }
 
@@ -211,6 +212,35 @@ public final class FbiPonderScenes {
         route(s, node, driver);
         say(s, "io_port.manager", manager);
         end(s);
+    }
+
+    /** One lever, two burners and a flow between them. */
+    private static void ioFlow(SceneBuilder s, SceneBuildingUtil u) {
+        begin(s);
+        BlockPos manager = p(4, 1, 4), lever = p(4, 1, 1);
+        BlockPos[] burners = {p(7, 1, 2), p(7, 1, 6)};
+        put(s, u, manager, ModBlocks.IO_MANAGER.get().defaultBlockState());
+        BlockPos node = manager.above();
+        node(s, u, node, true, Direction.UP);
+        say(s, "io_flow.manager", manager);
+        put(s, u, lever, AllBlocks.ANALOG_LEVER.getDefaultState());
+        for (BlockPos burner : burners) put(s, u, burner, burner(false));
+        s.idle(20);
+        route(s, ioPortOn(s, u, lever, Direction.UP), node);
+        for (BlockPos burner : burners) route(s, node, ioPortOn(s, u, burner, Direction.UP));
+        say(s, "io_flow.ports", lever);
+        click(s, manager, null, false);
+        say(s, "io_flow.editor", manager);
+        say(s, "io_flow.wires", manager);
+        for (BlockPos burner : burners) s.world().setBlock(burner, burner(true), false);
+        say(s, "io_flow.apply", burners[1], PonderPalette.OUTPUT);
+        say(s, "io_flow.modules", manager);
+        end(s);
+    }
+
+    private static BlockState burner(boolean on) {
+        BlockState state = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("aeronautics:adjustable_burner")).defaultBlockState();
+        return state.hasProperty(BlockStateProperties.POWERED) ? state.setValue(BlockStateProperties.POWERED, on) : state;
     }
 
     private static void altimeter(SceneBuilder s, SceneBuildingUtil u) {

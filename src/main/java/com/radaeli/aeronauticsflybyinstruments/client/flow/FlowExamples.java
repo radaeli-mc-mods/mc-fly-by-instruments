@@ -8,6 +8,7 @@ import com.radaeli.aeronauticsflybyinstruments.io.flow.FlowNodes;
 import com.radaeli.aeronauticsflybyinstruments.io.flow.FlowType;
 import com.radaeli.aeronauticsflybyinstruments.io.flow.FlowWire;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -28,11 +29,7 @@ final class FlowExamples {
                             new FlowNode(3, REMAP, 224, 104),
                             device(4, 416, 0, devices, "nixie", info -> info.host().contains("nixie_tube"), "")),
                     new FlowWire(1, THEN, 4, RUN), new FlowWire(2, "percent", 3, VALUE), new FlowWire(3, RESULT, 4, "redstone"));
-            case "throttle" -> document(List.of(
-                            new FlowNode(1, INTERVAL, 0, 0).with("ticks", 2),
-                            device(2, 0, 80, devices, "lever", info -> info.host().contains("lever"), "position"),
-                            device(3, 256, 0, devices, "burner", info -> info.host().contains("burner"), "")),
-                    new FlowWire(1, THEN, 3, RUN), new FlowWire(2, "position", 3, "redstone"));
+            case "throttle" -> burners(devices);
             default -> {
                 FlowNode low = new FlowNode(1, CROSSED, 0, 24).with(CHANNEL, "percent").with("when", "below").with("limit", 20).with("margin", 2);
                 DeviceInfo probe = find(devices, info -> info.type().equals("system_probe"));
@@ -43,6 +40,23 @@ final class FlowExamples {
                         new FlowWire(1, THEN, 2, RUN), new FlowWire(1, BACK, 3, RUN));
             }
         };
+    }
+
+    /** One lever for every burner there is, up to four, one after the other. */
+    private static FlowDocument burners(List<DeviceInfo> devices) {
+        Predicate<DeviceInfo> burner = info -> info.host().contains("burner");
+        List<DeviceInfo> found = devices.stream().filter(burner).limit(4).toList();
+        List<FlowNode> nodes = new ArrayList<>(List.of(
+                new FlowNode(1, INTERVAL, 0, 0).with("ticks", 2),
+                device(2, 0, 80, devices, "lever", info -> info.host().contains("lever"), "position")));
+        List<FlowWire> wires = new ArrayList<>();
+        for (int i = 0; i < Math.max(1, found.size()); i++) {
+            int id = 3 + i;
+            nodes.add(device(id, 240 + 224 * i, 0, found.isEmpty() ? devices : List.of(found.get(i)), "burner", burner, ""));
+            wires.add(new FlowWire(i == 0 ? 1 : id - 1, THEN, id, RUN));
+            wires.add(new FlowWire(2, "position", id, "redstone"));
+        }
+        return document(nodes, wires.toArray(FlowWire[]::new));
     }
 
     private static FlowDocument document(List<FlowNode> nodes, FlowWire... wires) {
