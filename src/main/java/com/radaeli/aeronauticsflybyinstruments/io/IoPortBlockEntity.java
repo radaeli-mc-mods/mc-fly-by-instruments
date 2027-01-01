@@ -17,6 +17,13 @@ import com.radaeli.aeronauticsflybyinstruments.integration.PeripheralEvents;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoCatalog;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoContext;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoValue;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandKind;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandResult;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandSpec;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandValues;
+import com.radaeli.aeronauticsflybyinstruments.io.command.OutputArbiter;
+import com.radaeli.aeronauticsflybyinstruments.io.command.RedstoneMeaning;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,6 +57,8 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
     public static final String OUTPUT_CHANNEL = "output";
     private static final Set<String> TEXT_CHANNELS = Set.of("block", "item", "keys", "heat_level", "mode", "phase",
             "text", "tyre");
+    /** Long enough for every diode and block to see the signal rise. */
+    private static final int EVENT_PULSE_TICKS = 4;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Why a label was refused; {@code holder} names the port that already uses it. */
@@ -76,8 +85,9 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
     private boolean loggedFailure;
     /** The redstone level the world was last told about. */
     private int applied;
-    /** Computer holding the output, or -1. */
-    private int claimer = -1;
+    /** Who has the redstone output. */
+    private final OutputArbiter arbiter = new OutputArbiter();
+    private final PortCommands commands = new PortCommands(this);
 
     public IoPortBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.IO_PORT_ENTITY.get(), pos, state);
@@ -89,6 +99,7 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
     public UUID portId() { return portId; }
     public String name() { return name; }
     public IoOutput output() { return output; }
+    public PortCommands commands() { return commands; }
     public int outputPower() { return applied; }
     public Map<String, String> labels() { return Map.copyOf(labels); }
     public String label(String channel) { return labels.getOrDefault(channel, ""); }
@@ -141,6 +152,8 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
         long now = level.getGameTime();
         heartbeat.tick(now);
         int interval = scanInterval();
+        if (arbiter.expire(now)) outputFreed();
+        commands.tick(now);
         if (sampleRequested || Math.floorMod(now + worldPosition.asLong(), (long) interval) == 0) sample();
         applyOutput();
         output.tick();
@@ -253,16 +266,35 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
         return result;
     }
 
+    /** What the redstone output does to the block the port sits on; null where it does nothing. */
+    @Nullable
+    public CommandSpec redstoneCommand() {
+        IoContext host = hostContext();
+        return host == null ? null : RedstoneMeaning.of(host);
+    }
+
+    /** Who has the output now, or null while it follows the screen or the safe value. */
+    @Nullable
+    public CommandOwner outputOwner() {
+        return arbiter.owner();
+    }
+
     public void setOutputEnabled(boolean enabled) {
         if (output.enabled() == enabled) return;
         output.setEnabled(enabled);
-        claimer = -1;
+        arbiter.clear();
         outputChanged();
     }
 
+    /** The value of the screen. Takes the output back from a computer, as always; a flow or an autopilot keeps it. */
     public void setManualOutput(int value) {
-        output.setManual(value);
-        claimer = -1;
+        CommandOwner owner = arbiter.owner();
+        if (owner != null && owner.kind().leased()) {
+            output.storeManual(value);
+        } else {
+            if (owner != null) arbiter.release(CommandOwner.computer((int) owner.id().getLeastSignificantBits()));
+            output.setManual(value);
+        }
         outputChanged();
     }
 
@@ -271,32 +303,112 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
         outputChanged();
     }
 
-    /** A computer takes the output; false while the player keeps it off. */
+    /** The player takes the output: nobody else gets it until {@link #giveBackOutput}. */
+    public void takeOverOutput() {
+        if (!output.enabled() || level == null) return;
+        arbiter.claim(CommandOwner.SCREEN, 0, level.getGameTime());
+        output.release();
+        outputChanged();
+    }
+
+    public void giveBackOutput() {
+        if (!arbiter.release(CommandOwner.SCREEN)) return;
+        var next = arbiter.next(level.getGameTime());
+        if (next != null) command(next.owner(), CommandSpec.REDSTONE, next.value());
+        outputChanged();
+    }
+
+    /** Gives one of the commands of the port, its redstone output or one of {@link #commands()}. */
+    public CommandResult command(CommandOwner who, String id, Object value) {
+        if (level == null || level.isClientSide) return CommandResult.refused(CommandResult.Status.UNAVAILABLE);
+        long now = level.getGameTime();
+        if (!id.equals(CommandSpec.REDSTONE)) return commands.send(who, id, value, now);
+        CommandSpec spec = redstoneCommand();
+        if (spec == null) return CommandResult.refused(CommandResult.Status.UNAVAILABLE);
+        if (!output.enabled()) return CommandResult.refused(CommandResult.Status.OFF);
+        boolean average = who.kind() == CommandOwner.Kind.AUTOPILOT;
+        var converted = CommandValues.convert(spec, value, !average);
+        if (converted == null) return CommandResult.refused(CommandResult.Status.UNAVAILABLE);
+        if (!arbiter.claim(who, value, now)) return CommandResult.owned(arbiter.owner());
+        double level = converted.value() instanceof Boolean on ? (on ? IoOutput.MAX : 0) : (Double) converted.value();
+        int before = output.value();
+        IoOutput.Source source = output.source();
+        if (spec.kind() == CommandKind.EVENT) {
+            // A pulse needs the signal low first, or the block would not see it rise.
+            if (source != IoOutput.Source.PROGRAM) output.claim(0);
+            if (level > 0 && !output.pulsing() && applied == 0) output.pulse(IoOutput.MAX, EVENT_PULSE_TICKS);
+        } else if (average && converted.value() instanceof Double) {
+            output.claimAverage(level);
+        } else {
+            output.claim((int) Math.round(level));
+        }
+        if (before != output.value() || source != output.source()) outputChanged();
+        return CommandResult.sent(converted.value(), converted.limited());
+    }
+
+    public void releaseCommand(CommandOwner who, String id) {
+        if (!id.equals(CommandSpec.REDSTONE)) commands.release(who, id);
+        else if (arbiter.release(who)) outputFreed();
+    }
+
+    /** The output lost its owner: whoever was waiting takes it, or it falls to the safe value. */
+    private void outputFreed() {
+        var next = level == null ? null : arbiter.next(level.getGameTime());
+        if (next != null && command(next.owner(), CommandSpec.REDSTONE, next.value()).accepted()) return;
+        output.detach();
+        outputChanged();
+    }
+
+    /** A computer takes the output; false while the player keeps it off or someone else has it. */
     public boolean claimOutput(int computer, int value) {
-        if (!output.claim(value)) return false;
-        claimer = computer;
+        if (!output.enabled() || level == null
+                || !arbiter.claim(CommandOwner.computer(computer), (double) value, level.getGameTime())) return false;
+        output.claim(value);
         outputChanged();
         return true;
     }
 
+    /** False while the output is off or in the hands of someone a computer does not interrupt. */
     public boolean pulseOutput(int value, int ticks) {
+        CommandOwner owner = arbiter.owner();
+        if (owner != null && owner.kind() != CommandOwner.Kind.COMPUTER) return false;
         if (!output.pulse(value, ticks)) return false;
         outputChanged();
         return true;
     }
 
+    /** A computer gives the output back to the screen value; what a flow or the player has stays theirs. */
     public void releaseOutput() {
+        CommandOwner owner = arbiter.owner();
+        if (owner != null && owner.kind() != CommandOwner.Kind.COMPUTER) return;
+        arbiter.clear();
         output.release();
-        claimer = -1;
         outputChanged();
     }
 
     /** A computer detached: if it held the output, the port falls to the safe value. */
     public void computerDetached(int computer) {
-        if (claimer != computer) return;
-        claimer = -1;
-        output.detach();
-        outputChanged();
+        if (arbiter.release(CommandOwner.computer(computer))) outputFreed();
+    }
+
+    /** The port is going away for good: the block goes back to how it was. */
+    void dismantled() {
+        commands.releaseAll();
+    }
+
+    public void setDirectCommands(boolean enabled) {
+        commands.setEnabled(enabled);
+        changed();
+    }
+
+    public void setAssemblyCommands(boolean allowed) {
+        commands.setAssembly(allowed);
+        changed();
+    }
+
+    public void setLinkItem(int slot, net.minecraft.world.item.Item item) {
+        commands.setLinkItem(slot, item);
+        changed();
     }
 
     private void outputChanged() {
@@ -367,8 +479,8 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
         }
     }
 
-    @Override public void onChunkUnloaded() { heartbeat.invalidate(); super.onChunkUnloaded(); }
-    @Override public void setRemoved() { heartbeat.invalidate(); super.setRemoved(); }
+    @Override public void onChunkUnloaded() { commands.unloaded(); heartbeat.invalidate(); super.onChunkUnloaded(); }
+    @Override public void setRemoved() { commands.unloaded(); heartbeat.invalidate(); super.setRemoved(); }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -383,7 +495,10 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
         command.putInt("Manual", output.manual());
         command.putInt("Safe", output.safe());
         command.putString("Source", output.source().name());
+        CommandOwner owner = arbiter.owner();
+        command.putBoolean("Screen", owner != null && owner.kind() == CommandOwner.Kind.SCREEN);
         tag.put("Output", command);
+        commands.save(tag);
     }
 
     @Override
@@ -404,8 +519,11 @@ public final class IoPortBlockEntity extends WireNodeBlockEntity implements Avio
                 source = IoOutput.Source.valueOf(command.getString("Source"));
             } catch (IllegalArgumentException ignored) {
             }
+            arbiter.clear();
+            if (command.getBoolean("Screen")) arbiter.claim(CommandOwner.SCREEN, 0, 0);
             output.restore(command.getBoolean("Enabled"), command.getInt("Manual"), command.getInt("Safe"), source);
         }
+        commands.load(tag);
         applied = output.value();
     }
 }

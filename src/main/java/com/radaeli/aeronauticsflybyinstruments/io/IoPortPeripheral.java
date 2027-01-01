@@ -97,7 +97,7 @@ public final class IoPortPeripheral implements IPeripheral, PeripheralEvents.IoP
     @LuaFunction(mainThread = true)
     public void setOutput(IComputerAccess computer, int value) throws LuaException {
         check(value);
-        if (!port.claimOutput(computer.getID(), value)) throw new LuaException(disabled());
+        if (!port.claimOutput(computer.getID(), value)) throw new LuaException(refusal(port));
     }
 
     /** Full strength (or {@code value}) for {@code ticks} game ticks. */
@@ -108,11 +108,15 @@ public final class IoPortPeripheral implements IPeripheral, PeripheralEvents.IoP
         if (ticks < 1 || ticks > IoOutput.MAX_PULSE_TICKS) {
             throw new LuaException("Ticks must be 1 to " + IoOutput.MAX_PULSE_TICKS);
         }
-        if (!port.pulseOutput(strength, ticks)) throw new LuaException(disabled());
+        if (!port.pulseOutput(strength, ticks)) throw new LuaException(refusal(port));
     }
 
     @LuaFunction(mainThread = true)
     public void releaseOutput() { port.releaseOutput(); }
+
+    /** Who has the output: {@code {kind, name}} with kind computer, flow, autopilot or screen; nil for nobody. */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getOutputOwner() { return IoLua.owner(port.outputOwner()); }
 
     @Override
     public void publishReading() {
@@ -144,7 +148,15 @@ public final class IoPortPeripheral implements IPeripheral, PeripheralEvents.IoP
         if (value < 0 || value > IoOutput.MAX) throw new LuaException("Value must be 0 to " + IoOutput.MAX);
     }
 
-    static String disabled() {
-        return "The output is off; enable it on the port";
+    /** Why a computer did not get the output. */
+    static String refusal(IoPortBlockEntity port) {
+        var owner = port.outputOwner();
+        if (!port.output().enabled() || owner == null) return "The output is off; enable it on the port";
+        return switch (owner.kind()) {
+            case FLOW -> "The output is driven by the flow \"" + owner.name() + "\"";
+            case AUTOPILOT -> "The output is driven by the autopilot";
+            case SCREEN -> "The output was taken over on the port's screen";
+            case COMPUTER -> "The output is driven by computer " + owner.name();
+        };
     }
 }

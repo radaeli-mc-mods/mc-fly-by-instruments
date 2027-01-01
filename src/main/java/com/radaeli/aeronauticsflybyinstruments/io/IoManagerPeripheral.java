@@ -76,7 +76,7 @@ public final class IoManagerPeripheral implements IPeripheral {
         if (!target.channel().equals(IoPortBlockEntity.OUTPUT_CHANNEL)) {
             throw new LuaException("Not an output: put the label on the port's output");
         }
-        if (!target.port().claimOutput(computer.getID(), value)) throw new LuaException(IoPortPeripheral.disabled());
+        if (!target.port().claimOutput(computer.getID(), value)) throw new LuaException(IoPortPeripheral.refusal(target.port()));
     }
 
     /** Gives the output a label names back to the port's screen value. */

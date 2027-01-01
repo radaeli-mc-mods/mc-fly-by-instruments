@@ -1,6 +1,7 @@
 package com.radaeli.aeronauticsflybyinstruments.io;
 
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoValue;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,6 +36,12 @@ final class IoLua {
         return Map.of("enabled", output.enabled(), "value", port.outputPower(),
                 "source", output.source().name().toLowerCase(java.util.Locale.ROOT),
                 "manual", output.manual(), "safe", output.safe());
+    }
+
+    /** Null, which Lua sees as nil, when nobody has the output. */
+    static Map<String, Object> owner(CommandOwner owner) {
+        return owner == null ? null
+                : Map.of("kind", owner.kind().name().toLowerCase(java.util.Locale.ROOT), "name", owner.name());
     }
 
     static String blockId(IoPortBlockEntity port) {

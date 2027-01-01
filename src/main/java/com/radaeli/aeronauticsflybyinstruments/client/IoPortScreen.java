@@ -2,15 +2,20 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 
 import com.radaeli.aeronauticsflybyinstruments.io.IoLabels;
 import com.radaeli.aeronauticsflybyinstruments.io.IoOutput;
+import com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner;
 import com.radaeli.aeronauticsflybyinstruments.network.IoChannelRow;
 import com.radaeli.aeronauticsflybyinstruments.network.IoPortActionPayload;
 import com.radaeli.aeronauticsflybyinstruments.network.IoPortScreenPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -127,7 +132,10 @@ public final class IoPortScreen extends HudScreen {
         panel.choice(tr(KEY + "output_off"), "", !payload.enabled(), true, () -> setEnabled(false));
         panel.choice(tr(KEY + "output_on"), "", payload.enabled(), true, () -> setEnabled(true))
                 .tooltip(tr(KEY + "output_on_note"));
+        var control = payload.control();
         if (payload.enabled()) {
+            panel.row(tr(KEY + "drives"), control.redstone().isEmpty() ? tr(KEY + "drives_nothing") : IoText.command(control.redstone()))
+                    .tooltip(tr(KEY + "drives_note"));
             panel.stepper(tr(KEY + "manual"), Integer.toString(payload.manual()),
                     () -> setValue("manual", payload.manual() - 1), () -> setValue("manual", payload.manual() + 1))
                     .tooltip(tr(KEY + "manual_note"));
@@ -136,11 +144,39 @@ public final class IoPortScreen extends HudScreen {
                     .tooltip(tr(KEY + "safe_note"));
             IoOutput.Source source = IoOutput.Source.values()[Math.clamp(payload.source(), 0, 2)];
             panel.row(tr(KEY + "driving"), payload.value() + "  (" + tr(KEY + "source." + source.name().toLowerCase(java.util.Locale.ROOT)) + ")");
-            if (source == IoOutput.Source.PROGRAM) {
-                panel.buttons(List.of(tr(KEY + "take_back")), List.of(() -> setValue("manual", payload.manual())));
+            if (control.owner() >= 0) panel.row(tr(KEY + "owner"), IoText.owner(control.owner(), control.ownerName()));
+            boolean mine = control.owner() == CommandOwner.Kind.SCREEN.ordinal();
+            panel.buttons(List.of(tr(KEY + (mine ? "give_back" : "take_over"))),
+                    List.of(() -> send("owner", "", mine ? 0 : 1))).tooltip(tr(KEY + "take_over_note"));
+        }
+
+        if (control.directCount() > 0) {
+            panel.section(tr(KEY + "direct"), tr(KEY + "info_direct"));
+            panel.choice(tr(KEY + "output_off"), "", !control.direct(), true, () -> send("direct", "", 0));
+            panel.choice(tr(KEY + "output_on"), "", control.direct(), true, () -> send("direct", "", 1));
+            if (control.hasAssembly() && control.direct()) {
+                panel.choice(tr(KEY + "assembly"), "", control.assembly(), true,
+                        () -> send("assembly", "", control.assembly() ? 0 : 1)).tooltip(tr(KEY + "assembly_note"));
             }
         }
+
+        panel.section(tr(KEY + "link"), tr(KEY + "info_link"));
+        panel.slots("", stacks(control.linkFirst(), control.linkSecond()), 2, tr(KEY + "link_hint"),
+                items -> send("link", id(items, 0) + " " + id(items, 1), 0));
         return panel;
+    }
+
+    private static List<ItemStack> stacks(String first, String second) {
+        List<ItemStack> result = new ArrayList<>();
+        for (String id : List.of(first, second)) {
+            if (!id.isEmpty()) result.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))));
+        }
+        return result;
+    }
+
+    private static String id(List<ItemStack> items, int slot) {
+        return slot < items.size() && !items.get(slot).isEmpty()
+                ? BuiltInRegistries.ITEM.getKey(items.get(slot).getItem()).toString() : "-";
     }
 
     private void pick(String channel) {

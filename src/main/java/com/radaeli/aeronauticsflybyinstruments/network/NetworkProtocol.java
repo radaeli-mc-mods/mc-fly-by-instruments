@@ -20,8 +20,9 @@ public final class NetworkProtocol {
      * 13: low altitude mode on the Avionics Computer screen and the Toggle Switch (0.6.0-beta.6).
      * 14: I/O Port and I/O Manager screens (0.6.0-beta.7).
      * 15: the AGL reference of the Altimeter Module; up to eight wires per connector and support (0.6.0-beta.8).
+     * 16: the flows of the I/O Manager; who commands a port, its direct commands and its Redstone Link (0.6.0-beta.9).
      */
-    public static final String VERSION = "15";
+    public static final String VERSION = "16";
 
     private NetworkProtocol() {}
 }

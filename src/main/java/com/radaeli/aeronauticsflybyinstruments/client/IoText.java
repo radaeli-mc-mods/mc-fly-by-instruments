@@ -19,6 +19,31 @@ final class IoText {
         return value.format();
     }
 
+    /** What a command does, by the name it has on its block. */
+    static String command(String name) {
+        if (name.startsWith(KEY_COMMAND)) return I18n.get(KEY + "command.key", key(name.substring(KEY_COMMAND.length())));
+        return I18n.exists(KEY + "command." + name) ? I18n.get(KEY + "command." + name) : channel(name);
+    }
+
+    private static final String KEY_COMMAND = "key_";
+
+    /** A keyboard key by its GLFW code. */
+    static String key(String code) {
+        try {
+            return com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(Integer.parseInt(code))
+                    .getDisplayName().getString();
+        } catch (NumberFormatException broken) {
+            return code;
+        }
+    }
+
+    /** Who has an output, by ordinal of {@code CommandOwner.Kind}. */
+    static String owner(int kind, String name) {
+        var kinds = com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner.Kind.values();
+        return I18n.get("gui.aeronautics_fly_by_instruments.io_port.owner."
+                + kinds[Math.clamp(kind, 0, kinds.length - 1)].name().toLowerCase(java.util.Locale.ROOT), name);
+    }
+
     static String host(String descriptionId) {
         return descriptionId.isEmpty() ? I18n.get(KEY + "no_block") : I18n.get(descriptionId);
     }

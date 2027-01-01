@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "com.radaeli.aeronauticsflybyinstruments.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ScrollValueAccessor"
+  ],
   "client": [
     "CreativeModeInventoryScreenMixin",
     "GameRendererPickMixin",
