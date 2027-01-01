@@ -71,7 +71,7 @@ class FlowDocumentTest {
     @Test
     void problemsThatWarn() {
         int timer = host.node(INTERVAL), port = host.node(DEVICE, PORT, "redstone", 3), again = host.node(DEVICE, PORT, "redstone", 4, "assemble", 1);
-        assertEquals(Set.of(Code.NOTHING_NEXT, Code.NEVER_RUNS, Code.TWO_WRITES, Code.LOCKED), codes());
+        assertEquals(Set.of(Code.NOTHING_NEXT, Code.NEVER_RUNS, Code.LOCKED), codes());
         host.wire(timer, THEN, port, RUN);
         host.wire(port, THEN, again, RUN);
         assertEquals(Set.of(Code.TWO_WRITES, Code.LOCKED), codes());
@@ -82,6 +82,16 @@ class FlowDocumentTest {
         host.nodes.add(new FlowNode(9, DEVICE, 0, 0));
         host.nodes.add(new FlowNode(10, "from_the_future", 0, 0));
         assertEquals(Set.of(Code.PIN_MISSING, Code.NO_DEVICE, Code.UNKNOWN_TYPE), codes());
+    }
+
+    /** An example names a block the network may not have. */
+    @Test
+    void aNodeWithoutItsDeviceIsOnlyAsked() {
+        int timer = host.node(INTERVAL);
+        host.nodes.add(new FlowNode(9, DEVICE, 0, 0).with("redstone", 15.0)
+                .withSeen(List.of(new FlowNode.Seen("redstone", false, FlowType.NUMBER), new FlowNode.Seen(RUN, false, FlowType.FLOW))));
+        host.wire(timer, THEN, 9, RUN);
+        assertEquals(Set.of(Code.NO_DEVICE), codes());
     }
 
     @Test

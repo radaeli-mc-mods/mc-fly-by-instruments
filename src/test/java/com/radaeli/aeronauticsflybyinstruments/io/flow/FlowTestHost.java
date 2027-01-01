@@ -104,7 +104,7 @@ final class FlowTestHost implements FlowHost {
 
     DeviceValue result(int node) {
         runtime.looking(true);
-        DeviceValue value = runtime.look(node, FlowNodes.RESULT);
+        DeviceValue value = runtime.look("" + node, FlowNodes.RESULT);
         runtime.looking(false);
         return value;
     }

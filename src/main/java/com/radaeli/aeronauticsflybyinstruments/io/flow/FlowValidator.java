@@ -57,7 +57,7 @@ public final class FlowValidator {
         }
         for (FlowWire wire : graph.loops()) add(Code.LOOP, flow, wire.to(), "");
         Set<Integer> reached = reached(flow, graph);
-        Map<String, Integer> writes = new HashMap<>();
+        Map<String, List<Integer>> writes = new HashMap<>();
         for (FlowNode node : flow.nodes()) node(flow, graph, node, reached, writes);
     }
 
@@ -77,7 +77,25 @@ public final class FlowValidator {
         return reached;
     }
 
-    private void node(Flow flow, FlowGraph graph, FlowNode node, Set<Integer> reached, Map<String, Integer> writes) {
+    /** Whether one runs after the other without anything to decide between them. */
+    private static boolean follows(Flow flow, FlowGraph graph, int first, int then) {
+        Set<Integer> seen = new HashSet<>();
+        List<Integer> open = new ArrayList<>(List.of(first));
+        while (!open.isEmpty()) {
+            int id = open.removeLast();
+            if (!seen.add(id)) continue;
+            String type = flow.node(id).type();
+            if (id != first && (type.equals(FlowNodes.WAIT) || type.equals(FlowNodes.IF) || type.equals(FlowNodes.BY_OPTION))) continue;
+            for (FlowWire wire : flow.wires()) {
+                if (wire.from() != id || !graph.isFlow(wire) || flow.node(wire.to()) == null) continue;
+                if (wire.to() == then) return true;
+                open.add(wire.to());
+            }
+        }
+        return false;
+    }
+
+    private void node(Flow flow, FlowGraph graph, FlowNode node, Set<Integer> reached, Map<String, List<Integer>> writes) {
         FlowNodeType type = FlowNodes.of(node.type());
         if (type == null) {
             add(Code.UNKNOWN_TYPE, flow, node.id(), node.type());
@@ -102,8 +120,12 @@ public final class FlowValidator {
                 if (pin.command() != null && pin.command().locked() && info != null && !info.assembly()) {
                     add(Code.LOCKED, flow, node.id(), pin.name());
                 }
-                Integer other = writes.putIfAbsent(node.device().ref() + pin.id(), node.id());
-                if (other != null) add(Code.TWO_WRITES, flow, node.id(), pin.name());
+                if (node.device() == null) continue;
+                // On for one thing and off for another is how a switch is made; one right after the other undoes it.
+                for (int other : writes.computeIfAbsent(node.device().ref() + pin.id(), ignored -> new ArrayList<>())) {
+                    if (follows(flow, graph, other, node.id()) || follows(flow, graph, node.id(), other)) add(Code.TWO_WRITES, flow, node.id(), pin.name());
+                }
+                writes.get(node.device().ref() + pin.id()).add(node.id());
             }
             if (!set && pin.kind() == FlowPin.Kind.NODE && pin.fallback() == null) add(Code.NOT_CONNECTED, flow, node.id(), pin.name());
         }
