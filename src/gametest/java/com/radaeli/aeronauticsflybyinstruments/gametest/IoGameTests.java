@@ -8,8 +8,10 @@ import com.radaeli.aeronauticsflybyinstruments.io.IoMounts;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlock;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.io.IoShift;
+import com.radaeli.aeronauticsflybyinstruments.io.catalog.ChannelSpec;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoCatalog;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoContext;
+import com.radaeli.aeronauticsflybyinstruments.io.catalog.IoValue;
 import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelTilt;
 import com.radaeli.aeronauticsflybyinstruments.panel.PanelTiltControl;
@@ -258,6 +260,32 @@ public final class IoGameTests {
         });
     }
 
+    /** Why what was read does not fit the description, or null: the same channels, types, options, ranges and names. */
+    private static String mismatch(List<ChannelSpec> specs, List<IoValue> values) {
+        if (!specs.stream().map(ChannelSpec::id).toList().equals(values.stream().map(IoValue::channel).toList())) {
+            return "described " + specs + ", read " + values;
+        }
+        var names = net.minecraft.locale.Language.getInstance();
+        String key = "gui.aeronautics_fly_by_instruments.io.";
+        for (int i = 0; i < specs.size(); i++) {
+            ChannelSpec spec = specs.get(i);
+            Object value = values.get(i).value();
+            if (!names.has(key + "channel." + spec.id())) return "no name for " + spec.id();
+            for (String option : spec.options()) {
+                if (!names.has(key + "option." + spec.id() + "." + option)) return "no name for " + spec.id() + " " + option;
+            }
+            boolean fits = value == null || switch (spec.type()) {
+                case NUMBER -> value instanceof Double number && (spec.range() == null
+                        || number >= spec.range().min() && number <= spec.range().max());
+                case BOOL -> value instanceof Boolean;
+                case OPTION -> spec.options().contains(value);
+                case TEXT -> value instanceof String;
+            };
+            if (!fits) return spec + " does not fit " + value;
+        }
+        return null;
+    }
+
     /** Every state of every block in the mount table answers the catalogue without an error, on the real blocks. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theCatalogueReadsEveryMountedBlock(GameTestHelper h) {
@@ -273,7 +301,11 @@ public final class IoGameTests {
                     level.setBlock(pos, state, QUIET);
                     var context = new IoContext(level, pos, level.getBlockState(pos), level.getBlockEntity(pos), Direction.UP);
                     var failures = new ArrayList<Throwable>();
-                    IoCatalog.read(context, failures::add);
+                    String mismatch = mismatch(IoCatalog.describe(context), IoCatalog.read(context, failures::add));
+                    if (mismatch != null) {
+                        problems.add(state + ": " + mismatch);
+                        break;
+                    }
                     if (!failures.isEmpty()) {
                         problems.add(state + ": " + failures.getFirst());
                         break;

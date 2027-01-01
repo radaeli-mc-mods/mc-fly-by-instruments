@@ -20,6 +20,8 @@ forem unidas, o Manager marca as duas e a consulta por rótulo responde "ambígu
 **Saída** (desligada por padrão): 0 a 15 no bloco encostado, como uma alavanca presa nele. O valor vem da tela ou de um
 computador; se o computador desconecta, a porta vai para o **valor seguro** (0 por padrão).
 
+Num schematic impresso em survival, a porta leva nome, rótulos e saída. Os fios não vão junto.
+
 Uma leitura com rótulo e valor numérico vira fonte do `Gauge Module` e do EICAS (`io:<rótulo>`). Um `Display Link` na
 porta escreve as leituras rotuladas (ou todas, se nenhuma tiver rótulo).
 

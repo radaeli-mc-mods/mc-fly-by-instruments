@@ -13,16 +13,22 @@ import com.simibubi.create.content.kinetics.gauge.StressGaugeBlockEntity;
 import com.simibubi.create.content.kinetics.speedController.SpeedControllerBlockEntity;
 import com.simibubi.create.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import com.simibubi.create.content.kinetics.transmission.sequencer.SequencedGearshiftBlockEntity;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 import com.simibubi.create.content.redstone.analogLever.AnalogLeverBlockEntity;
 import com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity;
 import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Supplier;
 
 /** Create's mechanisms and redstone devices. */
 final class CreateReaders {
+    private static final List<String> HEAT_LEVELS = Arrays.stream(BlazeBurnerBlock.HeatLevel.values())
+            .map(BlazeBurnerBlock.HeatLevel::getSerializedName).toList();
+
     private CreateReaders() {
     }
 
@@ -44,6 +50,7 @@ final class CreateReaders {
         } else if (entity instanceof ElevatorPulleyBlockEntity elevator) {
             sink.number("rope_length", "m", elevator::getCurrentValue);
             sink.number("rope_speed", "m/s", elevator::getMovementSpeed);
+            sink.flag("moving", () -> elevator.running);
         } else if (entity instanceof PulleyBlockEntity pulley) {
             sink.number("rope_length", "m", pulley::getCurrentValue);
             sink.flag("moving", () -> pulley.running);
@@ -65,7 +72,7 @@ final class CreateReaders {
             });
             sink.number("strength", "", nixie::getRedstoneStrength);
         } else if (entity instanceof BlazeBurnerBlockEntity blaze) {
-            sink.text("heat_level", () -> blaze.getHeatLevelFromBlock().getSerializedName());
+            sink.option("heat_level", HEAT_LEVELS, () -> blaze.getHeatLevelFromBlock().getSerializedName());
             sink.number("remaining_time", "s", () -> blaze.getRemainingBurnTime() / 20.0);
         } else if (entity instanceof FluidTankBlockEntity tank) {
             boiler(sink, () -> tank);
@@ -77,7 +84,7 @@ final class CreateReaders {
             sink.number("air", "", backtank::getAirLevel);
         }
         int step = property(context, "state");
-        if (step >= 0 && entity instanceof SequencedGearshiftBlockEntity) sink.number("step", "", () -> step);
+        if (step >= 0 && entity instanceof SequencedGearshiftBlockEntity) sink.number("step", "", new ValueRange(0, 5), () -> step);
     }
 
     /** A boiler's readings, from any block of the tank; unavailable while the tank is not a boiler. */

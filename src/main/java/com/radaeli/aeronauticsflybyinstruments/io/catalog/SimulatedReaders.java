@@ -15,6 +15,7 @@ import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.Li
 import dev.simulated_team.simulated.content.blocks.rope.rope_winch.RopeWinchBlockEntity;
 import dev.simulated_team.simulated.content.blocks.steering_wheel.SteeringWheelBlockEntity;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingBlockEntity;
+import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverBlock;
 import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverBlockEntity;
 import dev.simulated_team.simulated.content.blocks.torsion_spring.TorsionSpringBlockEntity;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorBlockEntity;
@@ -37,6 +38,7 @@ final class SimulatedReaders {
             sink.flag("in_use", () -> wheel.held);
         } else if (entity instanceof ThrottleLeverBlockEntity lever) {
             sink.number("position", "", lever::getState);
+            sink.flag("inverted", () -> context.state().getValue(ThrottleLeverBlock.INVERTED));
         } else if (entity instanceof LinkedTypewriterBlockEntity typewriter) {
             sink.text("keys", () -> keys(typewriter.getPressedKeys()));
             sink.flag("in_use", typewriter::isInUse);
@@ -50,7 +52,8 @@ final class SimulatedReaders {
             sink.number("signal_high", "m", () -> altitude.toWorldHeight(altitude.highSignal));
         } else if (entity instanceof VelocitySensorBlockEntity velocity) {
             sink.number("speed", "m/s", velocity::getAdjustedVelocity);
-            sink.number("speed_max", "m/s", () -> velocity.getMaxSpeed().getValue());
+            // The sensor keeps the direction it was set for in the sign.
+            sink.number("speed_max", "m/s", () -> Math.abs(velocity.getMaxSpeed().getValue()));
             sink.number("signal", "", velocity::getRedstoneStrength);
         } else if (entity instanceof GimbalSensorBlockEntity gimbal) {
             sink.number("angle_x", "°", () -> Math.toDegrees(gimbal.getXAngle()));

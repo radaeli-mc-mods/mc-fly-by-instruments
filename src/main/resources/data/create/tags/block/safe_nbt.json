@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "aeronautics_fly_by_instruments:io_manager",
+    "aeronautics_fly_by_instruments:radar_altimeter",
+    "aeronautics_fly_by_instruments:terrain_scanner",
+    "aeronautics_fly_by_instruments:terrain_scanner_advanced",
+    "aeronautics_fly_by_instruments:attitude_reference_unit"
+  ]
+}
