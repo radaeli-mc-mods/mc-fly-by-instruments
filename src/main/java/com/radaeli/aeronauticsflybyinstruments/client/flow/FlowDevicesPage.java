@@ -94,8 +94,8 @@ final class FlowDevicesPage extends UiContainer {
         if (shown.isEmpty()) list.add(note(FlowText.tr(editor.devices().isEmpty() ? "devices.empty" : "devices.no_match")));
         for (DeviceInfo info : shown) {
             FlowLook look = FlowLook.device(info.type());
-            boolean named = !info.name().isBlank();
-            list.add(new Line(Component.literal(FlowText.device(info)), () -> Component.literal(named ? FlowText.block(info) : ""), () -> select(info))
+            String detail = FlowText.detail(info, editor.devices());
+            list.add(new Line(Component.literal(FlowText.device(info)), () -> Component.literal(detail), () -> select(info))
                     .icon(look, look.color).selected(FlowNetwork.key(info.ref()).equals(selected)).tint(duplicated(info) ? FbiTheme.BRASS_BRIGHT : 0));
         }
         desk.relayout(list);

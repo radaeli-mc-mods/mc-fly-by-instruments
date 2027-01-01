@@ -3,6 +3,7 @@ package com.radaeli.aeronauticsflybyinstruments.gametest;
 import com.mojang.authlib.GameProfile;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkStatus;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
+import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlock;
 import com.radaeli.aeronauticsflybyinstruments.io.IoPortBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.io.catalog.ChannelSpec;
@@ -79,6 +80,16 @@ public final class DeviceGameTests {
             "create_speedometer", GAUGE,
             "create_stressometer", GAUGE + "stress stress_capacity stress_free stress_percent",
             "io_port", "position redstone_out redstone_in output");
+    private static final Map<String, String> ON_BOARD = Map.of(
+            "avionics_computer", "flight_phase low_altitude gpws_active gpws_severity gpws_terrain gpws_pull_up gpws_sink_rate "
+                    + "gpws_dont_sink gpws_too_low gpws_bank_angle gpws_sensor_fail system_active system_severity "
+                    + "system_overstress system_low_fluid system_low_energy system_low_items",
+            "fms", "waypoint_selected waypoint distance bearing waypoint_height waypoint_count",
+            "flight_deck_lamp", "lit color",
+            "flight_deck_buzzer", "active volume muted",
+            "flight_deck_switch", "switch_on",
+            "flight_deck_button", "pressed",
+            "flight_deck_dial", "dial_position dial_percent dial_last");
 
     static BlockPos at(GameTestHelper h, int x, int y, int z) {
         return h.absolutePos(new BlockPos(x, y, z));
@@ -150,13 +161,58 @@ public final class DeviceGameTests {
         h.runAfterDelay(12, () -> {
             var directory = DeviceDirectory.of(level, manager);
             h.assertTrue(directory.status() == NetworkStatus.CONNECTED && !directory.holding(), "" + directory.status());
-            h.assertTrue(PINS.keySet().equals(DeviceAdapters.types()), "the test covers every type");
+            Set<String> covered = new HashSet<>(PINS.keySet());
+            covered.addAll(ON_BOARD.keySet());
+            h.assertTrue(covered.equals(DeviceAdapters.types()), "the tests cover every type");
             h.assertTrue(directory.devices().size() == PINS.size(), "all of them, once: " + directory.devices());
             h.assertTrue(directory.devices().stream().map(Device::id).distinct().count() == PINS.size(), "an id each");
             List<String> problems = new ArrayList<>();
             for (Device device : directory.devices()) check(level, directory, device, problems);
             h.assertTrue(problems.isEmpty(), String.join("; ", problems));
             values(h, directory, tank);
+            h.succeed();
+        });
+    }
+
+    /** Two joined tables and an Avionics Computer: each module is a device, and keeps its id. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theModulesOfATableAreDevices(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos manager = at(h, 3, 1, 3), first = at(h, 1, 1, 1), second = at(h, 2, 1, 1), computer = at(h, 5, 1, 1);
+        level.setBlockAndUpdate(manager, ModBlocks.IO_MANAGER.get().defaultBlockState());
+        level.setBlockAndUpdate(first.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(first, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState());
+        level.setBlockAndUpdate(second.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(second, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState());
+        level.setBlockAndUpdate(computer, ModBlocks.AVIONICS_COMPUTER.get().defaultBlockState());
+        var deck = (ModularTableBlockEntity) level.getBlockEntity(first);
+        var side = (ModularTableBlockEntity) level.getBlockEntity(second);
+        h.assertTrue(deck.placeSwitch(0, 0) && deck.placeButton(1, 0) && deck.placeDial(2, 0) && deck.placeLamp(0, 1)
+                && deck.placeBuzzer(1, 1) && side.placeFmsModule(0, 0, new com.radaeli.aeronauticsflybyinstruments.fms.FmsModuleData()), "modules placed");
+        side.addFmsWaypoint(0, 0, "Home", second.getX() + 30.5, 70, second.getZ() + 0.5);
+        side.selectFmsWaypoint(0, 0, side.fmsAt(0, 0).orElseThrow().data().waypoints().getFirst().id());
+        BlockPos top = connector(h, manager, Direction.UP);
+        wire(h, top, connector(h, first, Direction.NORTH));
+        wire(h, top, connector(h, computer, Direction.UP));
+        h.runAfterDelay(12, () -> {
+            var directory = DeviceDirectory.of(level, manager);
+            List<String> problems = new ArrayList<>();
+            h.assertTrue(directory.devices().stream().map(Device::type).sorted().toList()
+                    .equals(ON_BOARD.keySet().stream().sorted().toList()), "each once: " + directory.devices());
+            for (Device device : directory.devices()) check(level, directory, device, problems);
+            h.assertTrue(problems.isEmpty(), String.join("; ", problems));
+            var fms = directory.sample(level, only(h, directory, "fms"));
+            h.assertTrue(Math.abs(number(h, fms, "distance") - 30) < 1 && Math.abs(number(h, fms, "bearing") - 90) < 2
+                    && fms.value("waypoint").value().equals("Home"), "the way home: " + fms.values());
+            var lamp = only(h, directory, "flight_deck_lamp");
+            var tag = deck.saveWithFullMetadata(level.registryAccess());
+            deck.loadWithComponents(tag, level.registryAccess());
+            h.assertTrue(only(h, DeviceDirectory.of(level, manager), "flight_deck_lamp").id().equals(lamp.id()), "the id is saved");
+            deck.removeModule(0, 1);
+            h.assertTrue(DeviceDirectory.of(level, manager).devices().stream().noneMatch(each -> each.type().equals("flight_deck_lamp")),
+                    "a removed module leaves the list at once");
+            deck.placeLamp(2, 2);
+            h.assertTrue(!only(h, DeviceDirectory.of(level, manager), "flight_deck_lamp").id().equals(lamp.id()), "a new one is another");
             h.succeed();
         });
     }
@@ -170,7 +226,7 @@ public final class DeviceGameTests {
     private static void check(net.minecraft.world.level.Level level, DeviceDirectory directory, Device device, List<String> problems) {
         var specs = directory.reads(level, device);
         var sample = directory.sample(level, device);
-        Set<String> expected = new HashSet<>(Arrays.asList(PINS.get(device.type()).trim().split(" ")));
+        Set<String> expected = new HashSet<>(Arrays.asList(PINS.getOrDefault(device.type(), ON_BOARD.getOrDefault(device.type(), "")).trim().split(" ")));
         Set<String> listed = new HashSet<>(specs.stream().map(ChannelSpec::id).toList());
         if (!listed.equals(expected)) problems.add(device.type() + " lists " + listed + " not " + expected);
         if (!sample.values().keySet().equals(listed)) problems.add(device.type() + " reads " + sample.values().keySet());

@@ -101,6 +101,64 @@ public final class FlowGameTests {
         }
     }
 
+    private static FlowDevice module(GameTestHelper h, BlockPos manager, String type) {
+        var found = DeviceDirectory.of(h.getLevel(), manager).devices().stream().filter(device -> device.type().equals(type)).findFirst().orElseThrow();
+        return new FlowDevice(found.ref(), found.type(), "");
+    }
+
+    /** A dial of the table sets a port, and past half it lights a lamp; without the flow the lamp is its own again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDialSetsAPortAndALamp(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos manager = at(h, 3, 1, 3), desk = at(h, 1, 1, 1), nixie = at(h, 5, 1, 1);
+        level.setBlockAndUpdate(manager, ModBlocks.IO_MANAGER.get().defaultBlockState());
+        level.setBlockAndUpdate(desk.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(desk, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState());
+        level.setBlockAndUpdate(nixie, AllBlocks.ORANGE_NIXIE_TUBE.getDefaultState());
+        port(h, nixie.above());
+        var table = (com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity) level.getBlockEntity(desk);
+        table.placeDial(0, 0);
+        table.placeLamp(1, 0);
+        table.placeBuzzer(2, 0);
+        BlockPos top = connector(h, manager, Direction.UP);
+        wire(h, top, connector(h, desk, Direction.NORTH));
+        wire(h, top, nixie.above());
+        h.runAfterDelay(12, () -> {
+            apply(h, manager, document(List.of(new FlowNode(1, INTERVAL, 0, 0).with("ticks", 1),
+                            new FlowNode(2, DEVICE, 0, 0).withDevice(module(h, manager, "flight_deck_dial")),
+                            new FlowNode(3, DEVICE, 0, 0).withDevice(device(h, manager, nixie.above())),
+                            new FlowNode(4, COMPARE, 0, 0).with("op", "greater").with("b", 7.0),
+                            new FlowNode(5, DEVICE, 0, 0).withDevice(module(h, manager, "flight_deck_lamp")).with("color", "red"),
+                            new FlowNode(6, DEVICE, 0, 0).withDevice(module(h, manager, "flight_deck_buzzer")).with("tone", "warning")),
+                    new FlowWire(1, THEN, 3, RUN), new FlowWire(3, THEN, 5, RUN), new FlowWire(5, THEN, 6, RUN),
+                    new FlowWire(2, "dial_position", 3, "redstone"), new FlowWire(2, "dial_position", 4, "a"),
+                    new FlowWire(4, RESULT, 5, "lit"), new FlowWire(4, RESULT, 6, "sound")));
+            var lamp = table.grid().at(1, 0).orElseThrow();
+            var buzzer = table.grid().at(2, 0).orElseThrow();
+            var dial = table.inputDataAt(0, 0).orElseThrow();
+            dial.setDialValue(5);
+            table.configureInputModule(0, 0, dial);
+            h.runAfterDelay(4, () -> {
+                h.assertTrue(level.getBestNeighborSignal(nixie) == 5 && !table.isModuleActive(lamp), "at 5: " + level.getBestNeighborSignal(nixie));
+                dial.setDialValue(12);
+                table.configureInputModule(0, 0, dial);
+            });
+            h.runAfterDelay(8, () -> {
+                h.assertTrue(level.getBestNeighborSignal(nixie) == 12, "at 12: " + level.getBestNeighborSignal(nixie));
+                h.assertTrue(table.isModuleActive(lamp) && table.lampColor(lamp).name().equals("RED")
+                        && table.lampRenderIntensity(lamp) == 15, "the lamp is lit, in red");
+                h.assertTrue(table.isModuleActive(buzzer) && table.moduleSeverity(buzzer) == 3, "the buzzer sounds the warning");
+                var seen = table.getUpdateTag(level.registryAccess()).getList("Commanded", 10);
+                h.assertTrue(seen.size() == 4, "the clients are told: " + seen);
+                manager(h, manager).flows().setEnabled("main", false);
+            });
+            h.runAfterDelay(22, () -> {
+                h.assertTrue(!table.isModuleActive(lamp) && table.commanded(lamp, "lit") == null, "let go, it follows its own indication");
+                h.succeed();
+            });
+        });
+    }
+
     /** First scene of the plan: what is in a tank, on a Nixie Tube. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTankIsShownOnANixieTube(GameTestHelper h) {

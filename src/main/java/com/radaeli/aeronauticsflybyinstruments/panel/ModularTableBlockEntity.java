@@ -62,6 +62,69 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         return grid.at(column, row).map(m -> installationTokens.computeIfAbsent(
                 cellKey(m.column(), m.row()), ignored -> UUID.randomUUID())).orElse(null);
     }
+    /** The id each module keeps on the avionics network, by origin cell; given on first use. An FMS has its own. */
+    private final Map<Integer, UUID> deviceIds = new HashMap<>();
+    private final ModuleCommands moduleCommands = new ModuleCommands();
+
+    /** The id flows know a module by, kept through reloads and schematics. Server thread only. */
+    public UUID deviceId(PanelGrid.Module module) {
+        int key = cellKey(module.column(), module.row());
+        if (module.type().equals("fms")) {
+            return fmsModules.computeIfAbsent(key, ignored -> new FmsModuleData()).id();
+        }
+        return deviceIds.computeIfAbsent(key, ignored -> {
+            setChanged();
+            return UUID.randomUUID();
+        });
+    }
+
+    public java.util.Optional<PanelGrid.Module> moduleByDeviceId(UUID id) {
+        return grid.modules().stream().filter(module -> deviceId(module).equals(id)).findFirst();
+    }
+
+    public ModuleCommands moduleCommands() { return moduleCommands; }
+
+    /** What a flow or an autopilot tells this lamp or buzzer, or null while it follows its own indication. */
+    @org.jetbrains.annotations.Nullable
+    public Object commanded(PanelGrid.Module module, String id) {
+        return moduleCommands.value(cellKey(module.column(), module.row()), id);
+    }
+
+    /** A command to one of this table's modules; false when someone else has it. */
+    public boolean commandModule(PanelGrid.Module module, String id, Object value,
+                                 com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner who) {
+        boolean taken = moduleCommands.send(cellKey(module.column(), module.row()), id, value, who, level.getGameTime());
+        showCommands();
+        return taken;
+    }
+
+    public void releaseModule(PanelGrid.Module module, String id,
+                              com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner who) {
+        moduleCommands.release(cellKey(module.column(), module.row()), id, who, level.getGameTime());
+        showCommands();
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public com.radaeli.aeronauticsflybyinstruments.io.command.CommandOwner moduleOwner(PanelGrid.Module module, String id) {
+        return moduleCommands.owner(cellKey(module.column(), module.row()), id);
+    }
+
+    private void showCommands() {
+        if (!moduleCommands.takeChanged()) return;
+        syncClient();
+        peripheral.events().alertOutputsChanged();
+    }
+
+    /** What a module is being told to do, lit or sounding; null while nobody commands it. */
+    @org.jetbrains.annotations.Nullable
+    private Boolean commandedOn(PanelGrid.Module module) {
+        return (Boolean) commanded(module, isLampModule(module) ? ModuleCommands.LIT : ModuleCommands.SOUND);
+    }
+
+    private LuaLampState.BlinkMode commandedBlink(PanelGrid.Module module) {
+        return LuaLampState.BlinkMode.parse((String) commanded(module, ModuleCommands.BLINK)).orElse(LuaLampState.BlinkMode.SOLID);
+    }
+
     private final Map<String, Double> testSignals = new HashMap<>();
     private final Map<Integer, Integer> lampTestIntensities = new HashMap<>();
     private final Map<Integer, LampLinkData> lampLinkData = new HashMap<>();
@@ -192,6 +255,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     public boolean isModuleActive(PanelGrid.Module module) {
         if (!isLampModule(module) && !module.type().equals("buzzer")) return false;
         if (testPanelUntil > (level == null ? 0 : level.getGameTime())) return true;
+        Boolean commanded = commandedOn(module);
+        if (commanded != null) return commanded;
         if (module.outputSource().equals("test")) return testSignal(module.channel()) >= module.threshold();
         if (module.outputSource().equals(LampIndication.SOURCE_REDSTONE_LINK)) {
             if (!isLampModule(module)) return false;
@@ -242,6 +307,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     /** Lens colour now (plan §6): fixed by the indication, or by severity for single-function lamps. */
     public LampIndication.Color lampColor(PanelGrid.Module module) {
         String indication = LampIndication.of(module);
+        Object color = commanded(module, ModuleCommands.COLOR);
+        if (color != null) return color.equals("red") ? LampIndication.Color.RED : LampIndication.Color.AMBER;
+        if (commandedOn(module) != null) return LampIndication.color(indication, 0);
         if (LampIndication.REDSTONE_LINK.equals(indication)) {
             return lampLinkDataAt(module.column(), module.row()).color();
         }
@@ -264,6 +332,10 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
     public int moduleSeverity(PanelGrid.Module module) {
         if (!isModuleActive(module)) return 0;
         if (testPanelUntil > (level == null ? 0 : level.getGameTime())) return 3;
+        if (commandedOn(module) != null) {
+            return isLampModule(module) ? lampColor(module) == LampIndication.Color.RED ? 3 : 2
+                    : "warning".equals(commanded(module, ModuleCommands.TONE)) ? 3 : 2;
+        }
         if (module.outputSource().equals("test")) return 3;
         if (module.outputSource().equals(LampIndication.SOURCE_REDSTONE_LINK)
                 || module.outputSource().equals(LampIndication.SOURCE_LUA)) {
@@ -397,6 +469,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         var stacks = moduleStacks();
         grid = new PanelGrid();
         installationTokens.clear();
+        deviceIds.clear();
+        moduleCommands.clear();
         fmsModules.clear();
         attitudeModules.clear();
         navModules.clear();
@@ -756,6 +830,9 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         int key = cellKey(module.column(), module.row());
         Integer override = lampTestIntensities.get(key);
         if (override != null) return override;
+        if (commandedOn(module) != null) {
+            return isModuleActive(module) && commandedBlink(module).visibleAt(level == null ? 0 : level.getGameTime()) ? 15 : 0;
+        }
         if (LampIndication.SOURCE_LUA.equals(module.outputSource())) {
             var lua = luaLampStates.get(key);
             return lua == null ? 0 : lua.renderIntensity(level == null ? 0 : level.getGameTime());
@@ -768,6 +845,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         int key = cellKey(module.column(), module.row());
         Integer override = lampTestIntensities.get(key);
         if (override != null) return override;
+        if (commandedOn(module) != null) return isModuleActive(module) ? 15 : 0;
         if (LampIndication.SOURCE_LUA.equals(module.outputSource())) {
             var lua = luaLampStates.get(key);
             return lua == null || !lua.lit() ? 0 : lua.intensity();
@@ -2011,6 +2089,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         table.sampleTurnCoordinators(level, now);
         table.sampleGauges(level, now, false);
         table.tickInputModules(now);
+        table.moduleCommands.tick(now);
+        table.showCommands();
         var panel = TablePanel.of(table);
         if (table == panel.leader()) EicasPanel.tick(panel);
         table.sampleEicas(level, now);
@@ -2130,6 +2210,12 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 gpwsSeverities.forEach((channel, severity) -> {
                     if (severity >= 1 && spokenAlert(channel)) nowActive.put(moduleKey + channel, severity);
                 });
+                continue;
+            }
+            if (module.type().equals("buzzer") && commandedOn(module) != null) {
+                // One a flow sounds is silenced like an alert, and may sound again after it has stopped.
+                if (commandedOn(module)) nowActive.put(worldPosition.asLong() + ":" + module.column() + ","
+                        + module.row() + "|flow", moduleSeverity(module));
                 continue;
             }
             if (module.outputSource().equals("gpws") && module.type().equals("buzzer")
@@ -2285,6 +2371,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                 navModules.remove(cellKey(module.column(), module.row()));
                 navSent.remove(cellKey(module.column(), module.row()));
             }
+            deviceIds.remove(cellKey(module.column(), module.row()));
+            moduleCommands.clear(cellKey(module.column(), module.row()));
             if (module.type().equals(AURAL_WARNING)) auralModules.remove(cellKey(module.column(), module.row()));
             if (PanelCoordinates.isAltitudeModule(module.type())) {
                 altitudeModules.remove(cellKey(module.column(), module.row()));
@@ -2360,6 +2448,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             entry.putInt("Rotation", module.rotation());
             // Only a look other than the default is written, so old readers and plain saves stay identical.
             if (!ModuleVariants.isDefault(module.variant())) entry.putString("Variant", module.variant());
+            UUID deviceId = deviceIds.get(cellKey(module.column(), module.row()));
+            if (deviceId != null && !syncingToClients) entry.putUUID("DeviceId", deviceId);
             if (module.type().equals("fms")) {
                 var data = fmsModules.get(cellKey(module.column(), module.row()));
                 if (data != null) entry.put("FmsData", data.save());
@@ -2429,6 +2519,8 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
         if (copycatChanged && level != null && level.isClientSide) refreshCopycatLook();
         grid = new PanelGrid();
         installationTokens.clear();
+        deviceIds.clear();
+        if (level != null && level.isClientSide) moduleCommands.load(tag.getList("Commanded", Tag.TAG_COMPOUND));
         fmsModules.clear();
         attitudeModules.clear();
         navModules.clear();
@@ -2505,6 +2597,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
                     boolean restored = grid.placeAnchored(new PanelGrid.Module(type, column, row, width, height,
                             channel, threshold, outputSource, alertChannel, minimumSeverity, buzzerVolume, view,
                             rotation, variant));
+                    if (restored && entry.hasUUID("DeviceId")) deviceIds.put(cellKey(column, row), entry.getUUID("DeviceId"));
                     if (restored && validFms) {
                         fmsModules.put(cellKey(column, row), entry.contains("FmsData", Tag.TAG_COMPOUND)
                                 ? FmsModuleData.load(entry.getCompound("FmsData")) : new FmsModuleData());
@@ -2663,6 +2756,7 @@ public final class ModularTableBlockEntity extends BlockEntity implements Avioni
             syncingToClients = false;
         }
         if (aircraftNose != null) tag.putString("AircraftNose", aircraftNose.getSerializedName());
+        tag.put("Commanded", moduleCommands.save());
         var overrides = new ListTag();
         lampTestIntensities.forEach((key, intensity) -> {
             var entry = new CompoundTag();

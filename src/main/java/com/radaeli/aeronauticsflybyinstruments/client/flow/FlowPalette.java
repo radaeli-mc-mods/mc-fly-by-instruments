@@ -106,7 +106,7 @@ final class FlowPalette {
             FlowLook look = FlowLook.device(info.type());
             String block = FlowText.block(info);
             add(id, FlowEditing.ofDevice(info), NodeChoice.of(id, Component.literal(FlowText.device(info)), category("device"))
-                    .withDetail(Component.literal(info.name().isBlank() ? "" : block)).withIcon(look, look.color)
+                    .withDetail(Component.literal(FlowText.detail(info, devices))).withIcon(look, look.color)
                     .withStatus(new GraphNode.Status(FlowLook.ONLINE, used.contains(info), FlowText.tr(used.contains(info) ? "in_flow" : "not_in_flow")))
                     .withKeywords(block + " " + FlowText.deviceType(info.type()) + " " + String.join(" ", info.labels().values())));
         }
@@ -118,7 +118,7 @@ final class FlowPalette {
                 String id = "ready:" + FlowNetwork.key(info.ref()) + ":" + ready.name();
                 FlowNode node = ready.node().with(FlowNode.TITLE, FlowText.str("ready." + ready.name()));
                 add(id, node, NodeChoice.of(id, FlowText.tr("ready." + ready.name()), category("ready"))
-                        .withDetail(Component.literal(FlowText.device(info))).withIcon(FlowLook.TRIGGER, FlowLook.TRIGGER.color)
+                        .withDetail(Component.literal(FlowText.deviceAt(info, editor.devices()))).withIcon(FlowLook.TRIGGER, FlowLook.TRIGGER.color)
                         .withKeywords(FlowText.device(info) + " " + FlowText.block(info)));
             }
         }
