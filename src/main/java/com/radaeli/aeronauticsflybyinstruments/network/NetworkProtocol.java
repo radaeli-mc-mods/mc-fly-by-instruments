@@ -19,7 +19,7 @@ public final class NetworkProtocol {
      * 12: the EICAS screens: readings, layout, editor, edit result and action payloads (0.6.0-beta.6).
      * 13: low altitude mode on the Avionics Computer screen and the Toggle Switch (0.6.0-beta.6).
      * 14: I/O Port and I/O Manager screens (0.6.0-beta.7).
-     * 15: the AGL reference of the Altimeter Module; up to eight wires per connector and support.
+     * 15: the AGL reference of the Altimeter Module; up to eight wires per connector and support (0.6.0-beta.8).
      */
     public static final String VERSION = "15";
 
