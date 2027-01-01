@@ -6,6 +6,7 @@ import com.radaeli.aeronauticsflybyinstruments.io.command.CommandSpec;
 import com.radaeli.aeronauticsflybyinstruments.io.command.Commanders;
 import com.radaeli.aeronauticsflybyinstruments.io.device.Device;
 import com.radaeli.aeronauticsflybyinstruments.io.device.DeviceDirectory;
+import com.radaeli.aeronauticsflybyinstruments.io.device.TableModules;
 import com.radaeli.aeronauticsflybyinstruments.systems.SystemProbeBlockEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -32,10 +33,10 @@ public final class FlowDevices {
         if (entity instanceof IoPortBlockEntity port) {
             var host = port.hostState();
             return new DeviceInfo(device.ref(), device.type(), port.name(), host == null || host.isAir() ? ""
-                    : host.getBlock().getDescriptionId(), reads, questions, commands, port.publishedLabels(),
+                    : host.getBlock().getDescriptionId(), "", reads, questions, commands, port.publishedLabels(),
                     port.output().enabled(), port.commands().enabled(), port.commands().assembly());
         }
         String name = entity instanceof SystemProbeBlockEntity probe ? probe.config().label() : "";
-        return new DeviceInfo(device.ref(), device.type(), name, "", reads, questions, commands, Map.of(), true, true, false);
+        return new DeviceInfo(device.ref(), device.type(), name, "", TableModules.cell(entity, device), reads, questions, commands, Map.of(), true, true, false);
     }
 }

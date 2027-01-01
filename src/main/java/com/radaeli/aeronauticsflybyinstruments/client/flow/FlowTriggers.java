@@ -61,13 +61,19 @@ final class FlowTriggers {
                     new Ready("stress_above", crossed("stress_percent", "above", 90, 2)),
                     new Ready("relieved", switched("overstressed", "off")))),
             Map.entry("avionics_computer", List.of(
-                    new Ready("phase", changed("phase")),
+                    new Ready("phase", changed("flight_phase")),
+                    new Ready("pull_up", switched("gpws_pull_up", "on")),
                     new Ready("gpws", switched("gpws_active", "on")),
                     new Ready("system_alert", switched("system_active", "on")))),
             Map.entry("fms", List.of(
                     new Ready("waypoint_near", crossed("distance", "below", 50, 2)),
                     new Ready("waypoint_changed", changed("waypoint")),
-                    new Ready("arrived", switched("arrived", "on")))));
+                    new Ready("arrived", crossed("distance", "below", 8, 4)))),
+            Map.entry("flight_deck_switch", List.of(
+                    new Ready("on", switched("switch_on", "on")),
+                    new Ready("off", switched("switch_on", "off")))),
+            Map.entry("flight_deck_button", List.of(new Ready("pressed", switched("pressed", "on")))),
+            Map.entry("flight_deck_dial", List.of(new Ready("turned", changed("dial_position")))));
 
     private FlowTriggers() {
     }

@@ -273,7 +273,14 @@ final class FlowCards {
     /** What is in use and what matters most; the rest is a click away. */
     private List<GraphRow> device(FlowNode node, List<FlowPin> pins) {
         boolean all = node.params().containsKey(FlowEditor.ALL);
-        List<FlowPin> usual = usual(pins);
+        List<FlowPin> usual = new ArrayList<>(usual(pins));
+        // A node that is only read from has no use for its commands.
+        boolean read = false, told = false;
+        for (FlowPin pin : pins) {
+            if (pin.type() != FlowType.FLOW && pin.output() && wired(node, pin)) read = true;
+            if (!pin.output() && (wired(node, pin) || node.params().containsKey(pin.id()))) told = true;
+        }
+        if (read && !told) usual.removeIf(pin -> pin.kind() == FlowPin.Kind.COMMAND);
         List<GraphRow> rows = new ArrayList<>();
         int hidden = 0;
         for (FlowPin pin : pins) {

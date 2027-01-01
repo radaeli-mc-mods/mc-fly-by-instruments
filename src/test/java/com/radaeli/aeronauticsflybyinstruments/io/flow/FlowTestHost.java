@@ -73,11 +73,11 @@ final class FlowTestHost implements FlowHost {
         var start = new CommandSpec(CommandKind.EVENT, ChannelSpec.flag("start"));
         var assemble = new CommandSpec("assemble", CommandKind.EVENT, ChannelSpec.flag("assemble"), true);
         return FlowContext.of(document(), List.of(
-                new DeviceInfo(TANK.ref(), TANK.type(), "Fuel", "", List.of(level, ChannelSpec.flag("valid"),
+                new DeviceInfo(TANK.ref(), TANK.type(), "Fuel", "", "", List.of(level, ChannelSpec.flag("valid"),
                         ChannelSpec.option("severity", List.of("low", "ok"))), List.of(), List.of(), Map.of(), true, true, false),
-                new DeviceInfo(PORT.ref(), PORT.type(), "Burner", "", List.of(level, ChannelSpec.text("text")), List.of(),
+                new DeviceInfo(PORT.ref(), PORT.type(), "Burner", "", "", List.of(level, ChannelSpec.text("text")), List.of(),
                         List.of(signal, start, assemble), Map.of(), true, true, false),
-                new DeviceInfo(SECOND.ref(), SECOND.type(), "Other", "", List.of(level), List.of(), List.of(signal), Map.of(), true, true, false)));
+                new DeviceInfo(SECOND.ref(), SECOND.type(), "Other", "", "", List.of(level), List.of(), List.of(signal), Map.of(), true, true, false)));
     }
 
     FlowTestHost start() {

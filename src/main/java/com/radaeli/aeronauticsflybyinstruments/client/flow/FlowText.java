@@ -53,6 +53,29 @@ final class FlowText {
         return info.host().isEmpty() ? deviceType(info.type()) : I18n.get(info.host());
     }
 
+    /** Where it is from the Manager, for a nameless block that has a twin; else empty. */
+    static String where(DeviceInfo info, java.util.List<DeviceInfo> all) {
+        if (!info.name().isBlank() || all.stream().noneMatch(each -> each != info && each.name().isBlank() && !each.ref().equals(info.ref())
+                && each.type().equals(info.type()) && each.host().equals(info.host()))) return "";
+        var offset = info.ref().offset();
+        String from = offset.getX() + ", " + offset.getY() + ", " + offset.getZ();
+        if (info.place().isEmpty()) return from;
+        String cell = str("device_cell", (Object[]) info.place().split(", "));
+        return all.stream().anyMatch(each -> each != info && each.type().equals(info.type()) && each.place().equals(info.place())
+                && !each.ref().equals(info.ref())) ? cell + " (" + from + ")" : cell;
+    }
+
+    /** What to tell it from the others by: the block when it has a name, or the place when it has a twin. */
+    static String detail(DeviceInfo info, java.util.List<DeviceInfo> all) {
+        return info.name().isBlank() ? where(info, all) : block(info);
+    }
+
+    /** Its name, with the place when it has a twin. */
+    static String deviceAt(DeviceInfo info, java.util.List<DeviceInfo> all) {
+        String where = where(info, all);
+        return where.isEmpty() ? device(info) : device(info) + " \u00b7 " + where;
+    }
+
     static String device(DeviceInfo info) {
         return info.name().isBlank() ? block(info) : info.name();
     }
@@ -85,7 +108,8 @@ final class FlowText {
         if (node.type().equals(FlowNodes.DEVICE)) {
             DeviceInfo info = context.device(node.device());
             if (info == null) return node.device() == null ? "" : deviceType(node.device().type());
-            return renamed && !info.name().isBlank() ? info.name() : block(info);
+            String where = where(info, context.devices());
+            return !where.isEmpty() ? where : renamed && !info.name().isBlank() ? info.name() : block(info);
         }
         if (node.device() != null) return device(context, node.device());
         if (renamed) return type(node.type());

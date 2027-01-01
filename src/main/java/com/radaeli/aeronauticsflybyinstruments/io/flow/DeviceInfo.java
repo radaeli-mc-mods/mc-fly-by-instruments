@@ -20,12 +20,13 @@ import com.radaeli.aeronauticsflybyinstruments.io.device.DeviceRef;
  *
  * @param name   given by the player, "" when none
  * @param host   translation key of the block it measures or commands, "" when that is the device itself
+ * @param place  where it is on its table, as "column, row"; "" for a block of its own
  * @param labels the player's names of its channels
  * @param output whether its redstone output is on; true for what has no such switch
  * @param direct whether commands without redstone are allowed
  * @param assembly whether commands that move blocks are allowed
  */
-public record DeviceInfo(DeviceRef ref, String type, String name, String host, List<ChannelSpec> reads,
+public record DeviceInfo(DeviceRef ref, String type, String name, String host, String place, List<ChannelSpec> reads,
                          List<ChannelSpec> questions, List<CommandSpec> commands, Map<String, String> labels,
                          boolean output, boolean direct, boolean assembly) {
     private static final StreamCodec<ByteBuf, ChannelSpec> CHANNEL = StreamCodec.of(
@@ -65,6 +66,7 @@ public record DeviceInfo(DeviceRef ref, String type, String name, String host, L
                 ByteBufCodecs.STRING_UTF8.encode(buf, info.type);
                 ByteBufCodecs.STRING_UTF8.encode(buf, info.name);
                 ByteBufCodecs.STRING_UTF8.encode(buf, info.host);
+                ByteBufCodecs.STRING_UTF8.encode(buf, info.place);
                 CHANNEL.apply(ByteBufCodecs.list(512)).encode(buf, info.reads);
                 CHANNEL.apply(ByteBufCodecs.list(16)).encode(buf, info.questions);
                 COMMAND.apply(ByteBufCodecs.list(512)).encode(buf, info.commands);
@@ -74,13 +76,13 @@ public record DeviceInfo(DeviceRef ref, String type, String name, String host, L
             buf -> {
                 var ref = new DeviceRef(UUIDUtil.STREAM_CODEC.decode(buf), BlockPos.STREAM_CODEC.decode(buf));
                 String type = ByteBufCodecs.STRING_UTF8.decode(buf), name = ByteBufCodecs.STRING_UTF8.decode(buf),
-                        host = ByteBufCodecs.STRING_UTF8.decode(buf);
+                        host = ByteBufCodecs.STRING_UTF8.decode(buf), place = ByteBufCodecs.STRING_UTF8.decode(buf);
                 var reads = CHANNEL.apply(ByteBufCodecs.list(512)).decode(buf);
                 var questions = CHANNEL.apply(ByteBufCodecs.list(16)).decode(buf);
                 var commands = COMMAND.apply(ByteBufCodecs.list(512)).decode(buf);
                 var labels = ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.STRING_UTF8, 512).decode(buf);
                 int switches = buf.readByte();
-                return new DeviceInfo(ref, type, name, host, reads, questions, commands, labels,
+                return new DeviceInfo(ref, type, name, host, place, reads, questions, commands, labels,
                         (switches & 1) != 0, (switches & 2) != 0, (switches & 4) != 0);
             });
 

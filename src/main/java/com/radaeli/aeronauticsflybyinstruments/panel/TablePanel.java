@@ -125,7 +125,8 @@ public final class TablePanel {
         if (level != null) VERSIONS.computeIfAbsent(level, ignored -> new int[1])[0]++;
     }
 
-    static int version(Level level) {
+    /** Changes whenever a table joins or leaves a panel of the level. */
+    public static int version(Level level) {
         return VERSIONS.computeIfAbsent(level, ignored -> new int[1])[0];
     }
 
@@ -183,8 +184,9 @@ public final class TablePanel {
             boolean testing = owner.testingPanel(now);
             int severity = testing ? 3 : owner.moduleSeverity(module);
             if (severity == 0 || (!testing && owner.muted())) continue;
-            String source = testing ? "panel_test" : module.outputSource();
-            String name = module.outputSource().equals("test") ? module.channel() : module.alertChannel();
+            boolean commanded = !testing && owner.commanded(module, ModuleCommands.SOUND) != null;
+            String source = testing ? "panel_test" : commanded ? "flow" : module.outputSource();
+            String name = commanded ? "" : module.outputSource().equals("test") ? module.channel() : module.alertChannel();
             var channel = new BuzzerChannel(source, testing ? "" : name, severity);
             active.computeIfAbsent(channel, ignored -> new ArrayList<>()).add(placed);
         }

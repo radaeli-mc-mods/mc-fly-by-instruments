@@ -425,8 +425,8 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
         List<ContextMenu.Item> items = new ArrayList<>();
         for (DeviceInfo info : sorted) {
             FlowLook look = FlowLook.device(info.type());
-            String block = FlowText.block(info), name = FlowText.device(info);
-            items.add(ContextMenu.Item.action(Component.literal(name.equals(block) ? name : name + " \u00B7 " + block), () -> {
+            String detail = FlowText.detail(info, editor.devices()), name = FlowText.device(info);
+            items.add(ContextMenu.Item.action(Component.literal(detail.isEmpty() ? name : name + " \u00B7 " + detail), () -> {
                 FlowNode now = editor.flow().node(id);
                 if (now != null) editor.pointTo(now, info);
             }).withIcon(look));
@@ -641,7 +641,7 @@ final class FlowDesk extends UiContainer implements FlowEditor.Host {
         ScrollView names = new ScrollView(1).setSurface(SurfaceVariant.PLAIN);
         for (DeviceInfo info : off) {
             FlowLook look = FlowLook.device(info.type());
-            names.add(new Line(Component.literal(FlowText.device(info)), () -> Component.literal(info.name().isBlank() ? "" : FlowText.block(info)), null).icon(look, look.color));
+            names.add(new Line(Component.literal(FlowText.device(info)), () -> Component.literal(FlowText.detail(info, editor.devices())), null).icon(look, look.color));
         }
         names.setPreferredSize(null, Math.min(5, off.size()) * 14);
         dialog(FlowText.tr("apply"), 260, 104 + Math.min(5, off.size()) * 14, () -> {
