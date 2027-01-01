@@ -75,8 +75,23 @@ public final class TableHolderBlock extends Block implements AvionicsWrenchable,
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         var clickedPos = context.getClickedPos().relative(context.getClickedFace().getOpposite());
-        return defaultBlockState().setValue(FACING,
-                placementFacing(context.getClickedFace(), context.getLevel().getBlockState(clickedPos)));
+        return defaultBlockState().setValue(FACING, placementFacing(context.getClickedFace(),
+                context.getLevel().getBlockState(clickedPos), context.isSecondaryUseActive(), context.getHorizontalDirection()));
+    }
+
+    /**
+     * {@link #placementFacing(Direction, BlockState)}, or sideways when the player sneaks: the table then faces the
+     * player ({@code looking} turned around), as on a wall, whatever surface was clicked. Under a table the holder still
+     * points at that table.
+     */
+    public static Direction placementFacing(Direction clickedFace, BlockState clicked, boolean sneaking, Direction looking) {
+        if (!sneaking || isBackOfTable(clickedFace, clicked)) return placementFacing(clickedFace, clicked);
+        return looking.getOpposite();
+    }
+
+    private static boolean isBackOfTable(Direction clickedFace, BlockState clicked) {
+        return clicked.getBlock() instanceof ModularTableBaseBlock
+                && clicked.getValue(ModularTableBaseBlock.FACING).getOpposite() == clickedFace;
     }
 
     /**
@@ -86,8 +101,7 @@ public final class TableHolderBlock extends Block implements AvionicsWrenchable,
      * points at it, so that table is held.
      */
     public static Direction placementFacing(Direction clickedFace, BlockState clicked) {
-        if (clicked.getBlock() instanceof ModularTableBaseBlock
-                && clicked.getValue(ModularTableBaseBlock.FACING).getOpposite() == clickedFace) {
+        if (isBackOfTable(clickedFace, clicked)) {
             return clicked.getValue(ModularTableBaseBlock.FACING);
         }
         return clickedFace;

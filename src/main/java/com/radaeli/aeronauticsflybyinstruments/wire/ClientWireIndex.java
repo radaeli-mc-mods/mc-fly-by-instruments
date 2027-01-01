@@ -9,14 +9,27 @@ import java.util.WeakHashMap;
 public final class ClientWireIndex {
     private static final Set<WireNodeBlockEntity> NODES = Collections.newSetFromMap(new WeakHashMap<>());
 
+    private static int version;
+
     private ClientWireIndex() {}
+
+    /** Grows whenever a wire or a node on the client changes: how wires are bundled depends on the other wires. */
+    public static synchronized int version() {
+        return version;
+    }
+
+    static synchronized void changed() {
+        version++;
+    }
 
     static synchronized void add(WireNodeBlockEntity node) {
         NODES.add(node);
+        version++;
     }
 
     static synchronized void remove(WireNodeBlockEntity node) {
         NODES.remove(node);
+        version++;
     }
 
     /** Snapshot of the live nodes whose level is still the given one. */

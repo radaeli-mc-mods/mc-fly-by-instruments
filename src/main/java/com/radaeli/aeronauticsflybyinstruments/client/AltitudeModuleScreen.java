@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 
 /**
  * Altimeter Module and Vertical Speed Indicator in the mod's screen language (visual guide §12): what the instrument
- * reads now and from where, and its settings. The altimeter sets the reference (sea level, a field elevation, raw Y),
+ * reads now and from where, and its settings. The altimeter sets the reference (sea level, a field elevation, raw Y, ground),
  * the selected altitude and its alert; the VSI its unit. Both hold the display palette. Every change applies at once;
  * the server answers with the fresh state, and the screen asks for it every half second while open.
  */
@@ -21,7 +21,7 @@ public final class AltitudeModuleScreen extends HudScreen implements ModuleVaria
     static final String KEY = "gui.aeronautics_fly_by_instruments.altitude_module.";
     private static final int WIDTH = 220;
     private static final int REFRESH_TICKS = 10;
-    static final List<String> REFERENCES = List.of("sea", "field", "raw");
+    static final List<String> REFERENCES = List.of("sea", "field", "raw", "agl");
     static final List<String> UNITS = List.of("bps", "bpm");
     static final List<String> DISPLAY_MODES = List.of("auto", "day", "night");
     /** Selected altitude and field elevation steps: plain click, and with Shift held. */
@@ -118,6 +118,7 @@ public final class AltitudeModuleScreen extends HudScreen implements ModuleVaria
     protected HudPanel build() {
         var palette = HudPanel.palette();
         boolean ok = payload.status().equals("ok");
+        boolean ground = altimeter() && payload.reference().equals("agl");
         HudPanel panel = new HudPanel(WIDTH).accent(ok ? palette.success() : palette.error())
                 .header(tr(KEY + "title." + payload.kind()), tr(KEY + "status." + payload.status()));
         if (hasModelButton()) {
@@ -127,7 +128,7 @@ public final class AltitudeModuleScreen extends HudScreen implements ModuleVaria
 
         panel.section(tr(KEY + "reading"), tr(KEY + "info_reading." + payload.kind()));
         if (!ok) {
-            panel.note(tr(KEY + "no_data_note"));
+            panel.note(tr(KEY + (ground ? "no_data_note_agl" : "no_data_note")));
         } else if (altimeter()) {
             panel.row(tr(KEY + "altitude"), altitude(payload.altitude(), payload.reference()));
             panel.row(tr(KEY + "vertical_speed"), verticalSpeed(payload.verticalSpeed(), "bps"));
@@ -135,7 +136,7 @@ public final class AltitudeModuleScreen extends HudScreen implements ModuleVaria
         } else {
             panel.row(tr(KEY + "vertical_speed"), verticalSpeed(payload.verticalSpeed(), payload.unit()));
         }
-        panel.row(tr(KEY + "unit"), tr(KEY + "link." + payload.attitude()), linkColor(payload.attitude()), null);
+        panel.row(tr(KEY + (ground ? "radar_altimeter" : "unit")), tr(KEY + "link." + payload.attitude()), linkColor(payload.attitude()), null);
 
         if (altimeter()) {
             panel.section(tr(KEY + "reference"), tr(KEY + "info_reference"));

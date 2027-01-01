@@ -3,6 +3,7 @@ package com.radaeli.aeronauticsflybyinstruments.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.radaeli.aeronauticsflybyinstruments.AeronauticsFlyByInstruments;
+import com.radaeli.aeronauticsflybyinstruments.wire.ClientWireIndex;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlockEntity;
 import com.radaeli.aeronauticsflybyinstruments.wire.WirePath;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireRoute;
@@ -23,28 +24,36 @@ import java.util.List;
 
 /**
  * Draws every wire whose first connector is this block entity: a 1×1 texel black tube along the sagging centre
- * line, lit per vertex like a lead. Inside a Sable sublevel the pose stack is already in sublevel space.
+ * line, or a 2×2 one for a whole bundle ({@link WirePath#span}) where many wires run together, lit per vertex like a lead. Inside a Sable sublevel the pose stack is already in sublevel space.
  */
 public final class WireRenderer implements BlockEntityRenderer<WireNodeBlockEntity> {
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             AeronauticsFlyByInstruments.MOD_ID, "textures/entity/avionics_wire.png");
     /** Half the wire thickness: one texel square. */
     public static final float HALF = 0.5f / 16;
+    /** Half the thickness of a bundle: two texels square, what the connector's gland and the support's gap take. */
+    public static final float BUNDLE_HALF = 1f / 16;
     private static final int REFRESH_TICKS = 40;
 
     public WireRenderer(BlockEntityRendererProvider.Context context) {}
 
     /** Centre lines of the owned routes, relative to the block entity, with the AABB that covers them. */
-    record Cache(List<WireRoute> routes, List<List<Vec3>> lines, AABB bounds, long builtAt) {}
+    record Cache(List<WireRoute> routes, List<List<Vec3>> lines, List<Tube> tubes, AABB bounds, long builtAt,
+                 int version) {}
+
+    /** One stretch of wire to draw. */
+    record Tube(List<Vec3> line, float half) {}
 
     static Cache cache(WireNodeBlockEntity node) {
         Level level = node.getLevel();
         long now = level == null ? 0 : level.getGameTime();
-        if (node.renderCache instanceof Cache cache && now - cache.builtAt() < REFRESH_TICKS && now >= cache.builtAt()) {
+        if (node.renderCache instanceof Cache cache && now - cache.builtAt() < REFRESH_TICKS && now >= cache.builtAt()
+                && cache.version() == ClientWireIndex.version()) {
             return cache;
         }
         var owned = new ArrayList<WireRoute>();
         var lines = new ArrayList<List<Vec3>>();
+        var tubes = new ArrayList<Tube>();
         AABB bounds = new AABB(BlockPos.ZERO);
         if (level != null) {
             for (WireRoute route : node.routes()) {
@@ -52,24 +61,46 @@ public final class WireRenderer implements BlockEntityRenderer<WireNodeBlockEnti
                 var line = WirePath.centreLine(level, node.getBlockPos(), route);
                 owned.add(route);
                 lines.add(line);
+                tubes(level, node.getBlockPos(), route, line, tubes);
                 for (var point : line) bounds = bounds.minmax(new AABB(point, point));
             }
         }
-        var cache = new Cache(List.copyOf(owned), List.copyOf(lines), bounds.inflate(0.5), now);
+        var cache = new Cache(List.copyOf(owned), List.copyOf(lines), List.copyOf(tubes), bounds.inflate(0.5), now,
+                ClientWireIndex.version());
         node.renderCache = cache;
         return cache;
+    }
+
+    /** The wire in one tube while it runs alone, otherwise cut at the supports where it joins or leaves a bundle. */
+    private static void tubes(Level level, BlockPos holder, WireRoute route, List<Vec3> line, List<Tube> out) {
+        int spans = route.anchors().size() - 1;
+        var kinds = new WirePath.Span[spans];
+        boolean alone = true;
+        for (int i = 0; i < spans; i++) {
+            kinds[i] = WirePath.span(level, holder, route, i);
+            alone &= kinds[i] == WirePath.Span.SINGLE;
+        }
+        var sections = WirePath.sections(level, holder, route);
+        if (alone || sections.size() != spans) {
+            out.add(new Tube(line, HALF));
+            return;
+        }
+        for (int i = 0; i < spans; i++) {
+            if (kinds[i] == WirePath.Span.COVERED) continue;
+            out.add(new Tube(sections.get(i), kinds[i] == WirePath.Span.BUNDLE ? BUNDLE_HALF : HALF));
+        }
     }
 
     @Override
     public void render(WireNodeBlockEntity node, float partialTick, PoseStack poses, MultiBufferSource buffers,
                        int packedLight, int packedOverlay) {
         var cache = cache(node);
-        if (cache.lines().isEmpty()) return;
+        if (cache.tubes().isEmpty()) return;
         Level level = node.getLevel();
         BlockPos origin = node.getBlockPos();
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        for (var line : cache.lines()) {
-            tube(consumer, poses.last(), line, HALF,
+        for (var tube : cache.tubes()) {
+            tube(consumer, poses.last(), tube.line(), tube.half(),
                     point -> level == null ? packedLight : LevelRenderer.getLightColor(level, BlockPos.containing(
                             origin.getX() + point.x, origin.getY() + point.y, origin.getZ() + point.z)));
         }
@@ -96,7 +127,7 @@ public final class WireRenderer implements BlockEntityRenderer<WireNodeBlockEnti
 
     /**
      * Square tube with a parallel-transported frame (no twisting at bends). Faces sample one texel column
-     * each; v follows arc length at 16 texels per block, so the texture repeats instead of stretching.
+     * per texel of thickness; v follows arc length at 16 texels per block, so the texture repeats instead of stretching.
      */
     static void tube(VertexConsumer consumer, PoseStack.Pose pose, List<Vec3> line, float half, Light light) {
         int n = line.size();
@@ -122,7 +153,7 @@ public final class WireRenderer implements BlockEntityRenderer<WireNodeBlockEnti
         double[][] corners = {{1, 1}, {1, -1}, {-1, -1}, {-1, 1}};
         for (int face = 0; face < 4; face++) {
             double[] a = corners[face], b = corners[(face + 1) % 4];
-            float u0 = (4 * face + 1) / 16f, u1 = (4 * face + 2) / 16f;
+            float u0 = (4 * face + 1) / 16f, u1 = (4 * face + 1 + Math.round(half * 32)) / 16f;
             for (int i = 0; i < n - 1; i++) {
                 int lightA = light.at(line.get(i)), lightB = light.at(line.get(i + 1));
                 Vec3 normalA = ups[i].scale((a[1] + b[1]) / 2).add(sides[i].scale((a[0] + b[0]) / 2)).normalize();

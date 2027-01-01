@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 /**
@@ -68,6 +69,36 @@ public record WireRoute(UUID id, List<WireAnchor> anchors) {
         if (anchors.getFirst().offset().equals(BlockPos.ZERO)) return anchors.getLast().offset();
         if (anchors.getLast().offset().equals(BlockPos.ZERO)) return anchors.getFirst().offset();
         return null;
+    }
+
+    /**
+     * The same wire without the supports that are gone ({@code kept} is asked about every anchor offset), joined
+     * straight between their neighbours. Null when an end is gone or a joined span is longer than {@code maxSpan}.
+     */
+    @Nullable
+    public WireRoute spliced(Predicate<BlockPos> kept, int maxSpan) {
+        if (!kept.test(anchors.getFirst().offset()) || !kept.test(anchors.getLast().offset())) return null;
+        var left = new ArrayList<WireAnchor>(anchors.size());
+        boolean joined = false;
+        for (var anchor : anchors) {
+            if (!kept.test(anchor.offset())) {
+                joined = true;
+                continue;
+            }
+            if (joined && left.getLast().offset().distSqr(anchor.offset()) > (double) maxSpan * maxSpan) return null;
+            left.add(anchor);
+            joined = false;
+        }
+        return new WireRoute(id, left);
+    }
+
+    /** Whether the wire goes straight from one of these anchors to the other, in either direction. */
+    public boolean hasSpan(BlockPos a, BlockPos b) {
+        for (int i = 1; i < anchors.size(); i++) {
+            BlockPos from = anchors.get(i - 1).offset(), to = anchors.get(i).offset();
+            if ((from.equals(a) && to.equals(b)) || (from.equals(b) && to.equals(a))) return true;
+        }
+        return false;
     }
 
     /** Straight-line length between anchor block centres, used for cost and limits. */

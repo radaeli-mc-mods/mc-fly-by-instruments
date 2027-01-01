@@ -26,14 +26,14 @@ Receitas: Altimeter = `BGB / PTP` (`create:brass_sheet`, `minecraft:glass_pane`,
 
 | Campo | Padrão | NBT (dentro de `"AltitudeData"` da mesa, por célula) |
 | :--- | :--- | :--- |
-| `reference` | `sea` (`sea` / `field` / `raw`) | `Reference` |
+| `reference` | `sea` (`sea` / `field` / `raw` / `agl`) | `Reference` |
 | `fieldElevation` | `0` | `FieldElevation` |
 | `selectedAltitude` | `0` (limite ±10000) | `SelectedAltitude` |
 | `alertEnabled` | `true` | `AlertEnabled` |
 | `unit` | `bps` (`bps` / `bpm`) | `Unit` |
 | `displayMode` | `auto` | `DisplayMode` |
 
-Saves antigos não têm `AltitudeData`; tag ausente ou valor desconhecido volta ao padrão. O acessor é `ModularTableBlockEntity.altitudeModuleAt(column, row)`. A altitude mostrada é `Y - zero`, com zero = nível do mar da dimensão (`SEA`), a elevação do campo (`FIELD`) ou 0 (`RAW`). O botão "campo aqui" da tela grava o Y arredondado da ARU como elevação do campo.
+Saves antigos não têm `AltitudeData`; tag ausente ou valor desconhecido volta ao padrão. O acessor é `ModularTableBlockEntity.altitudeModuleAt(column, row)`. A altitude mostrada é `Y - zero`, com zero = nível do mar da dimensão (`SEA`), a elevação do campo (`FIELD`) ou 0 (`RAW`). Em `AGL` a altitude é a altura do **Radar Altimeter** da rede (o menor valor, como na fita do Attitude Indicator), sem precisar de ARU; com o solo fora de alcance o mostrador exibe traços sem a bandeira `INOP`, e a velocidade vertical só aparece se houver ARU. Para a fita barométrica, `AGL` conta como nível do mar. O botão "campo aqui" da tela grava o Y arredondado da ARU como elevação do campo.
 
 ## Alerta de altitude (`AltitudeAlert`)
 
@@ -54,7 +54,7 @@ Indicação de lâmpada (não de buzzer) "Altitude alert", severidade 1 = aproxi
 
 ## Rede
 
-`NetworkProtocol.VERSION` = `9`.
+`NetworkProtocol.VERSION` = `9`; `15` com a referência `AGL`.
 
 | Payload | Sentido | Conteúdo |
 | :--- | :--- | :--- |
@@ -62,7 +62,7 @@ Indicação de lâmpada (não de buzzer) "Altitude alert", severidade 1 = aproxi
 | `AltitudeModuleScreenPayload` (`altitude_module_screen`) | servidor → cliente | abre/atualiza a tela (`position, column, row, interactionToken, kind, status, attitude, altitude, verticalSpeed, reference, fieldElevation, selectedAltitude, alertEnabled, alert, unit, displayMode, variant`) |
 | `AltitudeModuleActionPayload` (`altitude_module_action`) | cliente → servidor | `action` + `value` |
 
-Ações: `reference` (0 mar, 1 campo, 2 bruta), `field_elevation`, `field_here`, `selected_altitude`, `alert` (0/1), `unit` (0 bps, 1 bpm), `display_auto|day|night`, `refresh`. O servidor valida célula, chunk, alcance, token da instalação e presença do módulo, e responde com uma tela nova. Cliente: `AltitudeModuleNetwork.sendAction(screen, action, value)`.
+Ações: `reference` (0 mar, 1 campo, 2 bruta, 3 solo), `field_elevation`, `field_here`, `selected_altitude`, `alert` (0/1), `unit` (0 bps, 1 bpm), `display_auto|day|night`, `refresh`. O servidor valida célula, chunk, alcance, token da instalação e presença do módulo, e responde com uma tela nova. Cliente: `AltitudeModuleNetwork.sendAction(screen, action, value)`.
 
 ## Fita de altitude do Attitude Indicator
 
@@ -78,7 +78,7 @@ O feed leva `baro` (`AttitudeDisplayPayload`, `AttitudeDisplayState`) para a leg
 
 - `getAltimeter(x, y)`: `reference`, `fieldElevation`, `selectedAltitude`, `alertEnabled`, `alert`, `display`, `status` e, com leitura, `altitude`, `raw`, `verticalSpeed`.
 - `getVsi(x, y)`: `unit`, `display`, `status` e, com leitura, `verticalSpeed` (blocos/s) e `verticalSpeedShown` (na unidade).
-- `setSelectedAltitude(x, y, altitude)`, `setAltitudeReference(x, y, "sea"|"field"|"raw", [fieldY])`, `setAltitudeAlert(x, y, enabled)`, `setVsiUnit(x, y, "bps"|"bpm")`; retornam se algo mudou.
+- `setSelectedAltitude(x, y, altitude)`, `setAltitudeReference(x, y, "sea"|"field"|"raw"|"agl", [fieldY])`, `setAltitudeAlert(x, y, enabled)`, `setVsiUnit(x, y, "bps"|"bpm")`; retornam se algo mudou.
 
 ## Interação
 

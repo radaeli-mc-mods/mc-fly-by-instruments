@@ -227,4 +227,16 @@ class TableHolderSupportTest {
             assertEquals(facing, TableHolderBlock.placementFacing(facing, table(facing)), "on the front of a table");
         }
     }
+
+    @Test
+    void sneakingTurnsTheHolderTowardThePlayer() {
+        for (Direction looking : Direction.Plane.HORIZONTAL) {
+            for (Direction clicked : Direction.values()) {
+                assertEquals(looking.getOpposite(), TableHolderBlock.placementFacing(clicked, stone(), true, looking));
+                assertEquals(clicked, TableHolderBlock.placementFacing(clicked, stone(), false, looking));
+                assertEquals(clicked.getOpposite(), TableHolderBlock.placementFacing(clicked,
+                        table(clicked.getOpposite()), true, looking), "under a table it still holds that table");
+            }
+        }
+    }
 }

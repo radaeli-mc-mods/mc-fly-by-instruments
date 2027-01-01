@@ -19,11 +19,11 @@ import java.util.UUID;
  *
  * @param kind             {@code altimeter} or {@code vsi}
  * @param status           {@code ok} or {@code no_data} (no altitude)
- * @param attitude         state of the Attitude Reference Unit link: {@code ok}, {@code no_network}, {@code none},
+ * @param attitude         state of the link to the sensor read (Attitude Reference Unit, Radar Altimeter in {@code agl}): {@code ok}, {@code no_network}, {@code none},
  *                         {@code other_vessel} or {@code stale}
  * @param altitude         blocks in the module's reference, NaN without one
  * @param verticalSpeed    blocks per second, positive climbing, NaN without one
- * @param reference        {@code sea}, {@code field} or {@code raw}
+ * @param reference        {@code sea}, {@code field}, {@code raw} or {@code agl}
  * @param fieldElevation   the Y the {@code field} reference counts from
  * @param selectedAltitude the altitude bug, in the module's reference
  * @param alertEnabled     whether the altitude alert is on

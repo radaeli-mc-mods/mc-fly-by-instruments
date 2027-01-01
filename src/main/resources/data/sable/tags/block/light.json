@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "aeronautics_fly_by_instruments:table_holder", "required": false },
+    { "id": "aeronautics_fly_by_instruments:attitude_reference_unit", "required": false },
+    { "id": "aeronautics_fly_by_instruments:network_bridge", "required": false },
+    { "id": "aeronautics_fly_by_instruments:io_manager", "required": false }
+  ]
+}

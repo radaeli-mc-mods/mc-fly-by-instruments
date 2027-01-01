@@ -5,6 +5,10 @@ import com.radaeli.aeronauticsflybyinstruments.avionics.AvionicsNetworkManager;
 import com.radaeli.aeronauticsflybyinstruments.avionics.NetworkSnapshot;
 import com.radaeli.aeronauticsflybyinstruments.block.ModBlocks;
 import com.radaeli.aeronauticsflybyinstruments.wire.WireNodeBlock;
+import com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData;
+import com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleFeed;
+import com.radaeli.aeronauticsflybyinstruments.panel.ModularTableBlockEntity;
+import com.radaeli.aeronauticsflybyinstruments.sensor.RadarAltimeterBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -78,6 +82,48 @@ public final class NetworkRelayGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDeviceFromAnotherModDoesNotRelay(GameTestHelper h) {
         relay(h, com.simibubi.create.AllBlocks.SPEEDOMETER.getDefaultState(), false, 1);
+    }
+
+    /**
+     * The sensors enter the computer through its left connector and the panel through the one at its back: the modules
+     * of the panel read the Attitude Reference Unit across the computer.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPanelReadsTheReferenceUnitAcrossTheComputer(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = player(h);
+        BlockPos computer = h.absolutePos(new BlockPos(3, 2, 2));
+        BlockPos unit = h.absolutePos(new BlockPos(0, 2, 0));
+        BlockPos altimeter = h.absolutePos(new BlockPos(0, 4, 4));
+        level.setBlockAndUpdate(altimeter.below(3), Blocks.STONE.defaultBlockState());
+        BlockPos tablePos = h.absolutePos(new BlockPos(3, 2, 6));
+        var facing = Direction.NORTH;
+        level.setBlockAndUpdate(computer, ModBlocks.AVIONICS_COMPUTER.get().defaultBlockState()
+                .setValue(com.radaeli.aeronauticsflybyinstruments.block.AvionicsComputerBlock.FACING, facing));
+        level.setBlockAndUpdate(unit, ModBlocks.ATTITUDE_REFERENCE_UNIT.get().defaultBlockState());
+        level.setBlockAndUpdate(altimeter, ModBlocks.RADAR_ALTIMETER.get().defaultBlockState());
+        level.setBlockAndUpdate(tablePos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(tablePos, ModBlocks.MODULAR_TABLE_BASE.get().defaultBlockState());
+        BlockPos left = connector(h, computer, Direction.WEST);
+        BlockPos back = connector(h, computer, facing.getOpposite());
+        wire(h, player, left, connector(h, unit, Direction.UP));
+        wire(h, player, left, connector(h, altimeter, Direction.UP));
+        wire(h, player, back, connector(h, tablePos, Direction.NORTH));
+        var table = (ModularTableBlockEntity) level.getBlockEntity(tablePos);
+        h.assertTrue(table.placeSpanning("altimeter", 0, 0, 1, 1, null), "altimeter module installed");
+        h.runAfterDelay(50, () -> {
+            var network = AvionicsNetworkManager.snapshot(level, tablePos);
+            h.assertTrue(sees(network, "attitude_reference_unit"), "the table sees the unit: " + network);
+            h.assertTrue(sees(network, "radar_altimeter"), "and the altimeter: " + network);
+            var sample = table.altitudeSample(0, 0);
+            h.assertTrue(sample.status() == AltitudeModuleFeed.Status.OK, "the module reads the unit: " + sample);
+            h.assertTrue(table.setAltitudeReference(0, 0, AltitudeModuleData.Reference.AGL), "AGL chosen");
+            var ground = table.altitudeSample(0, 0);
+            double height = ((RadarAltimeterBlockEntity) level.getBlockEntity(altimeter)).reading().value().orElseThrow();
+            h.assertTrue(ground.status() == AltitudeModuleFeed.Status.OK && Math.abs(ground.altitude() - height) < 1e-6,
+                    "AGL from the Radar Altimeter: " + ground);
+            h.succeed();
+        });
     }
 
     private static boolean sees(NetworkSnapshot snapshot, String type) {

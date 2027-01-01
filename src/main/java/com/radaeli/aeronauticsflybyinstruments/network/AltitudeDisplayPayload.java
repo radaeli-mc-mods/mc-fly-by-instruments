@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param status        {@link AltitudeModuleFeed.Status} ordinal
  * @param altitude      blocks, in the module's reference
  * @param verticalSpeed blocks per second, positive climbing
- * @param reference     {@code AltitudeModuleData.Reference} ordinal (sea, field, raw)
+ * @param reference     {@code AltitudeModuleData.Reference} ordinal (sea, field, raw, agl)
  * @param alert         {@code AltitudeAlert.Phase} ordinal (off, approaching, deviation)
  * @param unit          {@code AltitudeModuleData.Unit} ordinal (blocks per second, per minute)
  */

@@ -33,6 +33,13 @@ public final class WireGeometry {
     public record Node(Vec3 point, @Nullable Vec3 exit) {}
 
     public static List<Vec3> centreLine(List<Node> nodes) {
+        var result = new ArrayList<Vec3>();
+        for (var section : sections(nodes)) result.addAll(section);
+        return dedupe(result);
+    }
+
+    /** The centre line in one piece per pair of consecutive nodes, each meeting the next in the middle of the bend. */
+    public static List<List<Vec3>> sections(List<Node> nodes) {
         if (nodes.size() < 2) throw new IllegalArgumentException("A wire needs two nodes");
         var controls = new ArrayList<Vec3>();
         for (int i = 0; i < nodes.size(); i++) {
@@ -51,6 +58,7 @@ public final class WireGeometry {
                     : sagSpan(controls.get(i), controls.get(i + 1)));
         }
 
+        var sections = new ArrayList<List<Vec3>>();
         var result = new ArrayList<Vec3>();
         List<Vec3> current = spans.getFirst();
         for (int i = 1; i < spans.size(); i++) {
@@ -73,11 +81,17 @@ public final class WireGeometry {
             for (int step = 0; step < BEND_STEPS; step++) {
                 double t = step / (double) BEND_STEPS;
                 result.add(bezier(from, corner, to, t));
+                if (!leadIn && !leadOut && step == BEND_STEPS / 2) {
+                    sections.add(dedupe(result));
+                    Vec3 middle = result.getLast();
+                    result = new ArrayList<>(List.of(middle));
+                }
             }
             current = outgoing;
         }
         result.addAll(current);
-        return dedupe(result);
+        sections.add(dedupe(result));
+        return sections;
     }
 
     private static boolean isLead(int span, int controls, boolean startLead, boolean endLead) {

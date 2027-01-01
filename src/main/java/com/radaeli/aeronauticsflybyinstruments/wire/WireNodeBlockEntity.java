@@ -105,19 +105,46 @@ public class WireNodeBlockEntity extends BlockEntity implements TransformableBlo
         return true;
     }
 
-    /** Drops routes whose other nodes are loaded but no longer carry them (cut while this chunk was away). */
+    /** The copy of this wire held here, or null. */
+    @Nullable
+    public WireRoute route(UUID id) {
+        for (var route : routes) if (route.id().equals(id)) return route;
+        return null;
+    }
+
+    /** Swaps the copy of a wire whose path changed for {@code route}, already relative to this node. */
+    void replaceRoute(WireRoute route) {
+        if (route.equals(route(route.id()))) return;
+        routes = routes.stream().map(old -> old.id().equals(route.id()) ? route : old).toList();
+        changed();
+    }
+
+    /**
+     * Settles routes whose other nodes are loaded but no longer carry them (changed while this chunk was away): a lost
+     * support is taken out of the path, a lost end drops the wire.
+     */
     void validateRoutes() {
         if (level == null || level.isClientSide) return;
         for (var route : routes) {
+            // A support lost while this node was away: the nodes that stayed already hold the shorter path.
             for (var anchor : route.anchors()) {
-                if (anchor.offset().equals(BlockPos.ZERO)) continue;
                 BlockPos other = worldPosition.offset(anchor.offset());
-                if (!level.isLoaded(other)) continue;
-                if (!(level.getBlockEntity(other) instanceof WireNodeBlockEntity node) || !node.hasRoute(route.id())) {
-                    removeRoute(route.id());
+                if (!level.isLoaded(other) || !(level.getBlockEntity(other) instanceof WireNodeBlockEntity node)) continue;
+                var copy = node.route(route.id());
+                if (copy != null && copy.anchors().size() < route.anchors().size()) {
+                    route = copy.rebasedTo(anchor.offset().multiply(-1));
                     break;
                 }
             }
+            if (route.self() == null) {
+                removeRoute(route.id());
+                continue;
+            }
+            replaceRoute(route);
+            var id = route.id();
+            var spliced = route.spliced(offset -> WireMaintenance.holds(level, worldPosition.offset(offset), id),
+                    com.radaeli.aeronauticsflybyinstruments.config.ModConfig.WIRE_MAX_SPAN.get());
+            if (spliced == null) removeRoute(route.id()); else replaceRoute(spliced);
         }
     }
 
@@ -165,6 +192,7 @@ public class WireNodeBlockEntity extends BlockEntity implements TransformableBlo
                 ? List.copyOf(ROUTES.parse(NbtOps.INSTANCE, tag.get("Routes")).result().orElse(List.of()))
                 : List.of();
         renderCache = null;
+        if (level != null && level.isClientSide) ClientWireIndex.changed();
     }
 
     @Override

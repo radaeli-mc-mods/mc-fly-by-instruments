@@ -686,7 +686,7 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     }
 
     /**
-     * The Altimeter Module covering this cell: its settings ({@code reference} sea, field or raw, {@code fieldElevation},
+     * The Altimeter Module covering this cell: its settings ({@code reference} sea, field, raw or agl, {@code fieldElevation},
      * {@code selectedAltitude}, {@code alertEnabled}, {@code display}) and what it reads now ({@code status},
      * {@code alert} off, approaching or deviation, and with an Attitude Reference Unit the {@code altitude} in its
      * reference, the world {@code raw} height and the {@code verticalSpeed}). Unknown readings are left out.
@@ -759,7 +759,8 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
     }
 
     /**
-     * Sets the zero of the Altimeter Module covering this cell: {@code sea}, {@code field} or {@code raw}. For
+     * Sets the zero of the Altimeter Module covering this cell: {@code sea}, {@code field}, {@code raw} or
+     * {@code agl} (height above the ground from a Radar Altimeter). For
      * {@code field} the optional {@code fieldY} is the Y of the field (the elevation is kept without it). Returns
      * whether anything changed.
      */
@@ -770,7 +771,7 @@ public final class TablePeripheral implements IPeripheral, PeripheralEvents.Tabl
                 com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Kind.ALTIMETER);
         var resolved = com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData.Reference
                 .byId(reference == null ? "" : reference.toLowerCase(Locale.ROOT))
-                .orElseThrow(() -> new LuaException("Altitude reference must be sea, field, or raw"));
+                .orElseThrow(() -> new LuaException("Altitude reference must be sea, field, raw, or agl"));
         if (fieldY.isPresent() && !com.radaeli.aeronauticsflybyinstruments.panel.AltitudeModuleData
                 .validAltitude(fieldY.get())) {
             throw new LuaException("Field elevation must be within +/-"

@@ -19,7 +19,7 @@ import java.util.WeakHashMap;
  * Deferred wire bookkeeping, run at server tick end. Removing a node does not cut its wires on the spot:
  * Sable assembly and Create contraptions remove and re-create every node of a route in one go, and an
  * immediate cascade would cut wires that are only moving. One tick later, a wire is cut only if some other
- * node still holds it in place.
+ * node still holds it in place; one that only lost a support is joined between the points left.
  */
 public final class WireMaintenance {
     private static final int VALIDATION_DELAY_TICKS = 20;
@@ -28,6 +28,12 @@ public final class WireMaintenance {
     private static final Map<Level, Set<BlockPos>> NO_REFUND = new WeakHashMap<>();
 
     private WireMaintenance() {}
+
+    /** Whether the node at {@code pos} carries this wire; a position that is not loaded counts as if it did. */
+    static boolean holds(Level level, BlockPos pos, java.util.UUID route) {
+        return !level.isLoaded(pos)
+                || level.getBlockEntity(pos) instanceof WireNodeBlockEntity node && node.hasRoute(route);
+    }
 
     private record Cut(BlockPos pos, List<WireRoute> routes, boolean refund, long tick) {}
 
@@ -100,6 +106,7 @@ public final class WireMaintenance {
 
     private static void applyCut(Level level, Cut cut) {
         for (var route : cut.routes()) {
+            if (route.farEnd() == null && supportGone(level, cut, route)) continue;
             boolean heldElsewhere = false, unknown = false;
             for (var anchor : route.anchors()) {
                 if (anchor.offset().equals(BlockPos.ZERO)) continue;
@@ -117,6 +124,41 @@ public final class WireMaintenance {
             }
         }
         AvionicsNetworkManager.markDirty(level);
+    }
+
+    /**
+     * A support of this wire is gone. Joins the wire between the points left and drops the wire saved; false when it has
+     * to be cut instead (an end is gone too, or the joined span would be too long).
+     */
+    private static boolean supportGone(Level level, Cut cut, WireRoute removed) {
+        if (level.getBlockEntity(cut.pos()) instanceof WireNodeBlockEntity back && back.hasRoute(removed.id())) return true;
+        WireRoute current = null;
+        for (var anchor : removed.anchors()) {
+            BlockPos pos = cut.pos().offset(anchor.offset());
+            if (!anchor.offset().equals(BlockPos.ZERO) && level.isLoaded(pos)
+                    && level.getBlockEntity(pos) instanceof WireNodeBlockEntity node && node.hasRoute(removed.id())) {
+                // The live copy: another support broken in the same tick may have shortened the wire already.
+                current = node.route(removed.id()).rebasedTo(cut.pos().subtract(pos));
+                break;
+            }
+        }
+        if (current == null) return false;
+        if (current.self() == null) return true;
+        var spliced = current.spliced(offset -> !offset.equals(BlockPos.ZERO)
+                && holds(level, cut.pos().offset(offset), removed.id()), ModConfig.WIRE_MAX_SPAN.get());
+        if (spliced == null) return false;
+        for (var anchor : spliced.anchors()) {
+            BlockPos pos = cut.pos().offset(anchor.offset());
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof WireNodeBlockEntity node) {
+                node.replaceRoute(spliced.rebasedTo(anchor.offset()));
+            }
+        }
+        int saved = refund(current).getCount() - refund(spliced).getCount();
+        if (cut.refund() && saved > 0) {
+            Containers.dropItemStack(level, cut.pos().getX() + .5, cut.pos().getY() + .5, cut.pos().getZ() + .5,
+                    new ItemStack(ModBlocks.AVIONICS_WIRE.get(), saved));
+        }
+        return true;
     }
 
     private static <T> List<T> take(Map<Level, List<T>> queues, Level level, java.util.function.Predicate<T> due) {

@@ -67,6 +67,7 @@ public final class AltitudeDisplayClient {
             case SEA -> AltitudeDisplayState.Reference.SEA;
             case FIELD -> AltitudeDisplayState.Reference.FIELD;
             case RAW -> AltitudeDisplayState.Reference.RAW;
+            case AGL -> AltitudeDisplayState.Reference.AGL;
         };
     }
 
